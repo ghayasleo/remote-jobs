@@ -24,8 +24,8 @@ type Props = {
 
 // Light translucent purple for land, solid purple where roles are open, bright purple under the pointer, sunrise for "you".
 const COLORS: Record<"dark" | "light", GlobeColors> = {
-  dark: { land: [0.74, 0.68, 1, 0.34], jobs: [0.55, 0.36, 1, 1], hover: [0.84, 0.72, 1, 1], home: [1, 0.76, 0.26, 1] },
-  light: { land: [0.55, 0.42, 0.95, 0.3], jobs: [0.38, 0.16, 0.82, 1], hover: [0.62, 0.4, 1, 1], home: [0.97, 0.66, 0.1, 1] },
+  dark: { land: [0.74, 0.68, 1, 0.5], jobs: [0.55, 0.36, 1, 1], hover: [0.84, 0.72, 1, 1], home: [1, 0.76, 0.26, 1] },
+  light: { land: [0.55, 0.42, 0.95, 0.42], jobs: [0.38, 0.16, 0.82, 1], hover: [0.62, 0.4, 1, 1], home: [0.97, 0.66, 0.1, 1] },
 };
 
 /** Seen from slightly below, so the northern countries, where most roles are, ride high. */
