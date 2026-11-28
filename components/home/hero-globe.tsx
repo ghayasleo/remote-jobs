@@ -8,7 +8,6 @@ import { ShortAge } from "@/components/home/short-age";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
-import { JOB_CATEGORIES, type JobCategory } from "@/lib/jobs";
 import { countryForTimeZone } from "@/lib/time-zone-country";
 import { KIND, countryLocator, createDotGlobe, loadLand, project, toVector, unproject, type GlobeColors, type LandData } from "./dot-globe";
 
@@ -134,18 +133,13 @@ export function HeroGlobe({ countries, roles }: Props) {
     live.current.navigate = (href: string) => router.push(href);
   }, [router]);
 
+  // The hovered country and how many roles are open there; none for the visitor's own, which has its card already.
   const hoverInfo = useMemo(() => {
     if (hovered === null || !land) return null;
     const name = land.countries[hovered].name;
-    const data = byName.get(name);
-    const top = data
-      ? (Object.entries(data.categories) as [JobCategory, number][])
-          .filter(([key]) => key !== "other")
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 2)
-      : [];
-    return { name, data, top };
-  }, [hovered, land, byName]);
+    if (name === home) return null;
+    return { name, data: byName.get(name) };
+  }, [hovered, land, byName, home]);
 
   useEffect(() => {
     const element = host.current;
@@ -196,7 +190,7 @@ export function HeroGlobe({ countries, roles }: Props) {
       state.hovered = index;
       paint(index);
       globe.setKinds(kinds);
-      hoverAnchor = index === null ? null : toVector(...(COUNTRY_COORDINATES[land.countries[index].name] ?? land.countries[index].center));
+      hoverAnchor = index === null || index === homeIndex ? null : toVector(...(COUNTRY_COORDINATES[land.countries[index].name] ?? land.countries[index].center));
       canvas.style.cursor = drag ? "grabbing" : index !== null && withJobs.has(index) ? "pointer" : "grab";
       setHovered(index);
     };
@@ -400,20 +394,9 @@ export function HeroGlobe({ countries, roles }: Props) {
               hoverCard.current = node;
             }}
           >
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-foreground">{hoverInfo.name}</span>
-              {hoverInfo.data ? (
-                <>
-                  <span className="block">
-                    <span className="font-semibold text-foreground">{formatCount(hoverInfo.data.total)}</span> roles open to people there
-                  </span>
-                  <span className="block text-muted-foreground">
-                    {hoverInfo.top.map(([key, count]) => `${JOB_CATEGORIES[key]} ${formatCount(count)}`).join(" · ")}
-                  </span>
-                </>
-              ) : (
-                <span className="block text-muted-foreground">No roles name it yet. See ones open anywhere.</span>
-              )}
+            <span className="font-bold text-foreground">{hoverInfo.name}</span>
+            <span className="text-muted-foreground">
+              {hoverInfo.data ? `${formatCount(hoverInfo.data.total)} ${hoverInfo.data.total === 1 ? "role" : "roles"}` : "No roles yet"}
             </span>
           </PinnedCard>
         )}
