@@ -330,7 +330,7 @@
 .marquee-track[data-reverse] {
   animation-direction: reverse;
 }
-.marquee:hover .marquee-track,
+/* It keeps moving under the pointer; keyboard focus still holds a row still, so it can be read and tabbed through. */
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
 }
