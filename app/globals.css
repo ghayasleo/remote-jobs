@@ -398,6 +398,24 @@
   background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.025) 30%);
 }
 
+/* Home figures (components/home/hairline-figure.tsx): the Hairline kernel's
+   palette, set to the tiles. Plates take the tile's own surface (at night, the
+   page under the tile's faint white wash), lines are the ink at three
+   strengths, and the one bright stroke is the brand's violet. */
+.home-figure {
+  --hairline-plate: var(--card);
+  --hairline-hi: var(--primary);
+  --hairline-edge: color-mix(in oklch, var(--foreground) 40%, var(--hairline-plate));
+  --hairline-mid: color-mix(in oklch, var(--foreground) 24%, var(--hairline-plate));
+  --hairline-lo: color-mix(in oklch, var(--foreground) 11%, var(--hairline-plate));
+}
+.dark .home-figure {
+  --hairline-plate: color-mix(in oklch, var(--background), white 3%);
+  --hairline-edge: color-mix(in oklch, var(--foreground) 34%, var(--hairline-plate));
+  --hairline-mid: color-mix(in oklch, var(--foreground) 20%, var(--hairline-plate));
+  --hairline-lo: color-mix(in oklch, var(--foreground) 11%, var(--hairline-plate));
+}
+
 /* Home icons (components/home/animated-icons.tsx). Each line has pathLength 1:
    it draws itself in when its block first scrolls into view (InView adds
    .draw-ready, then [data-inview]), and each icon makes one small gesture when
