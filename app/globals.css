@@ -398,6 +398,28 @@
   background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.025) 30%);
 }
 
+/* The footer wordmark's sun (sunset-wordmark.tsx), faint like its letters.
+   The footer's bottom edge is its horizon: at the page's end the sun sets
+   slowly behind it, stripes first, until half is left, and it rises back
+   quicker when the reader scrolls up. With reduced motion it stands. */
+.footer-sunset svg {
+  opacity: 0.18;
+  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.dark .footer-sunset svg {
+  opacity: 0.1;
+}
+.footer-sunset[data-set] svg {
+  transform: translateY(0.32em);
+  transition-duration: 2.8s;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-sunset[data-set] svg {
+    transform: none;
+  }
+}
+
 /* Home figures (components/home/hairline-figure.tsx): the Hairline kernel's
    palette, set to the tiles. Plates take the tile's own surface (at night, the
    page under the tile's faint white wash), lines are the ink at three
@@ -414,22 +436,6 @@
   --hairline-edge: color-mix(in oklch, var(--foreground) 34%, var(--hairline-plate));
   --hairline-mid: color-mix(in oklch, var(--foreground) 20%, var(--hairline-plate));
   --hairline-lo: color-mix(in oklch, var(--foreground) 11%, var(--hairline-plate));
-}
-
-/* The footer's sun: the same figure palette, faint like the wordmark around it,
-   on the footer's own tint, its one bright stroke the brand's sun. */
-.site-footer .home-figure {
-  --hairline-plate: color-mix(in oklch, var(--color-muted) 40%, var(--background));
-  --hairline-hi: var(--color-sun);
-  --hairline-edge: color-mix(in oklch, var(--foreground) 22%, var(--hairline-plate));
-  --hairline-mid: color-mix(in oklch, var(--foreground) 14%, var(--hairline-plate));
-  --hairline-lo: color-mix(in oklch, var(--foreground) 8%, var(--hairline-plate));
-}
-.dark .site-footer .home-figure {
-  --hairline-plate: color-mix(in oklch, var(--background), white 2.5%);
-  --hairline-edge: color-mix(in oklch, var(--foreground) 20%, var(--hairline-plate));
-  --hairline-mid: color-mix(in oklch, var(--foreground) 12%, var(--hairline-plate));
-  --hairline-lo: color-mix(in oklch, var(--foreground) 7%, var(--hairline-plate));
 }
 
 /* Home icons (components/home/animated-icons.tsx). Each line has pathLength 1:
