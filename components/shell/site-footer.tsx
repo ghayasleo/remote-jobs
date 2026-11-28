@@ -7,7 +7,7 @@ import { topicCopy, topicPath, type Topic } from "@/lib/landing";
 import { MAKER } from "@/lib/maker";
 import { BLUESKY_URL, REPOSITORY_URL } from "@/lib/site";
 import { MAIN_ITEMS, MORE_GROUPS } from "./nav-items";
-import { SunsetWordmark } from "./sunset-wordmark";
+import { FooterWordmark } from "./footer-wordmark";
 
 type Group = { title: string; links: { href: string; label: string }[] };
 
@@ -129,8 +129,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* The wordmark as the page's last word, its sun setting at the page's end. */}
-      <SunsetWordmark />
+      {/* The wordmark as the page's last word, as wide as the page's content. */}
+      <FooterWordmark />
     </footer>
   );
 }
