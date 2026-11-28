@@ -416,6 +416,22 @@
   --hairline-lo: color-mix(in oklch, var(--foreground) 11%, var(--hairline-plate));
 }
 
+/* The footer's sun: the same figure palette, faint like the wordmark around it,
+   on the footer's own tint, its one bright stroke the brand's sun. */
+.site-footer .home-figure {
+  --hairline-plate: color-mix(in oklch, var(--color-muted) 40%, var(--background));
+  --hairline-hi: var(--color-sun);
+  --hairline-edge: color-mix(in oklch, var(--foreground) 22%, var(--hairline-plate));
+  --hairline-mid: color-mix(in oklch, var(--foreground) 14%, var(--hairline-plate));
+  --hairline-lo: color-mix(in oklch, var(--foreground) 8%, var(--hairline-plate));
+}
+.dark .site-footer .home-figure {
+  --hairline-plate: color-mix(in oklch, var(--background), white 2.5%);
+  --hairline-edge: color-mix(in oklch, var(--foreground) 20%, var(--hairline-plate));
+  --hairline-mid: color-mix(in oklch, var(--foreground) 12%, var(--hairline-plate));
+  --hairline-lo: color-mix(in oklch, var(--foreground) 7%, var(--hairline-plate));
+}
+
 /* Home icons (components/home/animated-icons.tsx). Each line has pathLength 1:
    it draws itself in when its block first scrolls into view (InView adds
    .draw-ready, then [data-inview]), and each icon makes one small gesture when

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "lucide-react";
 import { CookieChoicesButton } from "@/components/analytics/cookie-choices-button";
 import { Wordmark } from "@/components/brand/logo";
+import { HairlineFigure, type Crop } from "@/components/home/hairline-figure";
 import { UPSTREAM_REPO_URL } from "@/lib/data/companies";
 import { topicCopy, topicPath, type Topic } from "@/lib/landing";
 import { MAKER } from "@/lib/maker";
@@ -22,6 +23,9 @@ const POPULAR: Topic[] = [
   { stack: "python" },
   { stack: "go" },
 ];
+
+// The footer sun's drawing within its 400 × 320 frame, with room for it to climb.
+const SUN_CROP: Crop = [96, 34, 208, 232];
 
 const external = [
   { href: BLUESKY_URL, label: "Bluesky" },
@@ -128,9 +132,14 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* The wordmark as the page's last word: huge, faint and cut off by the bottom edge. */}
+      {/* The wordmark as the page's last word: huge, faint and cut off by the bottom edge, its
+          sun a line drawing that climbs toward the pointer and sets below it. */}
       <div aria-hidden className="pointer-events-none -mt-[clamp(2.5rem,6vw,6rem)] flex justify-center select-none">
-        <Wordmark className="translate-y-[26%] text-[clamp(7rem,19vw,17rem)] text-foreground/[0.06] [&_svg]:opacity-[0.16] dark:text-white/[0.045] dark:[&_svg]:opacity-[0.08]" />
+        <span className="inline-flex translate-y-[26%] items-baseline text-[clamp(7rem,19vw,17rem)] leading-none font-extrabold tracking-[-0.04em] text-foreground/[0.06] dark:text-white/[0.045]">
+          rem
+          <HairlineFigure name="sunrise" crop={SUN_CROP} className="pointer-events-auto mx-[0.015em] w-[0.74em] translate-y-[0.06em]" />
+          tejobs
+        </span>
       </div>
     </footer>
   );

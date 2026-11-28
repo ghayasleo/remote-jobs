@@ -5,15 +5,15 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /*
- * The home page's Hairline figures: isometric line drawings that answer the
- * pointer, drawn by the Hairline kernel (public/hairline/kernel.js, copied
+ * The site's Hairline figures (the home page's tiles, and the sun in the
+ * footer's wordmark): isometric line drawings that answer the pointer, drawn by the Hairline kernel (public/hairline/kernel.js, copied
  * unchanged) from one figure file each (public/hairline/<name>.js). The kernel
  * loads as a plain script and defines `HL`; each figure loads as a module and
  * hands itself to `window.hairline`, which this file defines. Nothing loads
  * until a figure comes near the viewport.
  */
 
-type FigureName = "card-file" | "relief" | "pigeonholes";
+type FigureName = "card-file" | "relief" | "pigeonholes" | "sunrise";
 type Read = { textContent: string };
 type Handle = { set(value: number): void; destroy(): void; focus?(place: Place | null): void };
 /** [longitude, latitude] */
@@ -89,6 +89,7 @@ const REGION_SLUGS: Record<string, string> = {
 /** Where a click on the figure goes, given what is under the pointer ("" at rest). */
 function target(name: FigureName, said: string) {
   if (name === "card-file") return "/dashboard/jobs";
+  if (name === "sunrise") return "/";
   if (name === "pigeonholes") return REGION_SLUGS[said] ? `/jobs?where=${REGION_SLUGS[said]}` : "/jobs";
   return "/remote/in";
 }
@@ -192,7 +193,7 @@ export function HairlineFigure({
       className={cn("home-figure relative z-10 block overflow-hidden", className)}
     >
       <div ref={stage} data-hairline={name} style={frame} className="aspect-[5/4]" />
-      <span className="pointer-events-none absolute top-1 left-1 font-mono text-xs text-muted-foreground">{said}</span>
+      <span className="pointer-events-none absolute top-1 left-1 font-mono text-xs leading-normal font-normal tracking-normal text-muted-foreground">{said}</span>
     </Link>
   );
 }
