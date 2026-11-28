@@ -166,7 +166,7 @@ Six soft washes with strong same-hue text, always paired with a label and a glob
 
 ### Hierarchy
 - **Headline** (700, 1.5rem on phones and 1.875rem from 640px, tracking -0.025em): page titles ("Find your next remote team", company names).
-- **Display** (800, fluid 2.5rem→4.5rem, tracking -0.04em, line-height 1.02): the home page only. The hero headline, which may carry two or three real company logos inline at letter height; section headings on the home page use the same weight at 1.875rem→2.75rem.
+- **Display** (800, fluid 2.6rem→5.25rem, tracking -0.04em, line-height 1): the home page only. The hero headline, which may carry two or three real company logos inline at letter height; section headings on the home page use the same weight at 1.875rem→2.75rem.
 - **Title** (700, 1.125rem, tracking -0.025em): section headings on company and About pages.
 - **Row title** (600, 1rem, line-height 1.5): company names in lists, role titles.
 - **Body** (400, 1rem, line-height 1.6–1.75): profile prose, capped at 36rem (about 75 characters in Figtree).
@@ -227,9 +227,9 @@ Two shapes, used consistently. Anything you tap is a pill (fully rounded): butto
 
 ### Home page (/)
 The one page in Persuade mode; everything else is the app. It proves rather than claims, using only live data:
-- **The first viewport:** the live-roles badge (hiring wash), the Display headline with real hiring logos inline, a search pill that goes straight to /jobs, quick-search chips, and the "Newest remote roles" board (real rows with "via Greenhouse" provenance). The board's rows arrive once, staggered (420ms ease-out, blur-in), and never move again; reduced motion shows them still.
+- **The first viewport:** a centred hero over a faint dot field that fades out from the top. The Display headline with three real hiring logos inline; the search written as a sentence, "Show me [kind] jobs I can do from [country].", whose two words are native selects under violet-underlined text, with the country guessed from the device's time zone and the primary button carrying the live match count; a one-line freshness note. Below it, the **sunrise globe** (`components/home/hero-globe.tsx`, cobe): a dotted Earth rising from the lower edge with a warm horizon glow, a violet dot on every country with open roles (sized by count), the visitor's country as a sunrise-yellow sun labelled "N roles open to you in …", and up to four of the newest roles pinned to the countries they name as small cards (CSS anchor positioning; desktop only, and hidden where unsupported). It turns slowly, can be dragged, pauses offscreen, and stands still under reduced motion; a visually hidden list carries the same roles for keyboards and screen readers. The hero ends on a strip of the companies with the most open roles, drifting sideways, which holds still on hover or focus.
 - **Then:** a mist band of the hiring systems we read, a flat bento of tiles (countries, pay ranges, who's hiring more, stacks, AI), the companies hiring now, three plain-text promises, and one ink closing band with the sun rising from its lower edge.
-- **Never on the home page:** shadows, gradient text, eyebrow labels or invented numbers.
+- **Never on the home page:** shadows, gradient text, eyebrow labels, status pills with a pulsing dot, product-preview cards beside the headline, or invented numbers. The globe's horizon glow is the one radial gradient, and it belongs to the sunrise.
 - **The company directory lives at /companies.** The installed app (standalone display mode) never shows the home page: the logo and "/" go to /jobs.
 
 ### Signature: Filter sheet

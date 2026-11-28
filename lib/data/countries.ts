@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getCompanyIndex } from "./companies";
 import { getRemoteJobs } from "./jobs";
 import { COUNTRIES, countryBySlug, countryRoleCount, countryRoles, hasCountryPage, type Country } from "@/lib/countries";
-import { JOB_CATEGORIES, type JobListing } from "@/lib/jobs";
+import { JOB_CATEGORIES, type JobCategory, type JobListing } from "@/lib/jobs";
 
 /** Roles shown per section; the rest are a click away in Jobs. */
 export const COUNTRY_SHOWN = 30;
@@ -24,9 +24,13 @@ export async function getCountryIndex() {
   const { jobs, region } = await rolesByCountry();
   const countries = COUNTRIES.map((country) => {
     const roles = countryRoles(jobs, country, region);
+    // The same roles by kind of work, for the home page's "jobs I can do from" finder.
+    const categories: Partial<Record<JobCategory, number>> = {};
+    for (const job of [...roles.named, ...roles.regional, ...roles.worldwide]) categories[job.category] = (categories[job.category] ?? 0) + 1;
     return {
       ...country,
       hasPage: hasCountryPage(roles),
+      categories,
       named: roles.named.length,
       regional: roles.regional.length,
       worldwide: roles.worldwide.length,

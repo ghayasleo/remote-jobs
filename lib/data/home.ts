@@ -10,6 +10,7 @@ import { techLabels, type Tech } from "./labels";
 import { getMarket } from "./market";
 import { getSalaryData } from "./salaries";
 import { BOARDS, readSnapshot } from "./snapshot";
+import { JOB_CATEGORY_KEYS, jobLocations, jobPath, locationCountries, type JobCategory } from "@/lib/jobs";
 import { salaryCategories } from "@/lib/salaries";
 
 /**
@@ -55,6 +56,9 @@ export async function getHomeData() {
 
   const categories = salaryCategories(salary.roles);
 
+  const byCategory: Partial<Record<JobCategory, number>> = {};
+  for (const job of jobs) byCategory[job.category] = (byCategory[job.category] ?? 0) + 1;
+
   return {
     builtAt: snapshot.builtAt,
     totalJobs: jobs.length,
@@ -62,11 +66,31 @@ export async function getHomeData() {
     totalCompanies: companies.length,
     boards: Object.keys(BOARDS).length,
     newest: jobs.slice(0, 7).map((job) => ({ ...job, source: providerLabel(job.company) })),
+    // The newest roles that name a country, one per country, to pin on the hero's globe.
+    globeRoles: (() => {
+      const seen = new Set<string>();
+      const pinned = [];
+      for (const job of jobs.slice(0, 80)) {
+        const country = jobLocations(job).flatMap(locationCountries)[0];
+        if (!country || seen.has(country)) continue;
+        seen.add(country);
+        pinned.push({ key: `${job.company}:${job.id}`, href: jobPath(job), title: job.title, company: job.companyName, domain: job.domain, country, postedAt: job.postedAt });
+        if (pinned.length === 6) break;
+      }
+      return pinned;
+    })(),
     postedToday: jobs.filter((job) => job.postedAt && Date.now() - Date.parse(job.postedAt) < 86_400_000).length,
     providers: [...providerCompanies.entries()]
       .map(([label, count]) => ({ label, count }))
       .sort((a, b) => b.count - a.count),
     countries: [...countries].sort((a, b) => b.total - a.total).slice(0, 8),
+    // The hero's sentence: "Show me [kind] jobs I can do from [country]", with every count it can show.
+    finder: {
+      categories: JOB_CATEGORY_KEYS.filter((key) => key !== "other" && (byCategory[key] ?? 0) > 0).map((key) => ({ key, total: byCategory[key] ?? 0 })),
+      countries: [...countries]
+        .sort((a, b) => a.name.localeCompare(b.name, "en"))
+        .map(({ slug, name, total, categories: perCategory }) => ({ slug, name, total, categories: perCategory })),
+    },
     salaries: {
       published: salary.published,
       remoteRoles: salary.remoteRoles,
