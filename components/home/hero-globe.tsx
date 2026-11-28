@@ -163,7 +163,7 @@ export function HeroGlobe({ countries, roles }: Props) {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     // Touch keeps vertical scrolling for the page; a mouse or pen can tilt as well as spin.
-    canvas.className = "block size-full cursor-grab touch-pan-y";
+    canvas.className = "block size-full touch-pan-y";
     element.append(canvas);
     const globe = createDotGlobe(canvas, land, kinds, COLORS[theme]);
     if (!globe) {
@@ -182,7 +182,8 @@ export function HeroGlobe({ countries, roles }: Props) {
     let tip = 0;
     let drag: { x: number; y: number; moved: number; tilts: boolean } | null = null;
     let lastTouched = 0;
-    let pointerInside = false;
+    // Grabbing the globe holds it until the pointer leaves it; merely hovering lets it keep turning.
+    let held = false;
     let hoverAnchor: number[] | null = null;
 
     const setHover = (index: number | null) => {
@@ -191,7 +192,6 @@ export function HeroGlobe({ countries, roles }: Props) {
       paint(index);
       globe.setKinds(kinds);
       hoverAnchor = index === null || index === homeIndex ? null : toVector(...(COUNTRY_COORDINATES[land.countries[index].name] ?? land.countries[index].center));
-      canvas.style.cursor = drag ? "grabbing" : index !== null && withJobs.has(index) ? "pointer" : "grab";
       setHovered(index);
     };
 
@@ -223,10 +223,9 @@ export function HeroGlobe({ countries, roles }: Props) {
       if (!drag) {
         spin *= 0.94;
         tip *= 0.9;
-        // The pointer resting on the globe holds it still.
-        phi += (reduced || pointerInside ? 0 : TURN_SPEED * elapsed) + spin;
+        phi += (reduced || held ? 0 : TURN_SPEED * elapsed) + spin;
         theta = clamp(theta + tip, ...TILT_RANGE);
-        if (now - lastTouched > 2500 && !pointerInside) theta += (REST_TILT - theta) * 0.025;
+        if (now - lastTouched > 2500 && !held) theta += (REST_TILT - theta) * 0.025;
       }
       globe.render(phi, theta);
       anchors.forEach((point, index) => stand(cards.current[index], point));
@@ -241,9 +240,20 @@ export function HeroGlobe({ countries, roles }: Props) {
       const spot = unproject(...fraction(event), phi, theta);
       return spot ? locate(...spot) : null;
     };
+    /** Whether the pointer is on the globe itself, not the space around it. */
+    const onGlobe = (event: PointerEvent) => unproject(...fraction(event), phi, theta) !== null;
+    // A hand over the globe (a pointer over a country with roles), the plain arrow around it.
+    const setCursor = (event: PointerEvent) => {
+      if (drag) canvas.style.cursor = "grabbing";
+      else if (!onGlobe(event)) canvas.style.cursor = "";
+      else canvas.style.cursor = state.hovered !== null && withJobs.has(state.hovered) ? "pointer" : "grab";
+    };
 
     const onDown = (event: PointerEvent) => {
+      // Only the globe itself can be grabbed.
+      if (!onGlobe(event)) return;
       drag = { x: event.clientX, y: event.clientY, moved: 0, tilts: event.pointerType !== "touch" };
+      held = true;
       spin = tip = 0;
       canvas.style.cursor = "grabbing";
       try {
@@ -254,7 +264,11 @@ export function HeroGlobe({ countries, roles }: Props) {
     };
     const onMove = (event: PointerEvent) => {
       if (!drag) {
-        if (event.pointerType !== "touch") setHover(countryAt(event));
+        if (event.pointerType === "touch") return;
+        // Off the globe's edge ends the hold from a grab, and the hover.
+        if (!onGlobe(event)) held = false;
+        setHover(countryAt(event));
+        setCursor(event);
         return;
       }
       const dx = (event.clientX - drag.x) / 240;
@@ -269,11 +283,14 @@ export function HeroGlobe({ countries, roles }: Props) {
       lastTouched = performance.now();
     };
     const onUp = (event: PointerEvent) => {
-      const tapped = drag !== null && drag.moved < 6;
+      if (!drag) return;
+      const tapped = drag.moved < 6;
       drag = null;
       lastTouched = performance.now();
+      // Let go off the globe: it turns again.
+      if (!onGlobe(event)) held = false;
       if (!tapped) {
-        canvas.style.cursor = "grab";
+        setCursor(event);
         return;
       }
       const country = countryAt(event);
@@ -286,17 +303,14 @@ export function HeroGlobe({ countries, roles }: Props) {
         const data = byName.get(land.countries[country].name);
         if (data) state.navigate(`/jobs?country=${data.slug}`);
       }
-      canvas.style.cursor = country !== null && withJobs.has(country) ? "pointer" : "grab";
+      setCursor(event);
     };
     const onCancel = () => {
       drag = null;
     };
     const container = element.closest<HTMLElement>("[data-globe]");
-    const onEnter = () => {
-      pointerInside = true;
-    };
     const onLeave = () => {
-      pointerInside = false;
+      held = false;
       lastTouched = performance.now();
       setHover(null);
     };
@@ -304,7 +318,6 @@ export function HeroGlobe({ countries, roles }: Props) {
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onCancel);
-    container?.addEventListener("pointerenter", onEnter);
     container?.addEventListener("pointerleave", onLeave);
 
     const seen = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
@@ -321,7 +334,6 @@ export function HeroGlobe({ countries, roles }: Props) {
       cancelAnimationFrame(frame);
       seen.disconnect();
       resized.disconnect();
-      container?.removeEventListener("pointerenter", onEnter);
       container?.removeEventListener("pointerleave", onLeave);
       globe.destroy();
       canvas.remove();
