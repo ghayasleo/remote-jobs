@@ -397,3 +397,177 @@
   background-color: transparent;
   background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.025) 30%);
 }
+
+/* Home icons (components/home/animated-icons.tsx). Each line has pathLength 1:
+   it draws itself in when its block first scrolls into view (InView adds
+   .draw-ready, then [data-inview]), and each icon makes one small gesture when
+   its card is hovered. Without JavaScript or with reduced motion they're simply drawn. */
+.a-icon g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.a-icon :is(path, circle, rect) {
+  stroke-dasharray: 1 1;
+}
+.draw-ready .a-icon :is(path, circle, rect) {
+  stroke-dashoffset: 1;
+}
+.draw-ready[data-inview] .a-icon :is(path, circle, rect) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms var(--ease-out-quart);
+  transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 140ms);
+}
+.icon-bot-antenna {
+  transform-origin: bottom center;
+}
+:is(.icon-kanban-a, .icon-kanban-b, .icon-kanban-c) {
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover .icon-globe-meridian {
+    animation: icon-turn 1100ms var(--ease-out-quart);
+  }
+  .group:hover .icon-note-coin,
+  .group:hover .icon-lock-hole {
+    animation: icon-pop 600ms var(--ease-out-quart);
+  }
+  .group:hover .icon-note-dots {
+    animation: icon-blink 600ms var(--ease-out-quart);
+  }
+  .group:hover :is(.icon-trend-line, .icon-tick) :is(path) {
+    animation: icon-redraw 700ms var(--ease-out-quart);
+  }
+  .group:hover .icon-trend-head {
+    animation: icon-climb 700ms var(--ease-out-quart);
+  }
+  .group:hover .icon-code-left {
+    animation: icon-part-left 650ms var(--ease-out-quart);
+  }
+  .group:hover .icon-code-right {
+    animation: icon-part-right 650ms var(--ease-out-quart);
+  }
+  .group:hover .icon-code-slash {
+    animation: icon-tilt 650ms var(--ease-out-quart);
+  }
+  .group:hover .icon-bot-eyes {
+    animation: icon-wink 900ms var(--ease-out-quart);
+  }
+  .group:hover .icon-bot-antenna {
+    animation: icon-wiggle 800ms var(--ease-out-quart);
+  }
+  .group:hover .icon-kanban-a {
+    animation: icon-shrink 900ms var(--ease-out-quart);
+  }
+  .group:hover .icon-kanban-b {
+    animation: icon-grow 900ms var(--ease-out-quart) 80ms;
+  }
+  .group:hover .icon-kanban-c {
+    animation: icon-shrink 900ms var(--ease-out-quart) 160ms;
+  }
+  .group:hover .icon-coin-a {
+    animation: icon-bob 700ms var(--ease-out-quart);
+  }
+  .group:hover .icon-coin-b {
+    animation: icon-bob 700ms var(--ease-out-quart) 120ms;
+  }
+  .group:hover .icon-shield {
+    animation: icon-swell 650ms var(--ease-out-quart);
+  }
+  .group:hover .icon-lock-shackle {
+    animation: icon-lift 800ms var(--ease-out-quart);
+  }
+}
+@keyframes icon-turn {
+  30% {
+    transform: scaleX(0.15);
+  }
+  60% {
+    transform: scaleX(1.25);
+  }
+}
+@keyframes icon-pop {
+  45% {
+    transform: scale(1.35);
+  }
+}
+@keyframes icon-blink {
+  45% {
+    opacity: 0.15;
+  }
+}
+@keyframes icon-redraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes icon-climb {
+  40% {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes icon-part-left {
+  45% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes icon-part-right {
+  45% {
+    transform: translateX(2px);
+  }
+}
+@keyframes icon-tilt {
+  45% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes icon-wink {
+  40% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.1);
+  }
+  62% {
+    transform: scaleY(1);
+  }
+}
+@keyframes icon-wiggle {
+  25% {
+    transform: rotate(-14deg);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes icon-shrink {
+  45% {
+    transform: scaleY(0.55);
+  }
+}
+@keyframes icon-grow {
+  45% {
+    transform: scaleY(1.7);
+  }
+}
+@keyframes icon-bob {
+  40% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes icon-swell {
+  45% {
+    transform: scale(1.1);
+  }
+}
+@keyframes icon-lift {
+  35% {
+    transform: translateY(-3px);
+  }
+  70% {
+    transform: translateY(0.5px);
+  }
+}
