@@ -1,21 +1,6 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  BanknoteIcon,
-  BotIcon,
-  CheckCircle2Icon,
-  CodeXmlIcon,
-  FileCheckIcon,
-  GlobeIcon,
-  HandCoinsIcon,
-  KanbanSquareIcon,
-  LockKeyholeIcon,
-  ShieldCheckIcon,
-  TrendingUpIcon,
-  AlertTriangleIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
 import { Sun } from "@/components/brand/logo";
 import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
@@ -25,6 +10,8 @@ import { CV_CHECK_ENABLED } from "@/lib/features";
 import { countryPath } from "@/lib/countries";
 import { usd } from "@/lib/salaries";
 import { cn } from "@/lib/utils";
+import { AnimatedIcon, type IconName } from "./animated-icons";
+import { InView } from "./in-view";
 
 // The home page's surfaces: soft, lifted cards on the light page (a hairline
 // ring and a long, faint shadow); at night, a faint white wash with a hairline
@@ -46,11 +33,12 @@ function SectionHead({ title, intro, center = false }: { title: string; intro?: 
   );
 }
 
-function TileHead({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+/** A tile's icon badge, title and line. `order` staggers the icons' drawing as the bento comes into view. */
+function TileHead({ icon, order = 0, title, text }: { icon: IconName; order?: number; title: string; text: string }) {
   return (
     <>
-      <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-        <Icon className="size-5" aria-hidden />
+      <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground" style={{ "--d": `${order * 90}ms` } as CSSProperties}>
+        <AnimatedIcon name={icon} className="size-5" />
       </span>
       <h3 className="mt-5 text-xl font-bold tracking-tight">{title}</h3>
       <p className="mt-1.5 max-w-[30rem] text-sm leading-relaxed text-pretty text-muted-foreground">{text}</p>
@@ -63,7 +51,7 @@ function Countries({ data }: { data: HomeData }) {
   return (
     <div className={cn(tile, "lg:col-span-4 lg:row-span-2")}>
       <TileHead
-        icon={GlobeIcon}
+        icon="globe"
         title="Open to people where you live"
         text="Plenty of “remote” roles only hire in one country. We read each location so you see the ones you can actually apply for."
       />
@@ -99,7 +87,7 @@ function Pay({ data }: { data: HomeData }) {
   const share = remoteRoles ? Math.round((published / remoteRoles) * 100) : 0;
   return (
     <div className={cn(tile, "lg:col-span-2")}>
-      <TileHead icon={BanknoteIcon} title="What remote roles pay" text={`The middle half of published ranges, in US dollars a year. Only ${share}% of listings show pay.`} />
+      <TileHead icon="banknote" order={1} title="What remote roles pay" text={`The middle half of published ranges, in US dollars a year. Only ${share}% of listings show pay.`} />
       <ul className="mt-6 grid gap-4">
         {categories.slice(0, 3).map((category) => {
           const left = (category.p25 / PAY_AXIS_MAX) * 100;
@@ -136,7 +124,7 @@ function Momentum({ data }: { data: HomeData }) {
   if (data.heatingUp.length === 0) return null;
   return (
     <div className={cn(tile, "lg:col-span-2")}>
-      <TileHead icon={TrendingUpIcon} title="Who’s hiring more" text="Remote roles added over the last few weeks." />
+      <TileHead icon="trending-up" order={2} title="Who’s hiring more" text="Remote roles added over the last few weeks." />
       <ul className="mt-6 grid gap-3">
         {data.heatingUp.slice(0, 3).map((company) => (
           <li key={company.slug} className="flex items-center gap-3">
@@ -159,8 +147,8 @@ function Momentum({ data }: { data: HomeData }) {
 function Stacks({ data }: { data: HomeData }) {
   return (
     // Full width when the CV check is hidden, so the tiles below still pair up.
-    <div className={cn(surface, "p-6 sm:p-7", CV_CHECK_ENABLED ? "lg:col-span-3" : "lg:col-span-6")}>
-      <TileHead icon={CodeXmlIcon} title="Filter by what you build with" text="Open remote roles at companies using each." />
+    <div className={cn(surface, "group p-6 sm:p-7", CV_CHECK_ENABLED ? "lg:col-span-3" : "lg:col-span-6")}>
+      <TileHead icon="code" order={3} title="Filter by what you build with" text="Open remote roles at companies using each." />
       <ul className="mt-6 flex flex-wrap gap-2">
         {data.stacks.map(({ tech, label, roles }) => (
           <li key={tech}>
@@ -181,7 +169,7 @@ function Stacks({ data }: { data: HomeData }) {
 function WithAi() {
   return (
     <div className={cn(tile, "lg:col-span-3")}>
-      <TileHead icon={BotIcon} title="Search from Claude or ChatGPT" text="Connect RemoteJobs to your AI assistant and ask for roles in plain words." />
+      <TileHead icon="bot" order={4} title="Search from Claude or ChatGPT" text="Connect RemoteJobs to your AI assistant and ask for roles in plain words." />
       <div className="mt-6 grid gap-2" aria-label="An example question">
         <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed text-pretty text-primary-foreground">
           Find senior backend roles open to people in Germany that publish pay.
@@ -214,7 +202,8 @@ function CvCheckTile() {
   return (
     <div className={cn(tile, "lg:col-span-3")}>
       <TileHead
-        icon={FileCheckIcon}
+        icon="file-check"
+        order={5}
         title="Check your CV before you apply"
         text="See how hiring systems read it, and which of a role’s skills it mentions. Free, and your CV never leaves your device."
       />
@@ -248,7 +237,8 @@ function TrackerTile() {
   return (
     <div className={cn(tile, "lg:col-span-3")}>
       <TileHead
-        icon={KanbanSquareIcon}
+        icon="kanban"
+        order={6}
         title="Keep track of every application"
         text="Save roles, move them from Applied to Offer, and keep notes, all on one dashboard. Sign in with Google to start."
       />
@@ -283,7 +273,7 @@ export function FindTheFit({ data }: { data: HomeData }) {
         title="Narrow it down to the roles that fit your life."
         intro="Every role is read for where it can be done from, what it pays and who’s behind it, so the filters mean what they say."
       />
-      <div className="mt-12 grid gap-4 lg:grid-cols-6 lg:gap-5">
+      <InView className="mt-12 grid gap-4 lg:grid-cols-6 lg:gap-5">
         <Countries data={data} />
         <Pay data={data} />
         <Momentum data={data} />
@@ -291,7 +281,7 @@ export function FindTheFit({ data }: { data: HomeData }) {
         <WithAi />
         {CV_CHECK_ENABLED && <CvCheckTile />}
         <TrackerTile />
-      </div>
+      </InView>
     </section>
   );
 }
@@ -343,19 +333,19 @@ export function HiringNow({ data }: { data: HomeData }) {
   );
 }
 
-const PROMISES: { icon: LucideIcon; title: string; text: string }[] = [
+const PROMISES: { icon: IconName; title: string; text: string }[] = [
   {
-    icon: HandCoinsIcon,
+    icon: "hand-coins",
     title: "Free to see, for good",
     text: "Every job, company, salary and country page is free, with no paywall and no sign-up wall.",
   },
   {
-    icon: ShieldCheckIcon,
+    icon: "shield-check",
     title: "Only real, open roles",
     text: "Each role comes from the employer’s own job board and links to it. Placeholders and duplicates are filtered out.",
   },
   {
-    icon: LockKeyholeIcon,
+    icon: "lock",
     title: "Private by default",
     text: CV_CHECK_ENABLED
       ? "Browsing never needs an account. Your CV is checked on your device and never uploaded, and we never sell your data."
@@ -367,12 +357,13 @@ export function Promises() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
       <SectionHead title="A job search that’s on your side." />
+      <InView>
       <dl className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
-        {PROMISES.map(({ icon: Icon, title, text }) => (
-          <div key={title}>
+        {PROMISES.map(({ icon, title, text }, order) => (
+          <div key={title} className="group">
             <dt>
-              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-                <Icon className="size-5" aria-hidden />
+              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground" style={{ "--d": `${order * 120}ms` } as CSSProperties}>
+                <AnimatedIcon name={icon} className="size-5" />
               </span>
               <span className="mt-5 block text-lg font-bold tracking-tight">{title}</span>
             </dt>
@@ -380,6 +371,7 @@ export function Promises() {
           </div>
         ))}
       </dl>
+      </InView>
     </section>
   );
 }

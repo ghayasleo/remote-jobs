@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
-import type { JobCategory } from "@/lib/jobs";
+import { JOB_CATEGORIES, type JobCategory } from "@/lib/jobs";
 import { countryForTimeZone } from "@/lib/time-zone-country";
 import { cn } from "@/lib/utils";
+import { SentencePicker, type PickerOption } from "./sentence-picker";
 
 // How each kind of work reads inside the sentence ("Show me design jobs…").
 const KIND_WORDS: Record<Exclude<JobCategory, "other">, string> = {
@@ -30,25 +31,6 @@ const deviceZone = () => {
     return "";
   }
 };
-
-/** One tappable word in the sentence: the phone's own picker under a word that reads like the rest. */
-function Pick({ label, name, value, onChange, children, word }: { label: string; name: string; value: string; onChange: (value: string) => void; children: ReactNode; word: string }) {
-  return (
-    <span className="relative inline-flex cursor-pointer items-baseline gap-[0.12em] rounded-[0.3em] text-foreground underline decoration-primary decoration-[0.09em] underline-offset-[0.2em] transition-colors duration-150 hover:text-primary has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-4 has-[select:focus-visible]:outline-ring">
-      {word}
-      <ChevronDownIcon className="size-[0.62em] shrink-0 translate-y-[0.06em] self-center text-primary" strokeWidth={2.6} aria-hidden />
-      <select
-        aria-label={label}
-        name={name}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 text-[16px]"
-      >
-        {children}
-      </select>
-    </span>
-  );
-}
 
 /**
  * The hero's search, written as a sentence: "Show me [kind] jobs I can do
@@ -72,6 +54,18 @@ export function JobFinder({ finder, totalJobs, centered = false }: { finder: Hom
   const countFor = (place: typeof country, key = kind) =>
     place ? (key ? (place.categories[key as JobCategory] ?? 0) : place.total) : key ? (finder.categories.find((entry) => entry.key === key)?.total ?? 0) : totalJobs;
   const count = countFor(country);
+
+  const kindOptions: PickerOption[] = [
+    { value: "", label: "All kinds of work", count: countFor(country, "") },
+    ...finder.categories.map((entry) => ({ value: entry.key, label: JOB_CATEGORIES[entry.key as JobCategory], count: countFor(country, entry.key) })),
+  ];
+  const home = finder.countries.find((entry) => entry.slug === guessed);
+  const countryOptions: PickerOption[] = [
+    { value: "", label: "Anywhere", hint: "no country filter", count: countFor(null) },
+    // The time zone's country first, then the rest A to Z.
+    ...(home ? [{ value: home.slug, label: home.name, hint: "your time zone", count: countFor(home) }] : []),
+    ...finder.countries.filter((entry) => entry !== home).map((entry) => ({ value: entry.slug, label: entry.name, count: countFor(entry) })),
+  ];
   const everything = !country && !category;
 
   // Nothing of that kind open there right now: the country's other roles rather than an empty page.
@@ -96,25 +90,27 @@ export function JobFinder({ finder, totalJobs, centered = false }: { finder: Hom
     >
       <p className={cn("min-h-[2lh] text-[clamp(1.4rem,3vw,2.1rem)] leading-[1.35] font-semibold tracking-[-0.025em] text-pretty text-muted-foreground", centered && "text-center text-balance")}>
         Show me{" "}
-        <Pick label="Kind of work" name="category" value={kind} onChange={setKind} word={category ? KIND_WORDS[category.key as keyof typeof KIND_WORDS] : "all the"}>
-          <option value="">all the jobs ({formatCount(countFor(country, ""))})</option>
-          {finder.categories.map((entry) => (
-            <option key={entry.key} value={entry.key}>
-              {KIND_WORDS[entry.key as keyof typeof KIND_WORDS]} ({formatCount(countFor(country, entry.key))})
-            </option>
-          ))}
-        </Pick>{" "}
+        <SentencePicker
+          label="Kind of work"
+          word={category ? KIND_WORDS[category.key as keyof typeof KIND_WORDS] : "all the"}
+          value={kind}
+          options={kindOptions}
+          onChange={setKind}
+        />{" "}
         jobs <br className="hidden sm:inline" />I can do from{" "}
-        <Pick label="Where you live" name="country" value={countrySlug} onChange={setPicked} word={country?.name ?? "your country"}>
-          <option value="">Anywhere (no country filter)</option>
-          {finder.countries.map((entry) => (
-            <option key={entry.slug} value={entry.slug}>
-              {entry.name} ({formatCount(countFor(entry))})
-            </option>
-          ))}
-        </Pick>
+        <SentencePicker
+          label="Where you live"
+          word={country?.name ?? "your country"}
+          value={countrySlug}
+          options={countryOptions}
+          onChange={setPicked}
+          searchLabel="Search countries"
+        />
         .
       </p>
+      {/* What the form sends without JavaScript; with it, the router builds a cleaner address. */}
+      <input type="hidden" name="category" value={kind} />
+      <input type="hidden" name="country" value={countrySlug} />
 
       <div className={cn("mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-7", centered && "flex-col")}>
         <Button type="submit" className="h-12 rounded-full px-6 text-base">
