@@ -96,7 +96,7 @@ export function SourcesFlow({ providers, totalJobs, hiringCompanies, postedToday
   ];
 
   return (
-    <section className="relative isolate overflow-hidden border-y bg-muted/40">
+    <section className="relative isolate overflow-hidden bg-muted/40">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(color-mix(in_oklch,var(--color-foreground)_10%,transparent)_1px,transparent_1.2px)] bg-size-[20px_20px] [mask-image:radial-gradient(ellipse_70%_80%_at_50%_60%,black_30%,transparent_80%)]"

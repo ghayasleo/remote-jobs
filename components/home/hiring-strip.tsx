@@ -66,7 +66,7 @@ export function HiringStrip({ hiringNow, heatingUp }: { hiringNow: HomeData["hir
     company.domain ? [{ slug: company.slug, name: company.name, domain: company.domain, badge: `+${formatCount(company.change)}`, rising: true }] : [],
   );
   return (
-    <div className="relative -mt-10 border-t bg-background sm:-mt-14">
+    <div className="relative -mt-10 bg-background sm:-mt-14">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-2 px-4 py-4 sm:px-6">
         <Row label="Most open roles" items={most} seconds={60} />
         <Row label="Adding roles lately" items={rising} seconds={52} reverse />
