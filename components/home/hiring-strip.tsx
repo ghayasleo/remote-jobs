@@ -55,8 +55,8 @@ function Row({ label, items, reverse = false, seconds }: { label: string; items:
 
 /**
  * Two rows of companies drifting in opposite directions under the globe:
- * the most open roles, and who has been adding roles lately. A row holds
- * still while you hover or focus it.
+ * the most open roles, and who has been adding roles lately. They keep
+ * moving under the pointer; keyboard focus holds a row still.
  */
 export function HiringStrip({ hiringNow, heatingUp }: { hiringNow: HomeData["hiringNow"]; heatingUp: HomeData["heatingUp"] }) {
   const most: Item[] = hiringNow.flatMap((company) =>
@@ -68,8 +68,8 @@ export function HiringStrip({ hiringNow, heatingUp }: { hiringNow: HomeData["hir
   return (
     <div className="relative -mt-10 bg-background sm:-mt-14">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-2 px-4 py-4 sm:px-6">
-        <Row label="Most open roles" items={most} seconds={60} />
-        <Row label="Adding roles lately" items={rising} seconds={52} reverse />
+        <Row label="Most open roles" items={most} seconds={130} />
+        <Row label="Adding roles lately" items={rising} seconds={115} reverse />
       </div>
     </div>
   );
