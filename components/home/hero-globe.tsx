@@ -1,39 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import type { COBEOptions, Globe } from "cobe";
+import { ArrowRightIcon } from "lucide-react";
 import { ShortAge } from "@/components/home/short-age";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
+import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
+import { JOB_CATEGORIES, type JobCategory } from "@/lib/jobs";
 import { countryForTimeZone } from "@/lib/time-zone-country";
+import { KIND, countryLocator, createDotGlobe, loadLand, project, toVector, unproject, type GlobeColors, type LandData } from "./dot-globe";
 
 export type GlobeRole = { key: string; href: string; title: string; company: string; domain: string | null; country: string; postedAt: string | null };
 
 type Props = {
-  /** Countries with open roles, and how many each. */
-  countries: { name: string; total: number }[];
+  /** Countries with open roles: their slug, total and counts by kind of work. */
+  countries: HomeData["finder"]["countries"];
   /** The newest roles that name a country, newest first. */
   roles: GlobeRole[];
 };
 
-// The theme's colours, in the 0–1 RGB cobe takes.
-const THEMES = {
-  dark: { dark: 1, baseColor: [0.32, 0.29, 0.42], markerColor: [0.68, 0.58, 1], glowColor: [0.62, 0.46, 0.3], mapBrightness: 5.5, opacity: 0.92 },
-  light: { dark: 0, baseColor: [1, 1, 1], markerColor: [0.47, 0.25, 0.93], glowColor: [1, 0.86, 0.62], mapBrightness: 2.4, opacity: 0.95 },
-} as const;
-const SUNRISE: [number, number, number] = [1, 0.74, 0.22];
+// Light translucent purple for land, solid purple where roles are open, bright purple under the pointer, sunrise for "you".
+const COLORS: Record<"dark" | "light", GlobeColors> = {
+  dark: { land: [0.74, 0.68, 1, 0.34], jobs: [0.55, 0.36, 1, 1], hover: [0.84, 0.72, 1, 1], home: [1, 0.76, 0.26, 1] },
+  light: { land: [0.55, 0.42, 0.95, 0.3], jobs: [0.38, 0.16, 0.82, 1], hover: [0.62, 0.4, 1, 1], home: [0.97, 0.66, 0.1, 1] },
+};
 
 /** Seen from slightly below, so the northern countries, where most roles are, ride high. */
 const REST_TILT = -0.32;
 const TILT_RANGE: [number, number] = [-1.05, 0.55];
-/** How far the cards float above the surface, in globe radii (cobe's sphere has radius 0.8). */
-const LIFT = 0.035;
 /** The slow turn, in radians a second. */
 const TURN_SPEED = 0.12;
-/** How much of the surface's slant the cards take: enough to read as lying on the globe, never edge-on. */
-const SLANT = 0.6;
+/** How far the cards float above the surface, as a fraction of the radius. */
+const LIFT = 0.04;
 
 const noop = () => () => {};
 const deviceZone = () => {
@@ -44,49 +45,76 @@ const deviceZone = () => {
   }
 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
 /** The globe's turn (phi) that brings a longitude to the front. */
 const facing = (longitude: number) => Math.PI - ((longitude * Math.PI) / 180 - Math.PI / 2);
-
-/** A latitude and longitude as a point on cobe's unit sphere (its own convention). */
-function toVector([latitude, longitude]: [number, number]): [number, number, number] {
-  const lat = (latitude * Math.PI) / 180;
-  const lng = (longitude * Math.PI) / 180 - Math.PI;
-  const ring = Math.cos(lat);
-  return [-ring * Math.cos(lng), Math.sin(lat), ring * Math.sin(lng)];
-}
+const subscribeMotion = (notify: () => void) => {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
 
 /**
- * Where a point lands on the canvas for a given turn and tilt, matching cobe's
- * orthographic projection: x and y as fractions of the canvas, and the
- * surface's facing as a unit normal (nz is 1 facing the viewer, 0 at the horizon).
+ * A solid card standing on the globe: a front, a back and four edges, so it
+ * reads as an object as the globe turns it. Its size is fixed so the edges meet.
  */
-function project(point: [number, number, number], phi: number, theta: number) {
-  const radius = 0.8 + LIFT;
-  const [x, y, z] = point.map((value) => value * radius);
-  const cp = Math.cos(phi);
-  const sp = Math.sin(phi);
-  const ct = Math.cos(theta);
-  const st = Math.sin(theta);
-  const across = cp * x + sp * z;
-  const up = sp * st * x + ct * y - cp * st * z;
-  const depth = -sp * ct * x + st * y + cp * ct * z;
-  return { x: (across + 1) / 2, y: (1 - up) / 2, nx: across / radius, ny: up / radius, nz: depth / radius };
+function Card3D({
+  href,
+  width,
+  height,
+  front,
+  back,
+  tone = "role",
+  hideOnPhones = false,
+  place,
+}: {
+  href: string;
+  width: number;
+  height: number;
+  front: ReactNode;
+  back: ReactNode;
+  tone?: "role" | "home" | "country";
+  hideOnPhones?: boolean;
+  place: (node: HTMLElement | null) => void;
+}) {
+  return (
+    <Link
+      href={href}
+      ref={place}
+      tabIndex={-1}
+      className={`globe-card globe-card-${tone}${hideOnPhones ? " max-sm:hidden" : ""}`}
+      style={{ width, height }}
+    >
+      <span className="globe-card-face globe-card-front">{front}</span>
+      <span className="globe-card-face globe-card-back">{back}</span>
+      <span className="globe-card-edge globe-card-top" />
+      <span className="globe-card-edge globe-card-bottom" />
+      <span className="globe-card-edge globe-card-left" />
+      <span className="globe-card-edge globe-card-right" />
+    </Link>
+  );
 }
 
 /**
- * The world as a rising sun: a dotted globe at the hero's lower edge, with a
- * dot on every country that has open roles (bigger where there are more), the
- * visitor's own country in sunrise yellow, and the newest roles pinned to the
- * countries they name, lying on the surface as the globe turns. Drag it any way.
+ * The world as a rising sun: Earth's real land as dots on a globe at the
+ * hero's lower edge. Countries with open roles are solid purple, the
+ * visitor's own is lit in sunrise yellow, and the newest roles stand on the
+ * countries they name. Hovering stops the turn and lights a country with what
+ * it offers; click a country for its jobs, or drag to spin and tilt.
  */
 export function HeroGlobe({ countries, roles }: Props) {
+  const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
-  const labels = useRef<(HTMLElement | null)[]>([]);
+  const cards = useRef<(HTMLElement | null)[]>([]);
+  const hoverCard = useRef<HTMLElement | null>(null);
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === "light" ? "light" : "dark";
+  const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
   const home = useSyncExternalStore(noop, () => countryForTimeZone(deviceZone()), () => null);
-  const homeCount = countries.find((country) => country.name === home)?.total ?? 0;
+  const [land, setLand] = useState<LandData | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  const byName = useMemo(() => new Map(countries.map((country) => [country.name, country])), [countries]);
+  const homeData = home ? byName.get(home) : undefined;
 
   // Up to four roles from countries far enough apart that their cards don't overlap.
   const pinned = useMemo(() => {
@@ -102,93 +130,120 @@ export function HeroGlobe({ countries, roles }: Props) {
     return chosen;
   }, [roles, home]);
 
-  // Every card's place on the sphere, in render order: the visitor's country first (when shown), then the roles.
+  // Where each standing card is on the sphere: the visitor's country first (when shown), then the roles.
   const anchors = useMemo(
     () => [
-      ...(home && homeCount > 0 && COUNTRY_COORDINATES[home] ? [toVector(COUNTRY_COORDINATES[home])] : []),
-      ...pinned.map((role) => toVector(COUNTRY_COORDINATES[role.country])),
+      ...(homeData && home && COUNTRY_COORDINATES[home] ? [toVector(...COUNTRY_COORDINATES[home])] : []),
+      ...pinned.map((role) => toVector(...COUNTRY_COORDINATES[role.country])),
     ],
-    [home, homeCount, pinned],
+    [home, homeData, pinned],
   );
 
   useEffect(() => {
+    let cancelled = false;
+    loadLand()
+      .then((data) => !cancelled && setLand(data))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Shared with the drawing loop without restarting it.
+  const live = useRef({ hovered: null as number | null, navigate: (href: string) => router.push(href) });
+  useEffect(() => {
+    live.current.navigate = (href: string) => router.push(href);
+  }, [router]);
+
+  const hoverInfo = useMemo(() => {
+    if (hovered === null || !land) return null;
+    const name = land.countries[hovered].name;
+    const data = byName.get(name);
+    const top = data
+      ? (Object.entries(data.categories) as [JobCategory, number][])
+          .filter(([key]) => key !== "other")
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+      : [];
+    return { name, data, top };
+  }, [hovered, land, byName]);
+
+  useEffect(() => {
     const element = host.current;
-    if (!element) return;
-    let globe: Globe | null = null;
+    if (!element || !land) return;
+    const state = live.current;
     let frame = 0;
     let visible = true;
-    let cancelled = false;
+    const homeIndex = home ? land.countries.findIndex((country) => country.name === home) : -1;
+    const withJobs = new Set(land.countries.flatMap((country, index) => (byName.has(country.name) ? [index] : [])));
+    const locate = countryLocator(land);
+
+    const kinds = new Float32Array(land.owners.length);
+    const paint = (hover: number | null) => {
+      for (let i = 0; i < kinds.length; i++) {
+        const owner = land.owners[i];
+        kinds[i] = owner === homeIndex ? KIND.home : owner === hover ? KIND.hover : withJobs.has(owner) ? KIND.jobs : KIND.land;
+      }
+    };
+    paint(null);
+
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    // Touch keeps vertical scrolling for the page; a mouse or pen can tilt as well as spin.
+    canvas.className = "block size-full cursor-grab touch-pan-y";
+    element.append(canvas);
+    const globe = createDotGlobe(canvas, land, kinds, COLORS[theme]);
+    if (!globe) {
+      canvas.remove();
+      return;
+    }
     let width = element.clientWidth;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    globe.resize(width, ratio);
+    element.dataset.ready = "true";
+
     const start = (home ? COUNTRY_COORDINATES[home]?.[1] : undefined) ?? 10;
     let phi = facing(start) - 0.5;
     let theta = REST_TILT;
     let spin = 0;
     let tip = 0;
-    let drag: { x: number; y: number; vertical: boolean } | null = null;
+    let drag: { x: number; y: number; moved: number; tilts: boolean } | null = null;
     let lastTouched = 0;
+    let pointerInside = false;
+    let hoverAnchor: number[] | null = null;
 
-    const max = Math.max(1, ...countries.map((country) => country.total));
-    const markers: COBEOptions["markers"] = [
-      ...countries.flatMap((country) => {
-        const location = COUNTRY_COORDINATES[country.name];
-        if (!location || country.name === home) return [];
-        return [{ location, size: 0.006 + 0.02 * Math.sqrt(country.total / max) }];
-      }),
-      ...(home && COUNTRY_COORDINATES[home] ? [{ location: COUNTRY_COORDINATES[home], size: 0.045, color: SUNRISE }] : []),
-    ];
-
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
-    // Touch keeps vertical scrolling for the page; a mouse or pen can tilt as well as spin.
-    canvas.className = "block size-full cursor-grab touch-pan-y active:cursor-grabbing";
-    element.append(canvas);
-
-    const build = async () => {
-      const { default: createGlobe } = await import("cobe");
-      if (cancelled) return;
-      width = element.clientWidth;
-      globe?.destroy();
-      globe = createGlobe(canvas, {
-        devicePixelRatio: Math.min(2, window.devicePixelRatio || 1),
-        width,
-        height: width,
-        phi,
-        theta,
-        diffuse: 1.15,
-        mapSamples: 20000,
-        mapBaseBrightness: 0.04,
-        scale: 1,
-        markerElevation: 0.01,
-        markers,
-        ...THEMES[theme],
-        baseColor: [...THEMES[theme].baseColor],
-        markerColor: [...THEMES[theme].markerColor],
-        glowColor: [...THEMES[theme].glowColor],
-      });
-      canvas.style.width = canvas.style.height = `${width}px`;
-      element.dataset.ready = "true";
+    const setHover = (index: number | null) => {
+      if (state.hovered === index) return;
+      state.hovered = index;
+      paint(index);
+      globe.setKinds(kinds);
+      hoverAnchor = index === null ? null : toVector(...(COUNTRY_COORDINATES[land.countries[index].name] ?? land.countries[index].center));
+      canvas.style.cursor = drag ? "grabbing" : index !== null && withJobs.has(index) ? "pointer" : "grab";
+      setHovered(index);
     };
 
-    // The cards lie on the surface: placed at their point, turned to its facing, smaller and fainter towards the horizon.
-    const placeLabels = () => {
-      anchors.forEach((point, index) => {
-        const label = labels.current[index];
-        if (!label) return;
-        const spot = project(point, phi, theta);
-        const shown = clamp((spot.nz - 0.18) / 0.25, 0, 1);
-        if (shown === 0) {
-          label.style.visibility = "hidden";
-          return;
-        }
-        const yaw = Math.atan2(spot.nx, spot.nz) * SLANT;
-        const pitch = Math.asin(clamp(spot.ny, -1, 1)) * SLANT;
-        const scale = 0.78 + 0.22 * spot.nz;
-        label.style.visibility = "visible";
-        label.style.opacity = String(shown);
-        label.style.pointerEvents = shown > 0.6 ? "auto" : "none";
-        label.style.transform = `translate3d(${spot.x * width}px, ${spot.y * width}px, 0) rotateY(${yaw}rad) rotateX(${pitch}rad) scale(${scale}) translate(-50%, -100%)`;
-      });
+    // A card stands on its point: turned by the surface's facing, slanted back a little, and fading out past the
+    // horizon, where its edge and then its back come round.
+    const stand = (card: HTMLElement | null, point: number[] | null) => {
+      if (!card) return;
+      if (!point) {
+        card.style.visibility = "hidden";
+        return;
+      }
+      const spot = project(point, phi, theta, LIFT);
+      const shown = clamp((spot.nz + 0.32) / 0.4, 0, 1);
+      if (shown === 0) {
+        card.style.visibility = "hidden";
+        return;
+      }
+      const yaw = Math.atan2(spot.nx, spot.nz);
+      const pitch = Math.asin(clamp(spot.ny, -1, 1)) * 0.5;
+      const scale = 0.8 + 0.2 * Math.max(0, spot.nz);
+      card.style.visibility = "visible";
+      // Faded on its faces: opacity on the card itself would flatten it, losing its back and edges.
+      card.style.setProperty("--shown", String(shown));
+      card.style.pointerEvents = shown > 0.7 ? "auto" : "none";
+      card.style.transform = `translate3d(${spot.x * width}px, ${spot.y * width}px, 0) rotateY(${yaw}rad) rotateX(${pitch}rad) scale(${scale}) translate(-50%, -100%)`;
     };
 
     let last = performance.now();
@@ -196,32 +251,47 @@ export function HeroGlobe({ countries, roles }: Props) {
       frame = requestAnimationFrame(tick);
       const elapsed = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!globe || !visible) return;
+      if (!visible) return;
       if (!drag) {
         spin *= 0.94;
         tip *= 0.9;
-        phi += (reduced ? 0 : TURN_SPEED * elapsed) + spin;
+        // The pointer resting on the globe holds it still.
+        phi += (reduced || pointerInside ? 0 : TURN_SPEED * elapsed) + spin;
         theta = clamp(theta + tip, ...TILT_RANGE);
-        // A while after the last drag, settle back to the resting tilt.
-        if (now - lastTouched > 2500) theta += (REST_TILT - theta) * 0.025;
+        if (now - lastTouched > 2500 && !pointerInside) theta += (REST_TILT - theta) * 0.025;
       }
-      globe.update({ phi, theta });
-      placeLabels();
+      globe.render(phi, theta);
+      anchors.forEach((point, index) => stand(cards.current[index], point));
+      stand(hoverCard.current, hoverAnchor);
+    };
+
+    const fraction = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height] as const;
+    };
+    const countryAt = (event: PointerEvent) => {
+      const spot = unproject(...fraction(event), phi, theta);
+      return spot ? locate(...spot) : null;
     };
 
     const onDown = (event: PointerEvent) => {
-      drag = { x: event.clientX, y: event.clientY, vertical: event.pointerType !== "touch" };
+      drag = { x: event.clientX, y: event.clientY, moved: 0, tilts: event.pointerType !== "touch" };
       spin = tip = 0;
+      canvas.style.cursor = "grabbing";
       try {
         canvas.setPointerCapture(event.pointerId);
       } catch {
-        // Keep dragging without capture (an unusual pointer); it just stops at the canvas edge.
+        // An unusual pointer: dragging still works, it just stops at the canvas edge.
       }
     };
     const onMove = (event: PointerEvent) => {
-      if (!drag) return;
+      if (!drag) {
+        if (event.pointerType !== "touch") setHover(countryAt(event));
+        return;
+      }
       const dx = (event.clientX - drag.x) / 240;
-      const dy = drag.vertical ? (event.clientY - drag.y) / 240 : 0;
+      const dy = drag.tilts ? (event.clientY - drag.y) / 240 : 0;
+      drag.moved += Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y);
       drag.x = event.clientX;
       drag.y = event.clientY;
       phi += dx;
@@ -230,90 +300,180 @@ export function HeroGlobe({ countries, roles }: Props) {
       tip = dy * 0.35;
       lastTouched = performance.now();
     };
-    const onUp = () => {
+    const onUp = (event: PointerEvent) => {
+      const tapped = drag !== null && drag.moved < 6;
       drag = null;
       lastTouched = performance.now();
+      if (!tapped) {
+        canvas.style.cursor = "grab";
+        return;
+      }
+      const country = countryAt(event);
+      if (event.pointerType === "touch") {
+        // No hover on touch: a tap shows the country's card, which opens it.
+        setHover(country === state.hovered ? null : country);
+        return;
+      }
+      if (country !== null && withJobs.has(country)) {
+        const data = byName.get(land.countries[country].name);
+        if (data) state.navigate(`/jobs?country=${data.slug}`);
+      }
+      canvas.style.cursor = country !== null && withJobs.has(country) ? "pointer" : "grab";
+    };
+    const onCancel = () => {
+      drag = null;
+    };
+    const container = element.closest<HTMLElement>("[data-globe]");
+    const onEnter = () => {
+      pointerInside = true;
+    };
+    const onLeave = () => {
+      pointerInside = false;
+      lastTouched = performance.now();
+      setHover(null);
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
-    canvas.addEventListener("pointercancel", onUp);
+    canvas.addEventListener("pointercancel", onCancel);
+    container?.addEventListener("pointerenter", onEnter);
+    container?.addEventListener("pointerleave", onLeave);
 
     const seen = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
     seen.observe(element);
     const resized = new ResizeObserver(() => {
-      if (Math.abs(element.clientWidth - width) < 24) return;
-      void build();
+      if (Math.abs(element.clientWidth - width) < 4) return;
+      width = element.clientWidth;
+      globe.resize(width, ratio);
     });
     resized.observe(element);
-
-    void build().then(() => {
-      frame = requestAnimationFrame(tick);
-    });
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      cancelled = true;
       cancelAnimationFrame(frame);
       seen.disconnect();
       resized.disconnect();
-      globe?.destroy();
-      // cobe wraps the canvas in its own element; remove whatever it left behind.
-      element.replaceChildren();
+      container?.removeEventListener("pointerenter", onEnter);
+      container?.removeEventListener("pointerleave", onLeave);
+      globe.destroy();
+      canvas.remove();
       delete element.dataset.ready;
+      state.hovered = null;
     };
-  }, [countries, anchors, home, theme]);
+  }, [land, anchors, home, theme, reduced, byName]);
 
   const size = "absolute top-0 left-1/2 aspect-square w-[max(100%,30rem)] max-w-[90rem] -translate-x-1/2";
-  const showHome = Boolean(home && homeCount > 0 && COUNTRY_COORDINATES[home]);
 
   return (
-    <div className="relative mx-auto -mt-6 h-[clamp(16rem,40vw,32rem)] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:-mt-16">
+    <div
+      data-globe
+      className="relative mx-auto -mt-6 h-[clamp(16rem,40vw,32rem)] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:-mt-16"
+    >
       {/* The horizon's light, behind the globe. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-[12%] left-1/2 aspect-square w-[min(110%,78rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--color-primary)_22%,transparent),transparent_72%)] dark:bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--color-primary)_30%,transparent),transparent_72%)]"
+        className="pointer-events-none absolute top-[12%] left-1/2 aspect-square w-[min(110%,78rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--color-primary)_20%,transparent),transparent_72%)]"
       />
-      <div ref={host} className={`${size} opacity-0 transition-opacity duration-1000 data-[ready]:opacity-100`} />
+      <div className={size}>
+        {/* The planet itself, under the dots: a dark (or pale) body with the sunrise along its rim. */}
+        <div aria-hidden className="globe-body absolute inset-[10%] rounded-full" />
+        <div ref={host} className="absolute inset-0 opacity-0 transition-opacity duration-700 data-[ready]:opacity-100" />
+      </div>
 
-      {/* Cards on the globe, in its 3D space: placed every frame by the effect above. */}
-      <div aria-hidden className={`${size} pointer-events-none [perspective-origin:50%_50%] [perspective:1600px]`}>
-        {showHome && (
-          <span
-            ref={(node) => {
-              labels.current[0] = node;
+      {/* Cards standing on the globe, in its 3D space: placed every frame by the effect above. */}
+      <div aria-hidden className={`${size} pointer-events-none [perspective-origin:50%_50%] [perspective:1500px]`}>
+        {homeData && home && COUNTRY_COORDINATES[home] && (
+          <Card3D
+            tone="home"
+            href={`/jobs?country=${homeData.slug}`}
+            width={236}
+            height={40}
+            place={(node) => {
+              cards.current[0] = node;
             }}
-            className="globe-label globe-label-home"
-          >
-            <span className="size-1.5 rounded-full bg-sun" />
-            {formatCount(homeCount)} roles open to you in {home}
-          </span>
+            front={
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-sun" />
+                <span className="truncate font-semibold">
+                  {formatCount(homeData.total)} roles open to you in {home}
+                </span>
+              </>
+            }
+            back={
+              <span className="flex w-full items-center justify-between gap-2 font-semibold">
+                See them all <ArrowRightIcon className="size-3.5" />
+              </span>
+            }
+          />
         )}
         {pinned.map((role, order) => {
-          // Same order as the anchors: the visitor's card (when shown) first, then the roles.
-          const index = (showHome ? 1 : 0) + order;
+          const index = (homeData ? 1 : 0) + order;
           return (
-            <Link
+            <Card3D
               key={role.key}
               href={role.href}
-              tabIndex={-1}
-              ref={(node) => {
-                labels.current[index] = node;
+              width={252}
+              height={50}
+              hideOnPhones
+              place={(node) => {
+                cards.current[index] = node;
               }}
-              className="globe-label globe-label-role max-sm:hidden"
-            >
-              {role.domain && (
-                // eslint-disable-next-line @next/next/no-img-element -- tiny proxied favicons
-                <img src={`/logo/${role.domain}`} alt="" width={20} height={20} className="size-5 shrink-0 rounded-md bg-white object-contain p-0.5" />
-              )}
-              <span className="min-w-0">
-                <span className="block max-w-[15rem] truncate font-semibold text-foreground">{role.title}</span>
-                <span className="block truncate text-muted-foreground">
-                  {role.company} · <ShortAge iso={role.postedAt} />
+              front={
+                <>
+                  {role.domain && (
+                    // eslint-disable-next-line @next/next/no-img-element -- tiny proxied favicons
+                    <img src={`/logo/${role.domain}`} alt="" width={22} height={22} className="size-[22px] shrink-0 rounded-md bg-white object-contain p-0.5" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-foreground">{role.title}</span>
+                    <span className="block truncate text-muted-foreground">
+                      {role.company} · {role.country} · <ShortAge iso={role.postedAt} />
+                    </span>
+                  </span>
+                </>
+              }
+              back={
+                <span className="flex w-full items-center justify-between gap-2 font-semibold">
+                  <span className="truncate">Open the role at {role.company}</span>
+                  <ArrowRightIcon className="size-3.5 shrink-0" />
                 </span>
-              </span>
-            </Link>
+              }
+            />
           );
         })}
+        {hoverInfo && (
+          <Card3D
+            tone="country"
+            href={hoverInfo.data ? `/jobs?country=${hoverInfo.data.slug}` : "/jobs?where=anywhere"}
+            width={268}
+            height={hoverInfo.data ? 74 : 56}
+            place={(node) => {
+              hoverCard.current = node;
+            }}
+            front={
+              <span className="min-w-0 px-1">
+                <span className="block truncate text-sm font-bold text-foreground">{hoverInfo.name}</span>
+                {hoverInfo.data ? (
+                  <>
+                    <span className="block truncate">
+                      <span className="font-semibold text-foreground">{formatCount(hoverInfo.data.total)}</span> roles open to people there
+                    </span>
+                    <span className="block truncate text-muted-foreground">
+                      {hoverInfo.top.map(([key, count]) => `${JOB_CATEGORIES[key]} ${formatCount(count)}`).join(" · ")}
+                    </span>
+                  </>
+                ) : (
+                  <span className="block truncate text-muted-foreground">No roles name it yet. See ones open anywhere.</span>
+                )}
+              </span>
+            }
+            back={
+              <span className="flex w-full items-center justify-between gap-2 font-semibold">
+                {hoverInfo.data ? `See roles in ${hoverInfo.name}` : "Roles open anywhere"} <ArrowRightIcon className="size-3.5" />
+              </span>
+            }
+          />
+        )}
       </div>
 
       {/* The same roles for keyboards and screen readers, which can't chase a turning globe. */}
