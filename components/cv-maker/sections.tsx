@@ -362,8 +362,18 @@ export function AddSection({ change }: { change: Change }) {
   );
 }
 
-/** A row of choices, one picked: the layout, the paper, the text size. */
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
+/** A row of choices, one picked: the font, the paper, the text size. */
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; className?: string }[];
+  onChange: (value: T) => void;
+}) {
   const name = useId();
   return (
     <fieldset className="flex rounded-full border p-0.5">
@@ -374,6 +384,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
           className={cn(
             "relative flex h-7 cursor-pointer items-center rounded-full px-3 text-xs font-medium transition-colors duration-150 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 pointer-coarse:h-10",
             value === option.value ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
+            option.className,
           )}
         >
           <input type="radio" name={name} value={option.value} className="sr-only" checked={value === option.value} onChange={() => onChange(option.value)} />
@@ -390,9 +401,14 @@ export function DesignControls({ cv, change }: { cv: CvData; change: Change }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Segmented<TemplateId>
-        label="Layout"
+        label="Font"
         value={design.template}
-        options={(Object.keys(TEMPLATES) as TemplateId[]).map((id) => ({ value: id, label: TEMPLATES[id].label }))}
+        // Each choice is set in its own kind of face, so the toggle shows what it does.
+        options={(Object.keys(TEMPLATES) as TemplateId[]).map((id) => ({
+          value: id,
+          label: TEMPLATES[id].label,
+          className: id === "classic" ? "font-serif text-[0.8125rem]" : undefined,
+        }))}
         onChange={(value) => change((draft) => void (draft.design.template = value))}
       />
       <Segmented
