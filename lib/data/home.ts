@@ -83,7 +83,7 @@ export async function getHomeData() {
     providers: [...providerCompanies.entries()]
       .map(([label, count]) => ({ label, count }))
       .sort((a, b) => b.count - a.count),
-    countries: [...countries].sort((a, b) => b.total - a.total).slice(0, 8),
+    countries: [...countries].sort((a, b) => b.total - a.total).slice(0, 10),
     // The hero's sentence: "Show me [kind] jobs I can do from [country]", with every count it can show.
     finder: {
       categories: JOB_CATEGORY_KEYS.filter((key) => key !== "other" && (byCategory[key] ?? 0) > 0).map((key) => ({ key, total: byCategory[key] ?? 0 })),
