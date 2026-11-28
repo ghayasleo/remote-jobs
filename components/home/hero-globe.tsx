@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowRightIcon } from "lucide-react";
 import { ShortAge } from "@/components/home/short-age";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 import type { HomeData } from "@/lib/data/home";
@@ -33,8 +32,8 @@ const REST_TILT = -0.32;
 const TILT_RANGE: [number, number] = [-1.05, 0.55];
 /** The slow turn, in radians a second. */
 const TURN_SPEED = 0.12;
-/** How far the cards float above the surface, as a fraction of the radius. */
-const LIFT = 0.04;
+/** How far above the surface a card's point sits, as a fraction of the radius. */
+const LIFT = 0.015;
 
 const noop = () => () => {};
 const deviceZone = () => {
@@ -53,43 +52,23 @@ const subscribeMotion = (notify: () => void) => {
   return () => query.removeEventListener("change", notify);
 };
 
-/**
- * A solid card standing on the globe: a front, a back and four edges, so it
- * reads as an object as the globe turns it. Its size is fixed so the edges meet.
- */
-function Card3D({
+/** A flat card pinned to a point on the globe, facing the viewer; the drawing loop places it every frame. */
+function PinnedCard({
   href,
-  width,
-  height,
-  front,
-  back,
   tone = "role",
   hideOnPhones = false,
   place,
+  children,
 }: {
   href: string;
-  width: number;
-  height: number;
-  front: ReactNode;
-  back: ReactNode;
   tone?: "role" | "home" | "country";
   hideOnPhones?: boolean;
   place: (node: HTMLElement | null) => void;
+  children: ReactNode;
 }) {
   return (
-    <Link
-      href={href}
-      ref={place}
-      tabIndex={-1}
-      className={`globe-card globe-card-${tone}${hideOnPhones ? " max-sm:hidden" : ""}`}
-      style={{ width, height }}
-    >
-      <span className="globe-card-face globe-card-front">{front}</span>
-      <span className="globe-card-face globe-card-back">{back}</span>
-      <span className="globe-card-edge globe-card-top" />
-      <span className="globe-card-edge globe-card-bottom" />
-      <span className="globe-card-edge globe-card-left" />
-      <span className="globe-card-edge globe-card-right" />
+    <Link href={href} ref={place} tabIndex={-1} className={`globe-label globe-label-${tone}${hideOnPhones ? " max-sm:hidden" : ""}`}>
+      {children}
     </Link>
   );
 }
@@ -222,8 +201,7 @@ export function HeroGlobe({ countries, roles }: Props) {
       setHovered(index);
     };
 
-    // A card stands on its point: turned by the surface's facing, slanted back a little, and fading out past the
-    // horizon, where its edge and then its back come round.
+    // A card sits just above its point, facing the viewer, and fades out towards the horizon.
     const stand = (card: HTMLElement | null, point: number[] | null) => {
       if (!card) return;
       if (!point) {
@@ -231,19 +209,15 @@ export function HeroGlobe({ countries, roles }: Props) {
         return;
       }
       const spot = project(point, phi, theta, LIFT);
-      const shown = clamp((spot.nz + 0.32) / 0.4, 0, 1);
+      const shown = clamp((spot.nz - 0.18) / 0.25, 0, 1);
       if (shown === 0) {
         card.style.visibility = "hidden";
         return;
       }
-      const yaw = Math.atan2(spot.nx, spot.nz);
-      const pitch = Math.asin(clamp(spot.ny, -1, 1)) * 0.5;
-      const scale = 0.8 + 0.2 * Math.max(0, spot.nz);
       card.style.visibility = "visible";
-      // Faded on its faces: opacity on the card itself would flatten it, losing its back and edges.
-      card.style.setProperty("--shown", String(shown));
+      card.style.opacity = String(shown);
       card.style.pointerEvents = shown > 0.7 ? "auto" : "none";
-      card.style.transform = `translate3d(${spot.x * width}px, ${spot.y * width}px, 0) rotateY(${yaw}rad) rotateX(${pitch}rad) scale(${scale}) translate(-50%, -100%)`;
+      card.style.transform = `translate(${spot.x * width}px, ${spot.y * width}px) translate(-50%, calc(-100% - 0.5rem))`;
     };
 
     let last = performance.now();
@@ -380,99 +354,68 @@ export function HeroGlobe({ countries, roles }: Props) {
         <div ref={host} className="absolute inset-0 opacity-0 transition-opacity duration-700 data-[ready]:opacity-100" />
       </div>
 
-      {/* Cards standing on the globe, in its 3D space: placed every frame by the effect above. */}
-      <div aria-hidden className={`${size} pointer-events-none [perspective-origin:50%_50%] [perspective:1500px]`}>
+      {/* Cards pinned to the globe: placed every frame by the effect above. */}
+      <div aria-hidden className={`${size} pointer-events-none`}>
         {homeData && home && COUNTRY_COORDINATES[home] && (
-          <Card3D
+          <PinnedCard
             tone="home"
             href={`/jobs?country=${homeData.slug}`}
-            width={236}
-            height={40}
             place={(node) => {
               cards.current[0] = node;
             }}
-            front={
-              <>
-                <span className="size-2 shrink-0 rounded-full bg-sun" />
-                <span className="truncate font-semibold">
-                  {formatCount(homeData.total)} roles open to you in {home}
-                </span>
-              </>
-            }
-            back={
-              <span className="flex w-full items-center justify-between gap-2 font-semibold">
-                See them all <ArrowRightIcon className="size-3.5" />
-              </span>
-            }
-          />
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-sun" />
+            {formatCount(homeData.total)} roles open to you in {home}
+          </PinnedCard>
         )}
         {pinned.map((role, order) => {
           const index = (homeData ? 1 : 0) + order;
           return (
-            <Card3D
+            <PinnedCard
               key={role.key}
               href={role.href}
-              width={252}
-              height={50}
               hideOnPhones
               place={(node) => {
                 cards.current[index] = node;
               }}
-              front={
-                <>
-                  {role.domain && (
-                    // eslint-disable-next-line @next/next/no-img-element -- tiny proxied favicons
-                    <img src={`/logo/${role.domain}`} alt="" width={22} height={22} className="size-[22px] shrink-0 rounded-md bg-white object-contain p-0.5" />
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold text-foreground">{role.title}</span>
-                    <span className="block truncate text-muted-foreground">
-                      {role.company} · {role.country} · <ShortAge iso={role.postedAt} />
-                    </span>
-                  </span>
-                </>
-              }
-              back={
-                <span className="flex w-full items-center justify-between gap-2 font-semibold">
-                  <span className="truncate">Open the role at {role.company}</span>
-                  <ArrowRightIcon className="size-3.5 shrink-0" />
+            >
+              {role.domain && (
+                // eslint-disable-next-line @next/next/no-img-element -- tiny proxied favicons
+                <img src={`/logo/${role.domain}`} alt="" width={20} height={20} className="size-5 shrink-0 rounded-md bg-white object-contain p-0.5" />
+              )}
+              <span className="min-w-0">
+                <span className="block max-w-[15rem] truncate font-semibold text-foreground">{role.title}</span>
+                <span className="block truncate text-muted-foreground">
+                  {role.company} · <ShortAge iso={role.postedAt} />
                 </span>
-              }
-            />
+              </span>
+            </PinnedCard>
           );
         })}
         {hoverInfo && (
-          <Card3D
+          <PinnedCard
             tone="country"
             href={hoverInfo.data ? `/jobs?country=${hoverInfo.data.slug}` : "/jobs?where=anywhere"}
-            width={268}
-            height={hoverInfo.data ? 74 : 56}
             place={(node) => {
               hoverCard.current = node;
             }}
-            front={
-              <span className="min-w-0 px-1">
-                <span className="block truncate text-sm font-bold text-foreground">{hoverInfo.name}</span>
-                {hoverInfo.data ? (
-                  <>
-                    <span className="block truncate">
-                      <span className="font-semibold text-foreground">{formatCount(hoverInfo.data.total)}</span> roles open to people there
-                    </span>
-                    <span className="block truncate text-muted-foreground">
-                      {hoverInfo.top.map(([key, count]) => `${JOB_CATEGORIES[key]} ${formatCount(count)}`).join(" · ")}
-                    </span>
-                  </>
-                ) : (
-                  <span className="block truncate text-muted-foreground">No roles name it yet. See ones open anywhere.</span>
-                )}
-              </span>
-            }
-            back={
-              <span className="flex w-full items-center justify-between gap-2 font-semibold">
-                {hoverInfo.data ? `See roles in ${hoverInfo.name}` : "Roles open anywhere"} <ArrowRightIcon className="size-3.5" />
-              </span>
-            }
-          />
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-foreground">{hoverInfo.name}</span>
+              {hoverInfo.data ? (
+                <>
+                  <span className="block">
+                    <span className="font-semibold text-foreground">{formatCount(hoverInfo.data.total)}</span> roles open to people there
+                  </span>
+                  <span className="block text-muted-foreground">
+                    {hoverInfo.top.map(([key, count]) => `${JOB_CATEGORIES[key]} ${formatCount(count)}`).join(" · ")}
+                  </span>
+                </>
+              ) : (
+                <span className="block text-muted-foreground">No roles name it yet. See ones open anywhere.</span>
+              )}
+            </span>
+          </PinnedCard>
         )}
       </div>
 
