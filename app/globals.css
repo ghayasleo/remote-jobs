@@ -380,3 +380,20 @@
     display: none;
   }
 }
+
+/* Home: a section set apart by a faint tint. By day a flat wash; at night a
+   wash that fades in and out, so no band starts or ends on a hard edge. */
+.home-band {
+  background-color: color-mix(in oklch, var(--color-muted) 40%, transparent);
+}
+.dark .home-band {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.022) 22%, rgb(255 255 255 / 0.022) 78%, transparent);
+}
+.site-footer {
+  background-color: color-mix(in oklch, var(--color-muted) 40%, transparent);
+}
+.dark .site-footer {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.025) 30%);
+}

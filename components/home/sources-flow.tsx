@@ -96,7 +96,7 @@ export function SourcesFlow({ providers, totalJobs, hiringCompanies, postedToday
   ];
 
   return (
-    <section className="relative isolate overflow-hidden bg-muted/40">
+    <section className="home-band relative isolate overflow-hidden">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(color-mix(in_oklch,var(--color-foreground)_10%,transparent)_1px,transparent_1.2px)] bg-size-[20px_20px] [mask-image:radial-gradient(ellipse_70%_80%_at_50%_60%,black_30%,transparent_80%)]"
@@ -133,13 +133,13 @@ export function SourcesFlow({ providers, totalJobs, hiringCompanies, postedToday
 
           <ul className="relative grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-1 lg:justify-items-start">
             {shown.map((provider) => (
-              <li key={provider.label} data-source className="flex h-12 items-center justify-between gap-4 rounded-xl border bg-card px-4 lg:w-60">
+              <li key={provider.label} data-source className="flex h-12 items-center justify-between gap-4 rounded-xl border bg-card px-4 lg:w-60 dark:border-white/[0.08] dark:bg-white/[0.035]">
                 <span className="truncate font-semibold">{provider.label}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">{formatCount(provider.count)}</span>
               </li>
             ))}
             {rest.length > 0 && (
-              <li data-source className="flex h-12 items-center gap-2 rounded-xl border border-dashed bg-card/60 px-4 lg:w-60" title={rest.map((provider) => provider.label).join(", ")}>
+              <li data-source className="flex h-12 items-center gap-2 rounded-xl border border-dashed bg-card/60 px-4 lg:w-60 dark:border-white/[0.12] dark:bg-transparent" title={rest.map((provider) => provider.label).join(", ")}>
                 <span className="shrink-0 font-semibold whitespace-nowrap">+{rest.length} more</span>
                 <span className="truncate text-sm text-muted-foreground">{rest.map((provider) => provider.label).join(", ")}</span>
               </li>
@@ -147,7 +147,7 @@ export function SourcesFlow({ providers, totalJobs, hiringCompanies, postedToday
           </ul>
 
           <div data-hub-block className="relative grid justify-items-center gap-3">
-            <div data-hub className="relative grid size-28 place-items-center rounded-full border bg-card sm:size-32">
+            <div data-hub className="relative grid size-28 place-items-center rounded-full border bg-card sm:size-32 dark:border-white/[0.1] dark:bg-[oklch(0.18_0.012_292)]">
               <span aria-hidden className="hub-ring absolute inset-0 rounded-full border border-sun/60" />
               <span aria-hidden className="hub-ring absolute inset-0 rounded-full border border-sun/60 [animation-delay:1.5s]" />
               <Sun className="size-14 sm:size-16" />
@@ -161,7 +161,7 @@ export function SourcesFlow({ providers, totalJobs, hiringCompanies, postedToday
               <li key={output.href} data-output className="lg:w-64">
                 <Link
                   href={output.href}
-                  className="group flex items-center justify-between gap-4 rounded-2xl border bg-card px-4 py-3 outline-none transition-colors duration-200 hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="group flex items-center justify-between gap-4 rounded-2xl border bg-card px-4 py-3 outline-none transition-colors duration-200 hover:border-primary/50 dark:border-white/[0.08] dark:bg-white/[0.035] focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <span>
                     <span className="block text-2xl font-extrabold tracking-tight tabular-nums">{formatCount(output.value)}</span>
