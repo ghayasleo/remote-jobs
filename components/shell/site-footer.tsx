@@ -59,7 +59,7 @@ export function SiteFooter() {
 
   return (
     // Phones get the app-style tab bar and More sheet instead.
-    <footer className="relative hidden overflow-hidden bg-muted/40 md:block">
+    <footer className="site-footer relative hidden overflow-hidden md:block">
       <div className="mx-auto max-w-6xl px-6 pt-16">
         <div className="grid grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))] gap-x-8">
           <div className="max-w-xs">
@@ -82,7 +82,7 @@ export function SiteFooter() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1 rounded-full bg-card px-3.5 text-sm font-medium ring-1 ring-black/[0.06] transition-colors duration-150 hover:text-primary dark:ring-white/[0.08]"
+                    className="inline-flex h-9 items-center gap-1 rounded-full bg-card px-3.5 text-sm font-medium ring-1 ring-black/[0.06] transition-colors duration-150 hover:text-primary dark:bg-white/[0.04] dark:ring-white/[0.08]"
                   >
                     {label}
                     <ArrowUpRightIcon className="size-3.5 text-muted-foreground" aria-hidden />
@@ -130,7 +130,7 @@ export function SiteFooter() {
 
       {/* The wordmark as the page's last word: huge, faint and cut off by the bottom edge. */}
       <div aria-hidden className="pointer-events-none -mt-[clamp(2.5rem,6vw,6rem)] flex justify-center select-none">
-        <Wordmark className="translate-y-[26%] text-[clamp(7rem,19vw,17rem)] text-foreground/[0.06] [&_svg]:opacity-[0.16]" />
+        <Wordmark className="translate-y-[26%] text-[clamp(7rem,19vw,17rem)] text-foreground/[0.06] [&_svg]:opacity-[0.16] dark:text-white/[0.045] dark:[&_svg]:opacity-[0.08]" />
       </div>
     </footer>
   );

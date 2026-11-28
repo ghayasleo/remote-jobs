@@ -28,7 +28,7 @@ function Row({ label, items, reverse = false, seconds }: { label: string; items:
                 <Link
                   href={`/company-profiles/${item.slug}`}
                   tabIndex={echo ? -1 : undefined}
-                  className="flex h-12 items-center gap-2.5 rounded-xl border bg-card/70 pr-3 pl-2 text-sm whitespace-nowrap outline-none transition-[border-color,background-color,translate] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="flex h-12 items-center gap-2.5 rounded-xl border bg-card/70 pr-3 pl-2 dark:border-white/[0.08] dark:bg-white/[0.035] dark:hover:bg-white/[0.06] text-sm whitespace-nowrap outline-none transition-[border-color,background-color,translate] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg border bg-white p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element -- tiny proxied favicons, already sized */}

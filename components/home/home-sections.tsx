@@ -27,11 +27,12 @@ import { usd } from "@/lib/salaries";
 import { cn } from "@/lib/utils";
 
 // The home page's surfaces: soft, lifted cards on the light page (a hairline
-// ring and a long, faint shadow) and quiet rings at night. Sections are set
+// ring and a long, faint shadow); at night, a faint white wash with a hairline
+// and a lit top edge, since shadows don't read on near-black. Sections are set
 // apart by space and a faint tint, never by rules.
 export const surface =
-  "rounded-3xl bg-card ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04),0_16px_40px_-20px_rgb(0_0_0/0.14)] dark:shadow-none dark:ring-white/[0.08]";
-const tile = cn(surface, "group relative flex flex-col overflow-hidden p-6 transition-[translate,box-shadow] duration-300 ease-out hover:-translate-y-0.5 sm:p-7");
+  "rounded-3xl bg-card ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04),0_16px_40px_-20px_rgb(0_0_0/0.14)] dark:bg-transparent dark:bg-[linear-gradient(180deg,rgb(255_255_255/0.05),rgb(255_255_255/0.015))] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] dark:ring-white/[0.08]";
+const tile = cn(surface, "group relative flex flex-col overflow-hidden p-6 transition-[translate,box-shadow] duration-300 ease-out hover:-translate-y-0.5 sm:p-7 dark:hover:ring-white/[0.14]");
 const tileLink =
   "mt-auto inline-flex items-center gap-1 pt-6 text-sm font-semibold text-primary outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50";
 
@@ -71,11 +72,11 @@ function Countries({ data }: { data: HomeData }) {
           <li key={country.slug}>
             <Link
               href={countryPath(country)}
-              className="grid grid-cols-[1.25rem_minmax(0,8.5rem)_1fr_auto] items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/70 focus-visible:bg-muted/70 focus-visible:outline-none"
+              className="grid grid-cols-[1.25rem_minmax(0,8.5rem)_1fr_auto] items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/70 focus-visible:bg-muted/70 dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05] focus-visible:outline-none"
             >
               <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
               <span className="truncate font-medium">{country.name}</span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <span className="h-1.5 overflow-hidden rounded-full bg-muted dark:bg-white/[0.07]" aria-hidden>
                 <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(5, (country.total / top) * 100)}%` }} />
               </span>
               <span className="w-20 text-right text-sm text-muted-foreground tabular-nums">{formatCount(country.total)} roles</span>
@@ -111,7 +112,7 @@ function Pay({ data }: { data: HomeData }) {
                   {usd(category.p25)}–{usd(category.p75)}
                 </span>
               </div>
-              <div className="relative mt-2 h-1.5 rounded-full bg-muted" aria-hidden>
+              <div className="relative mt-2 h-1.5 rounded-full bg-muted dark:bg-white/[0.07]" aria-hidden>
                 <span className="absolute inset-y-0 rounded-full bg-primary" style={{ left: `${Math.min(left, 96)}%`, width: `${Math.min(width, 100 - left)}%` }} />
               </div>
             </li>
@@ -165,7 +166,7 @@ function Stacks({ data }: { data: HomeData }) {
           <li key={tech}>
             <Link
               href={`/jobs?stack=${tech}`}
-              className="flex h-9 items-center gap-2 rounded-full bg-muted/70 px-3.5 text-sm font-medium transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-11"
+              className="flex h-9 items-center gap-2 rounded-full bg-muted/70 px-3.5 text-sm font-medium dark:bg-white/[0.06] transition-colors duration-150 hover:bg-secondary hover:text-secondary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-11"
             >
               {label}
               <span className="text-muted-foreground tabular-nums">{formatCount(roles)}</span>
@@ -185,7 +186,7 @@ function WithAi() {
         <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed text-pretty text-primary-foreground">
           Find senior backend roles open to people in Germany that publish pay.
         </p>
-        <p className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3" aria-hidden>
+        <p className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3 dark:bg-white/[0.06]" aria-hidden>
           {[0, 1, 2].map((dot) => (
             <span
               key={dot}
@@ -217,7 +218,7 @@ function CvCheckTile() {
         title="Check your CV before you apply"
         text="See how hiring systems read it, and which of a role’s skills it mentions. Free, and your CV never leaves your device."
       />
-      <div className="mt-6 rounded-2xl bg-muted/60 p-4" aria-label="An example result">
+      <div className="mt-6 rounded-2xl bg-muted/60 p-4 dark:bg-white/[0.04]" aria-label="An example result">
         <ul className="grid gap-2 text-sm">
           {EXAMPLE_CHECKS.map(({ ok, text }) => (
             <li key={text} className="flex items-center gap-2">
@@ -253,7 +254,7 @@ function TrackerTile() {
       />
       <div className="mt-6 grid grid-cols-3 gap-2" aria-label="An example board">
         {EXAMPLE_BOARD.map(({ status, count, dot }) => (
-          <div key={status} className="rounded-2xl bg-muted/60 p-2.5">
+          <div key={status} className="rounded-2xl bg-muted/60 p-2.5 dark:bg-white/[0.04]">
             <p className="flex items-center gap-1.5 text-xs font-semibold">
               <span className={cn("size-1.5 rounded-full", dot)} aria-hidden />
               {status}
@@ -261,7 +262,7 @@ function TrackerTile() {
             </p>
             <div className="mt-2 grid gap-1.5" aria-hidden>
               {Array.from({ length: Math.min(count, 2) }, (_, index) => (
-                <span key={index} className="block h-7 rounded-lg bg-card ring-1 ring-black/[0.05] dark:ring-white/[0.06]" />
+                <span key={index} className="block h-7 rounded-lg bg-card ring-1 ring-black/[0.05] dark:bg-white/[0.06] dark:ring-white/[0.06]" />
               ))}
             </div>
           </div>
@@ -297,14 +298,14 @@ export function FindTheFit({ data }: { data: HomeData }) {
 
 export function HiringNow({ data }: { data: HomeData }) {
   return (
-    <section className="bg-muted/40">
+    <section className="home-band">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHead
             title={`${formatCount(data.hiringCompanies)} companies are hiring remotely today`}
             intro="The ones with the most open roles right now. Each profile shows where they hire, what they build with and every open role."
           />
-          <Button asChild variant="outline" className="h-11 rounded-full bg-card px-5">
+          <Button asChild variant="outline" className="h-11 rounded-full bg-card px-5 dark:bg-white/[0.04]">
             <Link href="/companies?hiring=true">
               See them all
               <ArrowRightIcon aria-hidden />
