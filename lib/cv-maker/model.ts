@@ -123,7 +123,7 @@ export function emptySection(type: SectionType): CvSection {
         items: [{ id: newId(), degree: "", organisation: "", location: "", start: "", end: "", current: false, bullets: [] }],
       };
     case "projects":
-      return { id: newId(), type, title, items: [{ id: newId(), name: "", link: "", bullets: [{ id: newId(), text: "" }] }] };
+      return { id: newId(), type, title, items: [{ id: newId(), name: "", link: "", bullets: [] }] };
     case "skills":
       return { id: newId(), type, title, groups: [{ id: newId(), label: "", skills: "" }] };
     default:
@@ -140,7 +140,7 @@ export function emptyExperience(): ExperienceSection["items"][number] {
     start: "",
     end: "",
     current: false,
-    bullets: [{ id: newId(), text: "" }],
+    bullets: [],
   };
 }
 

@@ -15,6 +15,8 @@ export type Suggestion = {
   target: string;
   title: string;
   detail: string;
+  /** Something not filled in yet, rather than something wrong. The editor leaves these unsaid: an empty field speaks for itself. */
+  missing?: true;
 };
 
 /** Headings hiring systems recognise. Anything else may not be read as the section it is. */
@@ -102,12 +104,12 @@ function sectionSuggestions(section: CvSection, add: (suggestion: Omit<Suggestio
     for (const item of section.items) {
       const name = "role" in item ? item.role : item.degree;
       const label = section.type === "experience" ? "role" : "degree";
-      if (!name.trim()) add({ level: "fix", target: `item:${item.id}`, title: `Add the ${label}`, detail: section.type === "experience" ? "The job title is what recruiters and hiring systems search for first." : "Add the degree or qualification, like \"BSc Computer Science\"." });
-      if (!item.organisation.trim()) add({ level: "fix", target: `item:${item.id}`, title: section.type === "experience" ? "Add the company" : "Add the school or university", detail: "Every entry needs who it was with; hiring systems read it as its own field." });
+      if (!name.trim()) add({ level: "fix", missing: true, target: `item:${item.id}`, title: `Add the ${label}`, detail: section.type === "experience" ? "The job title is what recruiters and hiring systems search for first." : "Add the degree or qualification, like \"BSc Computer Science\"." });
+      if (!item.organisation.trim()) add({ level: "fix", missing: true, target: `item:${item.id}`, title: section.type === "experience" ? "Add the company" : "Add the school or university", detail: "Every entry needs who it was with; hiring systems read it as its own field." });
       const start = parseDate(item.start);
       const end = item.current ? null : parseDate(item.end);
       if (section.type === "experience" && (!item.start.trim() || (!item.current && !item.end.trim()))) {
-        add({ level: "fix", target: `item:${item.id}`, title: "Add start and end dates", detail: "Hiring systems work out your years of experience from these. Use month and year, like \"Jan 2022\", and tick \"I work here now\" for a current role." });
+        add({ level: "fix", missing: true, target: `item:${item.id}`, title: "Add start and end dates", detail: "Hiring systems work out your years of experience from these. Use month and year, like \"Jan 2022\", and tick \"I work here now\" for a current role." });
       }
       if ((item.start.trim() && !start) || (!item.current && item.end.trim() && !end)) {
         add({ level: "tip", target: `item:${item.id}`, title: "Write dates as month and year", detail: "\"Jan 2022\" or \"01/2022\" is read reliably; other formats may not be." });
@@ -151,8 +153,8 @@ export function cvSuggestions(cv: CvData, options: { pages?: number } = {}): Sug
   const { basics, remote } = cv;
 
   // Contact details.
-  if (!basics.name.trim()) add({ level: "fix", target: "basics.name", title: "Add your name", detail: "It goes at the top in large type, and hiring systems read it as your name." });
-  if (!basics.email.trim()) add({ level: "fix", target: "basics.email", title: "Add your email address", detail: "It's how recruiters reply, and hiring systems match your application to it." });
+  if (!basics.name.trim()) add({ level: "fix", missing: true, target: "basics.name", title: "Add your name", detail: "It goes at the top in large type, and hiring systems read it as your name." });
+  if (!basics.email.trim()) add({ level: "fix", missing: true, target: "basics.email", title: "Add your email address", detail: "It's how recruiters reply, and hiring systems match your application to it." });
   else if (!EMAIL.test(basics.email.trim())) add({ level: "fix", target: "basics.email", title: "Check your email address", detail: "It doesn't look like a complete email address." });
   if (!basics.phone.trim()) add({ level: "tip", target: "basics.phone", title: "Add a phone number", detail: "Many recruiters call before an interview. Include your country code." });
   else if (!basics.phone.trim().startsWith("+")) add({ level: "tip", target: "basics.phone", title: "Add your country code", detail: "Remote employers are often in another country, so write it like \"+92 300 1234567\"." });
@@ -172,7 +174,7 @@ export function cvSuggestions(cv: CvData, options: { pages?: number } = {}): Sug
   // Sections.
   const experience = cv.sections.filter((section) => section.type === "experience");
   const hasExperience = experience.some((section) => section.type === "experience" && section.items.some((item) => item.role.trim() || item.organisation.trim()));
-  if (!hasExperience) add({ level: "fix", target: "sections", title: "Add your work experience", detail: "It's the section recruiters read first. Internships, freelance work and open-source contributions count." });
+  if (!hasExperience) add({ level: "fix", missing: true, target: "sections", title: "Add your work experience", detail: "It's the section recruiters read first. Internships, freelance work and open-source contributions count." });
   if (!cv.sections.some((section) => section.type === "education")) add({ level: "tip", target: "sections", title: "Add your education", detail: "Most hiring systems have an education field, and some roles filter on it." });
   if (!cv.sections.some((section) => section.type === "skills")) add({ level: "tip", target: "sections", title: "Add a Skills section", detail: "Recruiters search by skill; a plain list makes yours easy to find." });
   for (const section of cv.sections) sectionSuggestions(section, add);
@@ -217,21 +219,3 @@ export function cvSuggestions(cv: CvData, options: { pages?: number } = {}): Sug
 
   return out;
 }
-
-/** The same rules, as advice that doesn't depend on what's written: shown next to the editor. */
-export const GUIDANCE = {
-  do: [
-    "Keep one column and the standard headings: Experience, Education, Skills.",
-    "Start bullets with a verb and add a number where it's true.",
-    "Write dates as month and year, newest first.",
-    "Tailor a copy for each role you apply to; keep this main CV complete.",
-    "Send the PDF made here: its text is real text that hiring systems can read.",
-  ],
-  dont: [
-    "Add a photo, logo, icons or charts. Hiring systems skip them, and photos invite bias.",
-    "Rate your skills with bars, stars or percentages.",
-    "Put contact details in a page header or footer; some systems never read them.",
-    "Invent experience or skills to match a posting. Interviews find out.",
-    "Write \"References available on request\". It's assumed.",
-  ],
-};

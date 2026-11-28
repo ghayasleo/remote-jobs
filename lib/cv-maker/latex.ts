@@ -98,7 +98,8 @@ function bulletList(items: string[]) {
 const row = (left: string, right: string) => (right ? `${left}\\hfill ${right}\\par` : `${left}\\par`);
 
 function renderSection(section: CvSection): string {
-  const out: string[] = [`\\cvsection{${esc(section.title || "Untitled")}}`];
+  // The heading slot is always first, empty when the section has no heading.
+  const out: string[] = [section.title.trim() ? `\\cvsection{${esc(section.title)}}` : ""];
   switch (section.type) {
     case "experience":
     case "education":
@@ -137,7 +138,7 @@ function renderSection(section: CvSection): string {
     }
   }
   // A heading with nothing under it is left out.
-  return out.length > 1 ? out.join("\n") : "";
+  return out.length > 1 ? out.filter(Boolean).join("\n") : "";
 }
 
 function renderRemote(cv: CvData): string {
@@ -182,7 +183,7 @@ export function cvToLatex(cv: CvData): string {
 
   const body = [
     "\\begin{center}",
-    `  {\\LARGE\\bfseries ${esc(basics.name || "Your Name")}}\\par`,
+    basics.name.trim() && `  {\\LARGE\\bfseries ${esc(basics.name)}}\\par`,
     basics.headline.trim() && `  \\vspace{3pt}{\\large ${esc(basics.headline)}}\\par`,
     // Each detail stays whole, and a separator vanishes where the line wraps,
     // so no line starts or ends with a stray bar.

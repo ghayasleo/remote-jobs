@@ -70,6 +70,15 @@ describe("LaTeX output", () => {
     const cv = starterCv("A", "a@b.co");
     expect(cvToLatex(cv)).not.toContain("\\cvsection{Experience}");
   });
+
+  it("puts no stand-in text in an empty CV", () => {
+    const cv = starterCv();
+    cv.sections.push({ id: "x", type: "custom", title: "", items: [{ id: "y", text: "Something" }] });
+    const tex = cvToLatex(cv);
+    expect(tex).not.toContain("Your Name");
+    expect(tex).not.toContain("Untitled");
+    expect(tex).toContain("Something");
+  });
 });
 
 describe("cleaning CV data", () => {
@@ -85,6 +94,15 @@ describe("suggestions", () => {
     expect(titles).toContain("Add your name");
     expect(titles).toContain("Add your email address");
     expect(titles).toContain("Add your work experience");
+  });
+
+  it("marks what's simply not filled in, so the editor can leave it unsaid", () => {
+    const fixes = cvSuggestions(starterCv()).filter((s) => s.level === "fix");
+    expect(fixes.length).toBeGreaterThan(0);
+    expect(fixes.every((s) => s.missing)).toBe(true);
+    const cv = sample();
+    cv.basics.email = "not-an-email";
+    expect(cvSuggestions(cv).some((s) => s.title === "Check your email address" && !s.missing)).toBe(true);
   });
 
   it("points at the exact bullet and heading", () => {

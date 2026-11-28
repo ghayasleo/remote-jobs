@@ -3,37 +3,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CircleAlertIcon,
-  CloudOffIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
-  FileCodeIcon,
-  LightbulbIcon,
-  LoaderCircleIcon,
-  RefreshCwIcon,
-  ThumbsDownIcon,
-  ThumbsUpIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ArrowLeftIcon, ChevronDownIcon, DownloadIcon, ExternalLinkIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useProfile } from "@/lib/auth/client";
 import { confirmAction } from "@/lib/confirm";
 import { compileLatex, engineStatus, onEngineStatus, type EngineStatus } from "@/lib/cv-maker/compile";
 import { cvToLatex } from "@/lib/cv-maker/latex";
 import { tailorCvFor } from "@/lib/cv-maker/client";
 import { starterCv, type CvData, type CvRecord, type CvSummary } from "@/lib/cv-maker/model";
-import { GUIDANCE, cvSuggestions, type Suggestion } from "@/lib/cv-maker/suggestions";
+import { cvSuggestions, type Suggestion } from "@/lib/cv-maker/suggestions";
 import { jobPath } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
-import { SuggestionsContext, fieldId } from "./fields";
+import { SuggestionsContext } from "./fields";
 import { CvPreview } from "./preview";
-import { AddSection, BasicsEditor, DesignEditor, RemoteEditor, SectionEditor, type Change } from "./sections";
+import { AddSection, BasicsEditor, DesignControls, RemoteEditor, SectionEditor, type Change } from "./sections";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -70,115 +54,32 @@ function openInOverleaf(tex: string, projectName: string) {
 function SaveStatus({ state }: { state: SaveState }) {
   if (state === "idle") return null;
   return (
-    <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-      {state === "saving" && <LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />}
-      {state === "saved" && <CheckIcon className="size-3.5" aria-hidden />}
-      {state === "error" && <CloudOffIcon className="size-3.5" aria-hidden />}
-      {state === "saving" ? "Saving" : state === "saved" ? "Saved" : "Couldn't save; retrying"}
+    <p className={cn("text-xs text-muted-foreground", state === "error" && "text-destructive")} aria-live="polite">
+      {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : "Couldn't save. Retrying."}
     </p>
-  );
-}
-
-function SuggestionsPanel({ suggestions }: { suggestions: Suggestion[] }) {
-  const [open, setOpen] = useState(false);
-  const fixes = suggestions.filter((suggestion) => suggestion.level === "fix");
-  const tips = suggestions.filter((suggestion) => suggestion.level === "tip");
-  const jump = (target: string) => {
-    const element = document.getElementById(fieldId(target)) ?? (target === "sections" ? document.getElementById("cv-sections") : null);
-    element?.scrollIntoView({ behavior: "smooth", block: "center" });
-    element?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
-  };
-  return (
-    <section className="rounded-2xl border bg-card">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-3 rounded-2xl p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-5"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold tracking-tight">Suggestions</span>
-          <span className="mt-0.5 block text-sm text-muted-foreground">
-            {suggestions.length === 0
-              ? "Nothing to fix. Read the do's and don'ts before you send it."
-              : [fixes.length > 0 && `${fixes.length} to fix`, tips.length > 0 && `${tips.length} ${tips.length === 1 ? "tip" : "tips"}`].filter(Boolean).join(" · ")}
-          </span>
-        </span>
-        <ChevronDownIcon className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} aria-hidden />
-      </button>
-      {open && (
-        <div className="grid gap-5 border-t p-4 sm:px-5">
-          {suggestions.length > 0 && (
-            <ul className="grid gap-1">
-              {[...fixes, ...tips].map((suggestion) => (
-                <li key={suggestion.id}>
-                  <button
-                    type="button"
-                    onClick={() => jump(suggestion.target)}
-                    className="flex w-full gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    {suggestion.level === "fix" ? (
-                      <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Fix" />
-                    ) : (
-                      <LightbulbIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Tip" />
-                    )}
-                    <span className="min-w-0">
-                      <span className="block font-medium">{suggestion.title}</span>
-                      <span className="block text-xs text-muted-foreground">{suggestion.detail}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {(["do", "dont"] as const).map((kind) => (
-              <div key={kind}>
-                <p className="flex items-center gap-1.5 text-sm font-semibold">
-                  {kind === "do" ? <ThumbsUpIcon className="size-4" aria-hidden /> : <ThumbsDownIcon className="size-4" aria-hidden />}
-                  {kind === "do" ? "Do" : "Don't"}
-                </p>
-                <ul className="mt-1.5 grid gap-1.5 text-sm text-muted-foreground">
-                  {GUIDANCE[kind].map((line) => (
-                    <li key={line} className="flex gap-2">
-                      <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
   );
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-/** The copies tailored to saved jobs, on the main CV's page. */
+/** The copies tailored to saved jobs, listed under the main CV. */
 function TailoredCopies({ copies, onDelete }: { copies: CvSummary[]; onDelete: (copy: CvSummary) => void }) {
   if (copies.length === 0) return null;
   return (
-    <section className="rounded-2xl border bg-card p-4 sm:px-5">
-      <h2 className="font-bold tracking-tight">Tailored copies</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">One per saved job. Editing a copy never changes this CV.</p>
-      <ul className="mt-3 grid gap-1">
+    <section className="grid gap-2">
+      <h2 className="text-lg font-bold tracking-tight">Tailored copies</h2>
+      <ul className="divide-y">
         {copies.map((copy) => (
-          <li key={copy.id} className="flex items-center gap-2 rounded-lg transition-colors duration-150 hover:bg-muted">
-            <Link
-              href={`/dashboard/cv?id=${copy.id}`}
-              className="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="block truncate font-medium">{copy.title}</span>
-              <span className="block text-xs text-muted-foreground">Edited {shortDate(copy.updatedAt)}</span>
+          <li key={copy.id} className="flex items-center gap-3 py-2">
+            <Link href={`/dashboard/cv?id=${copy.id}`} className="min-w-0 flex-1 rounded-md text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+              <span className="font-medium">{copy.title}</span>
+              <span className="text-muted-foreground"> · {shortDate(copy.updatedAt)}</span>
             </Link>
             <button
               type="button"
               onClick={() => onDelete(copy)}
               aria-label={`Delete the copy for ${copy.title}`}
-              className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:bg-background hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:bg-muted hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:size-11"
             >
               <Trash2Icon className="size-4" aria-hidden />
             </button>
@@ -197,22 +98,18 @@ function ExportMenu({ cv, pdf }: { cv: CvData; pdf: Uint8Array | null }) {
         Download PDF
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
-          <FileCodeIcon className="size-4" aria-hidden />
+        <DropdownMenuTrigger className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-muted">
           LaTeX
           <ChevronDownIcon className="size-4 text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64 rounded-xl p-1.5">
+        <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5">
           <DropdownMenuItem className="rounded-lg px-2 py-2" onSelect={() => download(fileName(cv, "tex"), cvToLatex(cv), "application/x-tex")}>
             <DownloadIcon aria-hidden />
-            Download the .tex file
+            Download .tex
           </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onSelect={() => openInOverleaf(cvToLatex(cv), `${cv.basics.name.trim() || "My"} CV`)}>
             <ExternalLinkIcon aria-hidden />
-            <span>
-              Open in Overleaf
-              <span className="block text-xs text-muted-foreground">Sends this CV&apos;s LaTeX to Overleaf as a new project</span>
-            </span>
+            Open in Overleaf
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -226,7 +123,6 @@ function ExportMenu({ cv, pdf }: { cv: CvData; pdf: Uint8Array | null }) {
  * form, the suggestions and the result.
  */
 export function CvWorkspace({ recordId }: { recordId?: string }) {
-  const profile = useProfile();
   const router = useRouter();
   const [record, setRecord] = useState<CvRecord | null>(null);
   const [copies, setCopies] = useState<CvSummary[]>([]);
@@ -261,15 +157,13 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
         if (!cancelled) {
           setRecord(main);
           setCopies(tailored);
-          setCv(main?.data ?? starterCv(profile?.name ?? ""));
+          setCv(main?.data ?? starterCv());
         }
       }
     })().catch((error: unknown) => !cancelled && setLoadError(error instanceof Error ? error.message : "Couldn't load your CV."));
     return () => {
       cancelled = true;
     };
-    // The profile only fills in a brand-new CV's name; changing it later mustn't reload.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordId]);
 
   const change: Change = useCallback((edit) => {
@@ -326,12 +220,15 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     };
   }, [tex]);
 
-  const suggestions = useMemo(() => (cv ? cvSuggestions(cv, { pages }) : []), [cv, pages]);
+  // Only what's actually wrong, next to where it is: not tips, and not fields that are simply empty.
   const byTarget = useMemo(() => {
     const map = new Map<string, Suggestion[]>();
-    for (const suggestion of suggestions) map.set(suggestion.target, [...(map.get(suggestion.target) ?? []), suggestion]);
+    for (const suggestion of cv ? cvSuggestions(cv) : []) {
+      if (suggestion.level !== "fix" || suggestion.missing) continue;
+      map.set(suggestion.target, [...(map.get(suggestion.target) ?? []), suggestion]);
+    }
     return map;
-  }, [suggestions]);
+  }, [cv]);
 
   const deleteCopy = async (copy: Pick<CvSummary, "id" | "title">) => {
     const ok = await confirmAction({
@@ -383,7 +280,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
 
   return (
     <SuggestionsContext.Provider value={byTarget}>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           {tailored && (
             <Link
@@ -394,65 +291,57 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
               Main CV
             </Link>
           )}
-          <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em] text-balance">
-            {tailored ? record?.title : "Your CV"}
-          </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-            <span>{tailored ? "A copy of your main CV for this role. Change it freely; your main CV stays as it is." : "Your complete CV. Tailor a copy to each job from Saved jobs."}</span>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em] text-balance">
+              {tailored ? record?.title : "Your CV"}
+            </h1>
             <SaveStatus state={save} />
           </div>
+          {tailored && record && (
+            <div className="mt-2 max-w-[36rem] text-sm text-pretty">
+              <p className="text-muted-foreground">
+                {record.gaps.length > 0 ? (
+                  <>
+                    The posting also asks for <span className="text-foreground">{record.gaps.join(", ")}</span>. Add them only where they&apos;re true.
+                  </>
+                ) : (
+                  "Your CV already names every skill the posting asks for."
+                )}
+              </p>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                {jobHref && (
+                  <Link href={jobHref} className="font-medium text-primary underline-offset-4 hover:underline">
+                    Read the posting
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={remake}
+                  className="inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                >
+                  {busy && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />}
+                  Make it again
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await deleteCopy(record)) router.push("/dashboard/cv");
+                  }}
+                  className="rounded-md font-medium text-muted-foreground outline-none hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                >
+                  Delete copy
+                </button>
+              </p>
+            </div>
+          )}
         </div>
         <ExportMenu cv={cv} pdf={pdf} />
       </header>
 
-      {tailored && record && (
-        <section className="mb-6 rounded-2xl border bg-card p-4 sm:p-5">
-          <p className="font-semibold">Tailored for this role</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your bullets and skills that match the posting were moved up.
-            {record.gaps.length > 0 ? " The posting also mentions these, which your CV doesn't show. Add them only where they're true:" : " Your CV already mentions every skill the posting names."}
-          </p>
-          {record.gaps.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-1.5">
-              {record.gaps.map((gap) => (
-                <li key={gap} className="rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                  {gap}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            {jobHref && (
-              <Link href={jobHref} className="font-medium text-primary underline-offset-4 hover:underline">
-                Read the posting
-              </Link>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={remake}
-              className="inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-            >
-              {busy ? <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> : <RefreshCwIcon className="size-4" aria-hidden />}
-              Make it again from my main CV
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                if (await deleteCopy(record)) router.push("/dashboard/cv");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-            >
-              <Trash2Icon className="size-4" aria-hidden />
-              Delete this copy
-            </button>
-          </div>
-        </section>
-      )}
-
       {/* Phones: one at a time. */}
-      <div className="mb-4 flex rounded-full border p-1 lg:hidden" role="tablist" aria-label="Show">
+      <div className="mb-6 flex rounded-full border p-1 lg:hidden" role="tablist" aria-label="Show">
         {(["edit", "preview"] as const).map((view) => (
           <button
             key={view}
@@ -461,7 +350,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
             aria-selected={mobileView === view}
             onClick={() => setMobileView(view)}
             className={cn(
-              "h-9 flex-1 rounded-full text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50",
+              "h-9 flex-1 rounded-full text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-10",
               mobileView === view ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
             )}
           >
@@ -470,23 +359,29 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
-        <div className={cn("grid min-w-0 content-start gap-4", mobileView === "preview" && "max-lg:hidden")}>
-          {!tailored && <TailoredCopies copies={copies} onDelete={deleteCopy} />}
-          <SuggestionsPanel suggestions={suggestions} />
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] xl:gap-14">
+        <div className={cn("grid min-w-0 content-start gap-12", mobileView === "preview" && "max-lg:hidden")}>
           <BasicsEditor cv={cv} change={change} />
           <RemoteEditor cv={cv} change={change} />
-          <div className="grid gap-4" id="cv-sections">
-            {cv.sections.map((section, index) => (
-              <SectionEditor key={section.id} section={section} index={index} count={cv.sections.length} change={change} />
-            ))}
+          {cv.sections.map((section, index) => (
+            <SectionEditor key={section.id} section={section} index={index} count={cv.sections.length} change={change} />
+          ))}
+          <div className="-mt-6">
             <AddSection change={change} />
           </div>
-          <DesignEditor cv={cv} change={change} />
+          {!tailored && <TailoredCopies copies={copies} onDelete={deleteCopy} />}
         </div>
         <div className={cn("min-w-0", mobileView === "edit" && "max-lg:hidden")}>
           <div className="lg:sticky lg:top-20">
-            <CvPreview pdf={pdf} compiling={compiling} error={compileError} engine={engine} onPages={setPages} />
+            <CvPreview
+              pdf={pdf}
+              compiling={compiling}
+              error={compileError}
+              engine={engine}
+              pages={pages}
+              onPages={setPages}
+              controls={<DesignControls cv={cv} change={change} />}
+            />
           </div>
         </div>
       </div>
