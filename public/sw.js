@@ -1,6 +1,10 @@
 /* Remote Jobs service worker: lets the installed app open pages you've
    already visited, and shows /offline for the rest, when there's no network. */
 
+// Registered as /sw.js?dev=1 in development (lib/service-worker.ts): it then
+// caches nothing and clears what it cached before, because the dev server's
+// files keep their names as they change. Push alerts work either way.
+const DEV = new URL(self.location.href).searchParams.has("dev");
 const VERSION = "v2";
 const PAGES = `pages-${VERSION}`;
 const STATIC = `static-${VERSION}`;
@@ -8,6 +12,7 @@ const LOGOS = `logos-${VERSION}`;
 const DATA = `data-${VERSION}`;
 const OFFLINE_URL = "/offline";
 const LIMITS = { [PAGES]: 60, [STATIC]: 250, [LOGOS]: 400, [DATA]: 4 };
+const OURS = /^(pages|static|logos|data)-/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,14 +28,15 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => !current.has(key)).map((key) => caches.delete(key))))
+      // Only this worker's own caches: others on the origin (the CV maker's LaTeX engine) are left alone.
+      .then((keys) => Promise.all(keys.filter((key) => OURS.test(key) && (DEV || !current.has(key))).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (DEV || request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
