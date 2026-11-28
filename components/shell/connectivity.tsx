@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { WifiOffIcon } from "lucide-react";
 import { useOffline } from "next/offline";
 import { captureInstallPrompt } from "@/lib/install-prompt";
+import { SERVICE_WORKER_URL } from "@/lib/service-worker";
 
 /** A quiet notice while offline. Next.js retries navigations once we're back. */
 export function OfflineNotice() {
@@ -23,8 +24,19 @@ export function OfflineNotice() {
 export function ServiceWorker() {
   useEffect(() => captureInstallPrompt(), []);
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+    if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") {
+      // In development the worker is only there if alerts were tried; one installed before it had a
+      // development mode would serve stale files, so it's switched over (which also clears its caches).
+      navigator.serviceWorker
+        .getRegistration("/")
+        .then((existing) => {
+          if (existing && !existing.active?.scriptURL.endsWith(SERVICE_WORKER_URL)) return navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: "/" });
+        })
+        .catch(() => {});
+      return;
+    }
+    navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: "/" }).catch(() => {
       // The app works without it; it only adds offline support.
     });
   }, []);

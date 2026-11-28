@@ -3,6 +3,8 @@
 // Job alerts in the browser: permission, the push subscription, and the
 // /api/alerts calls. The subscription endpoint identifies this device.
 
+import { SERVICE_WORKER_URL } from "@/lib/service-worker";
+
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
 export type DeviceAlert = { id: string; query: string; label: string; frequency: "daily" | "hourly"; createdAt: string };
@@ -28,7 +30,7 @@ function keyBytes(base64: string) {
 
 async function registration() {
   const existing = await navigator.serviceWorker.getRegistration("/");
-  return existing ?? navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  return existing ?? navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: "/" });
 }
 
 /** This device's existing subscription, without asking for anything. */
