@@ -37,7 +37,9 @@ export function SunsetWordmark() {
       data-set={set || undefined}
       className="footer-sunset pointer-events-none -mt-[clamp(2.5rem,6vw,6rem)] flex justify-center select-none"
     >
-      <Wordmark className="translate-y-[26%] text-[clamp(7rem,19vw,17rem)] text-foreground/[0.06] dark:text-white/[0.045]" />
+      {/* The letters fill with a gradient that darkens towards the bottom edge, across the part of the
+          line box the glyphs show in (the edge cuts it at about three quarters down). */}
+      <Wordmark className="translate-y-[26%] bg-linear-to-b from-foreground/[0.035] from-25% to-foreground/[0.11] to-75% bg-clip-text text-[clamp(7rem,19vw,17rem)] text-transparent dark:from-white/[0.075] dark:to-white/[0.012]" />
     </div>
   );
 }
