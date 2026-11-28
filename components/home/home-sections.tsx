@@ -8,9 +8,12 @@ import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
 import { CV_CHECK_ENABLED } from "@/lib/features";
 import { countryPath } from "@/lib/countries";
+import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 import { usd } from "@/lib/salaries";
 import { cn } from "@/lib/utils";
 import { AnimatedIcon, type IconName } from "./animated-icons";
+import { CountryMap, type MapCountry } from "./country-map";
+import { HairlineFigure, type Crop } from "./hairline-figure";
 import { InView } from "./in-view";
 
 // The home page's surfaces: soft, lifted cards on the light page (a hairline
@@ -47,7 +50,10 @@ function TileHead({ icon, order = 0, title, text }: { icon: IconName; order?: nu
 }
 
 function Countries({ data }: { data: HomeData }) {
-  const top = data.countries[0]?.total ?? 1;
+  const countries: MapCountry[] = data.countries.map((country) => {
+    const at = COUNTRY_COORDINATES[country.name];
+    return { slug: country.slug, name: country.name, total: country.total, href: countryPath(country), place: at ? [at[1], at[0]] : null };
+  });
   return (
     <div className={cn(tile, "lg:col-span-4 lg:row-span-2")}>
       <TileHead
@@ -55,23 +61,7 @@ function Countries({ data }: { data: HomeData }) {
         title="Open to people where you live"
         text="Plenty of “remote” roles only hire in one country. We read each location so you see the ones you can actually apply for."
       />
-      <ol className="relative z-10 mt-6 grid gap-0.5">
-        {data.countries.map((country, index) => (
-          <li key={country.slug}>
-            <Link
-              href={countryPath(country)}
-              className="grid grid-cols-[1.25rem_minmax(0,8.5rem)_1fr_auto] items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/70 focus-visible:bg-muted/70 dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05] focus-visible:outline-none"
-            >
-              <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
-              <span className="truncate font-medium">{country.name}</span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-muted dark:bg-white/[0.07]" aria-hidden>
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(5, (country.total / top) * 100)}%` }} />
-              </span>
-              <span className="w-20 text-right text-sm text-muted-foreground tabular-nums">{formatCount(country.total)} roles</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <CountryMap countries={countries} />
       <Link href="/remote/in" className={tileLink}>
         Find your country
         <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
@@ -226,13 +216,6 @@ function CvCheckTile() {
   );
 }
 
-const EXAMPLE_BOARD = [
-  // The board's own status colours (components/saved/tracker-view.tsx).
-  { status: "Saved", count: 6, dot: "bg-violet-500" },
-  { status: "Applied", count: 3, dot: "bg-sky-500" },
-  { status: "Interviewing", count: 1, dot: "bg-amber-400" },
-];
-
 function TrackerTile() {
   return (
     <div className={cn(tile, "lg:col-span-3")}>
@@ -242,22 +225,8 @@ function TrackerTile() {
         title="Keep track of every application"
         text="Save roles, move them from Applied to Offer, and keep notes, all on one dashboard. Sign in with Google to start."
       />
-      <div className="mt-6 grid grid-cols-3 gap-2" aria-label="An example board">
-        {EXAMPLE_BOARD.map(({ status, count, dot }) => (
-          <div key={status} className="rounded-2xl bg-muted/60 p-2.5 dark:bg-white/[0.04]">
-            <p className="flex items-center gap-1.5 text-xs font-semibold">
-              <span className={cn("size-1.5 rounded-full", dot)} aria-hidden />
-              {status}
-              <span className="ml-auto font-medium text-muted-foreground tabular-nums">{count}</span>
-            </p>
-            <div className="mt-2 grid gap-1.5" aria-hidden>
-              {Array.from({ length: Math.min(count, 2) }, (_, index) => (
-                <span key={index} className="block h-7 rounded-lg bg-card ring-1 ring-black/[0.05] dark:bg-white/[0.06] dark:ring-white/[0.06]" />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* A card file of applications filed by stage: point at a card and it stands up. */}
+      <HairlineFigure name="card-file" className="mx-auto mt-4 w-full max-w-[17rem]" />
       <Link href="/dashboard/jobs" className={tileLink}>
         Open your saved jobs
         <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
@@ -376,6 +345,9 @@ export function Promises() {
   );
 }
 
+// The rack's drawing within its 400 × 320 frame, with room for a stack slid out.
+const RACK_CROP: Crop = [72, 42, 264, 236];
+
 /** Two ways in, side by side: browse on the web, or ask an AI assistant. */
 export function Closing({ data }: { data: HomeData }) {
   return (
@@ -387,6 +359,8 @@ export function Closing({ data }: { data: HomeData }) {
       />
       <div className="mt-12 grid gap-4 lg:grid-cols-2 lg:gap-5">
         <div className={cn(surface, "flex flex-col p-8 sm:p-10")}>
+          {/* The regions as a mail rack, roles filed in each: a hole opens its region's jobs. */}
+          <HairlineFigure name="pigeonholes" crop={RACK_CROP} className="-mt-2 mb-6 hidden w-full max-w-[17rem] sm:block" />
           <h3 className="text-2xl font-extrabold tracking-[-0.03em] text-balance sm:text-3xl">Browse on the web</h3>
           <p className="mt-3 max-w-[26rem] text-pretty text-muted-foreground">
             Free, with no sign-up. Filter by where you live, what you build with and what it pays, then apply on the
