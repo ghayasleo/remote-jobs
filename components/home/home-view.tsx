@@ -6,6 +6,8 @@ import { CompanyLogo } from "@/components/company/company-logo";
 import { RelativeTime } from "@/components/relative-time";
 import { JobFinder } from "./job-finder";
 import { HeroGlobe } from "./hero-globe";
+import { HiringStrip } from "./hiring-strip";
+import { SourcesFlow } from "./sources-flow";
 import { Button } from "@/components/ui/button";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
@@ -55,62 +57,7 @@ function Hero({ data }: { data: HomeData }) {
         </p>
       </div>
       <HeroGlobe countries={data.finder.countries} roles={data.globeRoles} />
-      <HiringMarquee companies={data.hiringNow} />
-    </section>
-  );
-}
-
-/** The companies hiring most right now, drifting past; hover or focus holds them still. */
-function HiringMarquee({ companies }: { companies: HomeData["hiringNow"] }) {
-  const shown = companies.filter((company) => company.domain);
-  return (
-    <div className="relative -mt-10 border-t bg-background sm:-mt-14">
-      <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-6">
-        <p className="hidden shrink-0 text-sm font-semibold sm:block">Most open roles</p>
-        <div className="group/marquee relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-          <ul className="flex w-max gap-2 motion-safe:animate-[marquee_45s_linear_infinite] group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]">
-            {[...shown, ...shown].map((company, index) => {
-              const copy = index >= shown.length;
-              return (
-                <li key={`${company.slug}-${index}`} aria-hidden={copy || undefined}>
-                  <Link
-                    href={`/company-profiles/${company.slug}`}
-                    tabIndex={copy ? -1 : undefined}
-                    className="flex h-10 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <CompanyLogo name={company.name} domain={company.domain} size="xs" />
-                    {company.name}
-                    <span className="text-muted-foreground tabular-nums">{formatCount(company.roles)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Sources({ data }: { data: HomeData }) {
-  return (
-    <section className="border-y bg-muted/60">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <h2 className="max-w-[36rem] text-lg font-bold tracking-tight text-balance">
-          Read straight from the hiring systems employers already use, never copied from other job sites.
-        </h2>
-        <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
-          {data.providers.map(({ label, count }) => (
-            <li key={label} className="flex items-baseline gap-2">
-              <span className="text-xl font-bold tracking-tight text-foreground/80 sm:text-2xl">{label}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 max-w-[36rem] text-sm text-muted-foreground">
-          Numbers are how many companies we read from each. When an employer closes a role, it leaves here within the hour.
-        </p>
-      </div>
+      <HiringStrip hiringNow={data.hiringNow} heatingUp={data.heatingUp} />
     </section>
   );
 }
@@ -468,7 +415,7 @@ export function HomeView({ data }: { data: HomeData }) {
   return (
     <>
       <Hero data={data} />
-      <Sources data={data} />
+      <SourcesFlow providers={data.providers} totalJobs={data.totalJobs} hiringCompanies={data.hiringCompanies} postedToday={data.postedToday} builtAt={data.builtAt} />
       <FindTheFit data={data} />
       <HiringNow data={data} />
       <Promises />
