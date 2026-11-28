@@ -1,25 +1,17 @@
 import Link from "next/link";
 import { CV_CHECK_ENABLED } from "@/lib/features";
-import { AlertTriangleIcon, ArrowRightIcon, ArrowUpRightIcon, CheckCircle2Icon, SearchIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
 import { Sun } from "@/components/brand/logo";
 import { CompanyLogo } from "@/components/company/company-logo";
-import { locationSummary } from "@/components/jobs/job-row";
 import { RelativeTime } from "@/components/relative-time";
+import { JobFinder } from "./job-finder";
+import { HeroGlobe } from "./hero-globe";
 import { Button } from "@/components/ui/button";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
-import { jobLocations, jobPath } from "@/lib/jobs";
 import { countryPath } from "@/lib/countries";
 import { usd } from "@/lib/salaries";
 import { cn } from "@/lib/utils";
-
-const QUICK_SEARCHES = [
-  { label: "Engineering", href: "/jobs?category=engineering" },
-  { label: "Data & AI", href: "/jobs?category=data" },
-  { label: "Design", href: "/jobs?category=design" },
-  { label: "Hire anywhere", href: "/jobs?where=anywhere" },
-  { label: "Pay published", href: "/jobs?pay=true" },
-];
 
 /** The few real logos that sit inside the headline, sized to its letters. */
 function LogoStack({ companies }: { companies: HomeData["hiringNow"] }) {
@@ -44,123 +36,58 @@ function LogoStack({ companies }: { companies: HomeData["hiringNow"] }) {
 
 function Hero({ data }: { data: HomeData }) {
   return (
-    <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-14 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:pt-16 lg:pb-20">
-      <div>
-        <p className="inline-flex min-h-8 items-center gap-2 rounded-full bg-hiring px-3.5 py-1 text-sm font-semibold text-hiring-foreground">
-          <span className="relative grid size-2 place-items-center">
-            <span className="absolute size-2 rounded-full bg-sun motion-safe:animate-ping" />
-            <span className="relative size-2 rounded-full bg-sun" />
-          </span>
-          <span>
-            {formatCount(data.totalJobs)} remote roles open now
-            <span className="font-normal opacity-80"> · checked </span>
-            <RelativeTime iso={data.builtAt} className="font-normal opacity-80" />
-          </span>
-        </p>
-        <h1 className="mt-6 text-[clamp(2.5rem,6.4vw,4.5rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
+    <section className="relative isolate overflow-hidden">
+      {/* A faint dot field that fades out from the top. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(color-mix(in_oklch,var(--color-foreground)_14%,transparent)_1px,transparent_1.2px)] bg-size-[22px_22px] [mask-image:radial-gradient(ellipse_75%_70%_at_50%_0%,black_35%,transparent_80%)]"
+      />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-10 text-center sm:px-6 sm:pt-14 lg:pt-16">
+        <h1 className="mx-auto max-w-[12.5em] text-[clamp(2.5rem,6.2vw,4.75rem)] leading-none font-extrabold tracking-[-0.04em] text-balance">
           Remote tech jobs, straight from <LogoStack companies={data.hiringNow} /> the companies hiring.
         </h1>
-        <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-pretty text-muted-foreground">
-          We read {data.boards} employers&apos; own job boards every hour. Every role here is remote, still open, and one
-          click from the company&apos;s own application page. Free, with no sign-up.
-        </p>
-
-        <form action="/jobs" method="get" role="search" className="mt-8 max-w-[34rem]">
-          <label htmlFor="home-search" className="sr-only">
-            Search remote jobs
-          </label>
-          <div className="flex h-14 items-center gap-2 rounded-full border bg-muted pr-1.5 pl-5 transition-colors focus-within:border-ring focus-within:bg-background">
-            <SearchIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              id="home-search"
-              name="q"
-              type="search"
-              placeholder="Title, skill or company"
-              autoComplete="off"
-              enterKeyHint="search"
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-            />
-            <Button type="submit" className="h-11 shrink-0 rounded-full px-5 text-sm">
-              Search jobs
-            </Button>
-          </div>
-        </form>
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Popular searches">
-          {QUICK_SEARCHES.map(({ label, href }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 text-sm text-muted-foreground">
-          Or{" "}
-          <Link href="/companies" className="font-semibold text-primary underline-offset-4 hover:underline">
-            explore {formatCount(data.totalCompanies)} remote-friendly companies
-          </Link>
-          , by where they hire and what they build with.
+        <div className="mx-auto mt-7 max-w-3xl sm:mt-9">
+          <JobFinder finder={data.finder} totalJobs={data.totalJobs} centered />
+        </div>
+        <p className="mt-5 text-sm text-pretty text-muted-foreground">
+          {formatCount(data.totalJobs)} roles open at {formatCount(data.hiringCompanies)} companies, {formatCount(data.postedToday)} new
+          today. Checked <RelativeTime iso={data.builtAt} />.
         </p>
       </div>
-
-      <LiveBoard data={data} />
+      <HeroGlobe countries={data.finder.countries} roles={data.globeRoles} />
+      <HiringMarquee companies={data.hiringNow} />
     </section>
   );
 }
 
-/** The newest real roles, as they came in: the product doing its job. */
-function LiveBoard({ data }: { data: HomeData }) {
+/** The companies hiring most right now, drifting past; hover or focus holds them still. */
+function HiringMarquee({ companies }: { companies: HomeData["hiringNow"] }) {
+  const shown = companies.filter((company) => company.domain);
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
-        <div>
-          <h2 className="font-bold">Newest remote roles</h2>
-          <p className="text-xs text-muted-foreground">
-            {formatCount(data.postedToday)} posted in the last 24 hours
-          </p>
+    <div className="relative -mt-10 border-t bg-background sm:-mt-14">
+      <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-6">
+        <p className="hidden shrink-0 text-sm font-semibold sm:block">Most open roles</p>
+        <div className="group/marquee relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          <ul className="flex w-max gap-2 motion-safe:animate-[marquee_45s_linear_infinite] group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]">
+            {[...shown, ...shown].map((company, index) => {
+              const copy = index >= shown.length;
+              return (
+                <li key={`${company.slug}-${index}`} aria-hidden={copy || undefined}>
+                  <Link
+                    href={`/company-profiles/${company.slug}`}
+                    tabIndex={copy ? -1 : undefined}
+                    className="flex h-10 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <CompanyLogo name={company.name} domain={company.domain} size="xs" />
+                    {company.name}
+                    <span className="text-muted-foreground tabular-nums">{formatCount(company.roles)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        <Link
-          href="/jobs"
-          className="flex h-9 items-center gap-1 rounded-full px-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          All {formatCount(data.totalJobs)}
-          <ArrowRightIcon className="size-4" aria-hidden />
-        </Link>
       </div>
-      <ul className="divide-y">
-        {data.newest.map((job, index) => (
-          <li
-            key={`${job.company}:${job.id}`}
-            style={{ animationDelay: `${120 + index * 90}ms` }}
-            className={cn(
-              "relative flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 motion-safe:animate-[arrive_420ms_var(--ease-out-quart)_both] sm:px-5",
-              index >= 5 && "hidden sm:flex",
-            )}
-          >
-            <CompanyLogo name={job.companyName} domain={job.domain} />
-            <div className="min-w-0 flex-1">
-              <h3 className="truncate font-semibold">
-                <Link
-                  href={jobPath(job)}
-                  className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-                >
-                  {job.title}
-                </Link>
-              </h3>
-              <p className="truncate text-sm text-muted-foreground">
-                {job.companyName} · {locationSummary(jobLocations(job)) || "Remote"}
-              </p>
-            </div>
-            <div className="hidden shrink-0 text-right text-xs text-muted-foreground min-[420px]:block">
-              {job.postedAt && <RelativeTime iso={job.postedAt} className="block font-medium text-foreground" />}
-              {job.source && <span>via {job.source}</span>}
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
