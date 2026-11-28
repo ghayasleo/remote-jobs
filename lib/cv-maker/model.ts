@@ -5,9 +5,11 @@
 
 import { z } from "zod";
 
+// The PDF's typeface: serif with small-caps headings, or sans-serif with bold
+// ones. Kept under the old layout names so saved CVs keep their choice.
 export const TEMPLATES = {
-  classic: { label: "Classic", description: "Serif, small-caps headings. Traditional and calm." },
-  modern: { label: "Modern", description: "Sans-serif, bold headings. Clean and current." },
+  classic: { label: "Serif" },
+  modern: { label: "Sans-serif" },
 } as const;
 export type TemplateId = keyof typeof TEMPLATES;
 
