@@ -94,7 +94,8 @@ export async function getHomeData() {
     salaries: {
       published: salary.published,
       remoteRoles: salary.remoteRoles,
-      categories: categories.slice(0, 4).map(({ key, label, count, p25, p75, medianMid }) => ({ key, label, count, p25, p75, medianMid })),
+      // The same median range the salaries page shows for each kind of work, so the figures match on click-through.
+      categories: categories.slice(0, 4).map(({ key, label, count, medianMin, medianMax, medianMid }) => ({ key, label, count, medianMin, medianMax, medianMid })),
     },
     heatingUp: market.heatingUp.slice(0, 8).flatMap((trend) => {
       const company = profiles.get(trend.slug);
