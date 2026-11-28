@@ -398,25 +398,56 @@
   background-image: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.025) 30%);
 }
 
-/* The footer wordmark's sun (sunset-wordmark.tsx), faint like its letters.
-   The footer's bottom edge is its horizon: at the page's end the sun sets
-   slowly behind it, stripes first, until half is left, and it rises back
-   quicker when the reader scrolls up. With reduced motion it stands. */
-.footer-sunset svg {
-  opacity: 0.18;
-  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+/* The footer's wordmark (footer-wordmark.tsx): huge and faint, its letters
+   filled with a gradient that darkens towards the footer's bottom edge, the
+   sun faint in its own colour. The first time it comes into view (.wm-ready,
+   then [data-inview]) the letters rise from behind the edge one by one; then a
+   small wave runs through them every seven seconds while it's on screen. */
+.footer-wordmark .wm-letter {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--foreground) 3.5%, transparent) 13%,
+    color-mix(in oklab, var(--foreground) 11%, transparent) 88%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
-.dark .footer-sunset svg {
+.dark .footer-wordmark .wm-letter {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.075) 13%, rgb(255 255 255 / 0.012) 88%);
+}
+.footer-wordmark svg {
+  opacity: 0.18;
+}
+.dark .footer-wordmark svg {
   opacity: 0.1;
 }
-.footer-sunset[data-set] svg {
-  transform: translateY(0.32em);
-  transition-duration: 2.8s;
-  transition-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+.wm-ready .wm-letter {
+  transform: translateY(1em);
+}
+.wm-ready[data-inview] .wm-letter {
+  transform: none;
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 70ms);
+  animation: wm-wave 7s ease-in-out calc(2.4s + var(--i) * 80ms) infinite;
+}
+.wm-ready[data-inview]:not([data-onscreen]) .wm-letter {
+  animation-play-state: paused;
+}
+@keyframes wm-wave {
+  0%,
+  14%,
+  100% {
+    translate: 0 0;
+  }
+  7% {
+    translate: 0 -0.07em;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .footer-sunset[data-set] svg {
+  .wm-ready .wm-letter,
+  .wm-ready[data-inview] .wm-letter {
     transform: none;
+    animation: none;
   }
 }
 
