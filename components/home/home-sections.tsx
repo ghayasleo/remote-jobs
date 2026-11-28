@@ -36,14 +36,17 @@ function SectionHead({ title, intro, center = false }: { title: string; intro?: 
   );
 }
 
-/** A tile's icon badge, title and line. `order` staggers the icons' drawing as the bento comes into view. */
+/**
+ * A tile's title, its line icon set beside it (bare, in the violet: no chip),
+ * and its line. `order` staggers the icons' drawing as the bento comes into view.
+ */
 function TileHead({ icon, order = 0, title, text }: { icon: IconName; order?: number; title: string; text: string }) {
   return (
     <>
-      <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground" style={{ "--d": `${order * 90}ms` } as CSSProperties}>
-        <AnimatedIcon name={icon} className="size-5" />
-      </span>
-      <h3 className="mt-5 text-xl font-bold tracking-tight">{title}</h3>
+      <h3 className="flex items-center gap-2.5 text-xl font-bold tracking-tight" style={{ "--d": `${order * 90}ms` } as CSSProperties}>
+        <AnimatedIcon name={icon} className="size-5 shrink-0 text-primary" />
+        {title}
+      </h3>
       <p className="mt-1.5 max-w-[30rem] text-sm leading-relaxed text-pretty text-muted-foreground">{text}</p>
     </>
   );
@@ -330,11 +333,9 @@ export function Promises() {
       <dl className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
         {PROMISES.map(({ icon, title, text }, order) => (
           <div key={title} className="group">
-            <dt>
-              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground" style={{ "--d": `${order * 120}ms` } as CSSProperties}>
-                <AnimatedIcon name={icon} className="size-5" />
-              </span>
-              <span className="mt-5 block text-lg font-bold tracking-tight">{title}</span>
+            <dt className="flex items-center gap-2.5 text-xl font-bold tracking-tight" style={{ "--d": `${order * 120}ms` } as CSSProperties}>
+              <AnimatedIcon name={icon} className="size-5 shrink-0 text-primary" />
+              {title}
             </dt>
             <dd className="mt-2 text-pretty text-muted-foreground">{text}</dd>
           </div>
