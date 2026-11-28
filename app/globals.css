@@ -322,3 +322,61 @@
     transform: translateX(-50%);
   }
 }
+
+/* Home: the company strip under the globe (components/home/hiring-strip.tsx). */
+.marquee-track {
+  animation: marquee var(--marquee-duration, 50s) linear infinite;
+}
+.marquee-track[data-reverse] {
+  animation-direction: reverse;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Home: beams from the hiring systems into RemoteJobs and out to the roles (components/home/sources-flow.tsx).
+   Each beam is one short dash travelling the whole path (pathLength 100). */
+.beam-pulse {
+  stroke: var(--color-primary);
+  stroke-dasharray: 10 140;
+  stroke-dashoffset: 10;
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--color-primary) 70%, transparent));
+  animation: beam 3.4s linear infinite;
+}
+.beam-pulse-out {
+  stroke: var(--color-sun);
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--color-sun) 70%, transparent));
+}
+@keyframes beam {
+  from {
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.hub-ring {
+  animation: hub-ring 3s var(--ease-out-quart) infinite;
+}
+@keyframes hub-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .hub-ring {
+    animation: none;
+  }
+  .hub-ring,
+  .beam-pulse {
+    display: none;
+  }
+}

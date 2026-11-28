@@ -96,7 +96,7 @@ export async function getHomeData() {
       remoteRoles: salary.remoteRoles,
       categories: categories.slice(0, 4).map(({ key, label, count, p25, p75, medianMid }) => ({ key, label, count, p25, p75, medianMid })),
     },
-    heatingUp: market.heatingUp.slice(0, 4).flatMap((trend) => {
+    heatingUp: market.heatingUp.slice(0, 8).flatMap((trend) => {
       const company = profiles.get(trend.slug);
       return company ? [{ slug: trend.slug, name: company.name, domain: company.domain, change: trend.change, now: trend.now }] : [];
     }),
