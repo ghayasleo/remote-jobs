@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileSearchIcon, LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
+import { LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
 import type { EngineStatus } from "@/lib/cv-maker/compile";
 import { cn } from "@/lib/utils";
 
@@ -91,13 +91,18 @@ export function CvPreview({
   compiling,
   error,
   engine,
+  pages,
   onPages,
+  controls,
 }: {
   pdf: Uint8Array | null;
   compiling: boolean;
   error: string | null;
   engine: EngineStatus;
+  pages: number | undefined;
   onPages: (count: number) => void;
+  /** The design choices, shown above the PDF they change. */
+  controls?: React.ReactNode;
 }) {
   const [reading, setReading] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
@@ -111,30 +116,36 @@ export function CvPreview({
     };
   }, [showText, pdf]);
 
+  const long = (pages ?? 0) > 2;
+
   return (
     <div className="grid gap-3">
+      {controls}
+
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+        <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", long && !compiling && !error && "text-foreground")} aria-live="polite">
           {engine.stage === "loading" ? (
             <>
-              <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
-              {engine.detail ?? "Preparing LaTeX"}
+              <LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />
+              Preparing the PDF
             </>
           ) : compiling ? (
             <>
-              <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
-              Updating the PDF
+              <LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />
+              Updating
             </>
           ) : error ? (
             <>
-              <TriangleAlertIcon className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
-              The last change couldn&apos;t be typeset
+              <TriangleAlertIcon className="size-3.5 text-amber-600 dark:text-amber-400" aria-hidden />
+              Couldn&apos;t update the PDF with the last change
             </>
-          ) : pdf ? (
-            "Live preview"
-          ) : (
-            "Preview"
-          )}
+          ) : pages ? (
+            <>
+              {long && <TriangleAlertIcon className="size-3.5 text-amber-600 dark:text-amber-400" aria-hidden />}
+              {pages === 1 ? "1 page" : `${pages} pages`}
+              {long && ": bring it down to two"}
+            </>
+          ) : null}
         </p>
         {pdf && (
           <button
@@ -142,39 +153,32 @@ export function CvPreview({
             aria-pressed={showText}
             onClick={() => setShowText((value) => !value)}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50",
+              "-mr-3 inline-flex h-8 items-center rounded-full px-3 text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-10",
               showText ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            <FileSearchIcon className="size-3.5" aria-hidden />
-            How a hiring system reads it
+            Plain text
           </button>
         )}
       </div>
 
       {error && (
-        <details className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
-          <summary className="cursor-pointer font-medium">The preview shows your last version that worked. Details</summary>
-          <pre className="mt-2 max-h-48 overflow-auto text-xs whitespace-pre-wrap text-muted-foreground">{error}</pre>
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Details</summary>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap">{error}</pre>
         </details>
       )}
 
       {showText && (
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">
-            The text inside your PDF, in the order a parser reads it. If it&apos;s all here and in a sensible order, hiring systems
-            can read your CV.
-          </p>
-          <pre className="mt-3 max-h-96 overflow-auto font-mono text-xs leading-relaxed whitespace-pre-wrap">{reading ?? "Reading…"}</pre>
-        </div>
+        <pre className="max-h-96 overflow-auto rounded-xl border bg-card p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">{reading ?? "Reading…"}</pre>
       )}
 
       <div className={cn("transition-opacity duration-200", compiling && "opacity-70")}>
         {pdf ? (
           <PdfPages pdf={pdf} onPages={onPages} />
         ) : (
-          <div className="grid aspect-[1/1.414] place-items-center rounded-md border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-            {engine.stage === "failed" ? `LaTeX couldn't start: ${engine.detail ?? "unknown error"}` : "Your CV appears here as you write."}
+          <div className="grid aspect-[1/1.414] place-items-center rounded-md bg-white p-6 text-center text-sm text-neutral-500 ring-1 ring-black/10">
+            {engine.stage === "failed" && `The PDF can't be made in this browser: ${engine.detail ?? "unknown error"}`}
           </div>
         )}
       </div>
