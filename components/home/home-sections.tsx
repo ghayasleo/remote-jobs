@@ -80,17 +80,17 @@ function Pay({ data }: { data: HomeData }) {
   const share = remoteRoles ? Math.round((published / remoteRoles) * 100) : 0;
   return (
     <div className={cn(tile, "lg:col-span-2")}>
-      <TileHead icon="banknote" order={1} title="What remote roles pay" text={`The middle half of published ranges, in US dollars a year. Only ${share}% of listings show pay.`} />
+      <TileHead icon="banknote" order={1} title="What remote roles pay" text={`The median published range, in US dollars a year. Only ${share}% of listings show pay.`} />
       <ul className="mt-6 grid gap-4">
         {categories.slice(0, 3).map((category) => {
-          const left = (category.p25 / PAY_AXIS_MAX) * 100;
-          const width = Math.max(4, ((category.p75 - category.p25) / PAY_AXIS_MAX) * 100);
+          const left = (category.medianMin / PAY_AXIS_MAX) * 100;
+          const width = Math.max(4, ((category.medianMax - category.medianMin) / PAY_AXIS_MAX) * 100);
           return (
             <li key={category.key}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="truncate font-medium">{category.label}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
-                  {usd(category.p25)}–{usd(category.p75)}
+                  {usd(category.medianMin)}–{usd(category.medianMax)}
                 </span>
               </div>
               <div className="relative mt-2 h-1.5 rounded-full bg-muted dark:bg-white/[0.07]" aria-hidden>
