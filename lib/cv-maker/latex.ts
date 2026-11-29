@@ -4,7 +4,7 @@
 // out cleanly (glyphtounicode). Everything the person typed is escaped, so it
 // can only ever be text, never LaTeX commands.
 
-import type { CvData, CvSection } from "./model";
+import { sectionHeading, type CvData, type CvSection } from "./model";
 
 const SPECIALS: Record<string, string> = {
   "\\": "\\textbackslash{}",
@@ -99,7 +99,8 @@ const row = (left: string, right: string) => (right ? `${left}\\hfill ${right}\\
 
 function renderSection(section: CvSection): string {
   // The heading slot is always first, empty when the section has no heading.
-  const out: string[] = [section.title.trim() ? `\\cvsection{${esc(section.title)}}` : ""];
+  const heading = sectionHeading(section).trim();
+  const out: string[] = [heading ? `\\cvsection{${esc(heading)}}` : ""];
   switch (section.type) {
     case "experience":
     case "education":

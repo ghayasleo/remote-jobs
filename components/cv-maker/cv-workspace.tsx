@@ -367,7 +367,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
             <SectionEditor key={section.id} section={section} index={index} count={cv.sections.length} change={change} />
           ))}
           <div className="-mt-6">
-            <AddSection change={change} />
+            <AddSection cv={cv} change={change} />
           </div>
           {!tailored && <TailoredCopies copies={copies} onDelete={deleteCopy} />}
         </div>

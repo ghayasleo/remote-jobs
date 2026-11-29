@@ -157,17 +157,59 @@ export function starterCv(name = "", email = ""): CvData {
   };
 }
 
-/** Validates CV data from outside (the browser, an MCP client), dropping anything it doesn't recognise. */
+/** The heading a section prints under: the standard one, or the person's own for an "Other" section. */
+export function sectionHeading(section: CvSection): string {
+  return section.type === "custom" ? section.title : SECTION_TYPES[section.type].standardTitle;
+}
+
+// How many entries each kind of section holds (the schema's own limits).
+const MAX_ITEMS: Record<Exclude<SectionType, "skills">, number> = {
+  experience: 30,
+  education: 15,
+  projects: 20,
+  certifications: 30,
+  awards: 30,
+  languages: 30,
+  volunteering: 30,
+  custom: 30,
+};
+
+/**
+ * One standard format: every kind of section appears once, under its standard
+ * heading (what hiring systems look for), in the order it was first placed. A
+ * second section of the same kind is folded into the first. Only "Other"
+ * sections, each under the person's own heading, can repeat.
+ */
+export function standardSections(sections: CvSection[]): CvSection[] {
+  const out: CvSection[] = [];
+  for (const section of sections) {
+    if (section.type === "custom") {
+      out.push(section);
+      continue;
+    }
+    const first = out.find((candidate) => candidate.type === section.type);
+    if (!first) {
+      out.push({ ...section, title: SECTION_TYPES[section.type].standardTitle });
+    } else if (first.type === "skills" && section.type === "skills") {
+      first.groups = [...first.groups, ...section.groups].slice(0, 15);
+    } else if ("items" in first && "items" in section) {
+      (first as { items: unknown[] }).items = [...first.items, ...section.items].slice(0, MAX_ITEMS[section.type]);
+    }
+  }
+  return out;
+}
+
+/** Validates CV data from outside (the browser, an MCP client), dropping anything it doesn't recognise, in the standard format. */
 export function cleanCvData(value: unknown): CvData | null {
   const parsed = CvDataSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? { ...parsed.data, sections: standardSections(parsed.data.sections) } : null;
 }
 
 /** All the CV's words, for matching against a job posting. */
 export function cvPlainText(cv: CvData): string {
   const parts: string[] = [cv.basics.headline, cv.basics.summary, cv.remote.experience];
   for (const section of cv.sections) {
-    parts.push(section.title);
+    parts.push(sectionHeading(section));
     if (section.type === "experience" || section.type === "education") {
       for (const item of section.items) {
         parts.push("role" in item ? item.role : item.degree, item.organisation, ...item.bullets.map((b) => b.text));

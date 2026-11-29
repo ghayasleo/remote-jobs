@@ -4,7 +4,7 @@
 // the field. People stay free to ignore any of them.
 
 import { unsupportedCharacters } from "./latex";
-import { SECTION_TYPES, type CvData, type CvSection } from "./model";
+import type { CvData, CvSection } from "./model";
 
 export type SuggestionLevel = "fix" | "tip";
 
@@ -18,18 +18,6 @@ export type Suggestion = {
   /** Something not filled in yet, rather than something wrong. The editor leaves these unsaid: an empty field speaks for itself. */
   missing?: true;
 };
-
-/** Headings hiring systems recognise. Anything else may not be read as the section it is. */
-const STANDARD_HEADINGS = new Set(
-  [
-    "experience", "work experience", "professional experience", "employment", "employment history", "work history",
-    "relevant experience", "education", "skills", "technical skills", "core skills", "key skills", "projects",
-    "certifications", "licenses & certifications", "licenses and certifications", "certificates", "awards",
-    "honors", "honors & awards", "awards & honors", "publications", "languages", "volunteering", "volunteer experience",
-    "summary", "profile", "professional summary", "additional information", "interests", "leadership", "activities",
-    "courses", "training", "open source", "achievements", "research", "teaching",
-  ],
-);
 
 const WEAK_OPENERS = /^(responsible for|worked on|helped|assisted( with)?|tasked with|duties (included|include)|in charge of|involved in|participated in|was part of|handled)\b/i;
 const FIRST_PERSON = /\b(i|me|my|myself)\b/i;
@@ -85,16 +73,9 @@ function allText(cv: CvData): { target: string; text: string }[] {
 }
 
 function sectionSuggestions(section: CvSection, add: (suggestion: Omit<Suggestion, "id">) => void) {
-  const title = section.title.trim();
-  if (!title) {
-    add({ level: "fix", target: `section:${section.id}`, title: "Give this section a heading", detail: `Hiring systems find sections by their headings. "${SECTION_TYPES[section.type].standardTitle}" is the one they expect.` });
-  } else if (!STANDARD_HEADINGS.has(title.toLowerCase())) {
-    add({
-      level: "tip",
-      target: `section:${section.id}`,
-      title: `Use a standard heading instead of "${title}"`,
-      detail: `Hiring systems look for headings like "${SECTION_TYPES[section.type].standardTitle}". A creative one may not be read as that section, and what's in it can be missed.`,
-    });
+  // Standard sections always print under their standard heading; only an "Other" section needs one named.
+  if (section.type === "custom" && !section.title.trim()) {
+    add({ level: "fix", target: `section:${section.id}`, title: "Give this section a heading", detail: "Hiring systems find sections by their headings, and a section without one may be read as part of the one above." });
   }
 
   if (section.type === "experience" || section.type === "education") {

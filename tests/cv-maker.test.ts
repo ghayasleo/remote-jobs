@@ -86,6 +86,24 @@ describe("cleaning CV data", () => {
     expect(cleanCvData(sample())?.basics.name).toBe("Ayesha Khan");
     expect(cleanCvData({ hello: "world" })).toBeNull();
   });
+
+  it("keeps one standard format: standard headings, each kind of section once", () => {
+    const cv = sample();
+    const skills = cv.sections.find((section) => section.type === "skills");
+    if (skills?.type !== "skills") throw new Error("sample has skills");
+    skills.title = "My Toolbox";
+    cv.sections.push({ id: "s2", type: "skills", title: "More skills", groups: [{ id: "g9", label: "Tools", skills: "Docker" }] });
+    cv.sections.push({ id: "c1", type: "custom", title: "Talks", items: [{ id: "t1", text: "JSConf" }] });
+    cv.sections.push({ id: "c2", type: "custom", title: "Publications", items: [{ id: "p1", text: "A paper" }] });
+    const clean = cleanCvData(cv)!;
+    const kept = clean.sections.filter((section) => section.type === "skills");
+    expect(kept).toHaveLength(1);
+    expect(kept[0].title).toBe("Skills");
+    expect(kept[0].type === "skills" && kept[0].groups.map((group) => group.id)).toContain("g9");
+    expect(clean.sections.filter((section) => section.type === "custom").map((section) => section.title)).toEqual(["Talks", "Publications"]);
+    expect(cvToLatex(clean)).toContain("\\cvsection{Skills}");
+    expect(cvToLatex(clean)).not.toContain("My Toolbox");
+  });
 });
 
 describe("suggestions", () => {
@@ -105,14 +123,14 @@ describe("suggestions", () => {
     expect(cvSuggestions(cv).some((s) => s.title === "Check your email address" && !s.missing)).toBe(true);
   });
 
-  it("points at the exact bullet and heading", () => {
+  it("points at the exact bullet, and asks an \"Other\" section for a heading", () => {
     const cv = sample();
     const [experience] = cv.sections;
     if (experience.type === "experience") experience.items[0].bullets.push({ id: "weak", text: "Responsible for the design system and its docs" });
-    cv.sections[2].title = "My Toolbox";
+    cv.sections.push({ id: "other", type: "custom", title: " ", items: [{ id: "o1", text: "Speaker at JSConf" }] });
     const found = cvSuggestions(cv);
     expect(found.some((s) => s.target === "bullet:weak" && s.title === "Start with a strong verb")).toBe(true);
-    expect(found.some((s) => s.target === `section:${cv.sections[2].id}` && s.title.startsWith("Use a standard heading"))).toBe(true);
+    expect(found.some((s) => s.target === "section:other" && s.title === "Give this section a heading")).toBe(true);
   });
 
   it("checks dates", () => {
