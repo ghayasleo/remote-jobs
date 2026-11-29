@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { CircleAlertIcon, EllipsisIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { newId } from "@/lib/cv-maker/model";
@@ -19,6 +19,59 @@ function Hint({ children }: { children: React.ReactNode }) {
       <span>{children}</span>
     </li>
   );
+}
+
+/** How many problems there are among some things in the CV: shown on a folded section or entry, so folding never hides one. */
+export function IssueCount({ targets }: { targets: string[] }) {
+  const byTarget = useContext(SuggestionsContext);
+  const count = targets.reduce((sum, target) => sum + (byTarget.get(target)?.length ?? 0), 0);
+  if (count === 0) return null;
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 tabular-nums dark:text-amber-400">
+      <CircleAlertIcon className="size-3.5" aria-hidden />
+      {count}
+      <span className="sr-only">{count === 1 ? " problem" : " problems"}</span>
+    </span>
+  );
+}
+
+// What's folded away in the editor, remembered on this device only. A convenience: without storage everything simply starts open.
+const FOLDED_KEY = "remote-jobs:cv-folded";
+let folded: Set<string> | null = null;
+const foldListeners = new Set<() => void>();
+
+function readFolded(): Set<string> {
+  if (!folded) {
+    try {
+      folded = new Set(JSON.parse(window.localStorage.getItem(FOLDED_KEY) ?? "[]") as string[]);
+    } catch {
+      folded = new Set();
+    }
+  }
+  return folded;
+}
+
+function subscribeFolded(listener: () => void) {
+  foldListeners.add(listener);
+  return () => void foldListeners.delete(listener);
+}
+
+/** Whether one section or entry is folded away, and a toggle for it. */
+export function useFolded(key: string): [boolean, () => void] {
+  const isFolded = useSyncExternalStore(subscribeFolded, () => readFolded().has(key), () => false);
+  const toggle = useCallback(() => {
+    const next = new Set(readFolded());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    folded = next;
+    try {
+      window.localStorage.setItem(FOLDED_KEY, JSON.stringify([...next].slice(-400)));
+    } catch {
+      // Storage blocked: it stays folded for this visit only.
+    }
+    for (const listener of foldListeners) listener();
+  }, [key]);
+  return [isFolded, toggle];
 }
 
 /** The problems with one thing in the CV, right under it. */
@@ -134,14 +187,12 @@ export function TextArea({
 function ListLine({
   value,
   label,
-  marker,
   lineRef,
   onChange,
   onKeyDown,
 }: {
   value: string;
   label: string;
-  marker: boolean;
   lineRef: (element: HTMLTextAreaElement | null) => void;
   onChange: (value: string, caret: number) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -150,7 +201,7 @@ function ListLine({
   useAutoHeight(ref, value);
   return (
     <div className="flex gap-2">
-      {marker && <span aria-hidden className="mt-[0.6rem] size-1 shrink-0 rounded-full bg-muted-foreground/70" />}
+      <span aria-hidden className="mt-[0.6rem] size-1 shrink-0 rounded-full bg-muted-foreground/70" />
       <textarea
         ref={(element) => {
           ref.current = element;
@@ -168,7 +219,8 @@ function ListLine({
 }
 
 /**
- * A list, one item to a line, in one box: bullets, links, languages. Enter
+ * A list, one item to a line, in one box, each line with its dot: bullets,
+ * links, languages, every list in the CV alike. Enter
  * starts a new item, Backspace at the start of one joins it to the one above,
  * pasted lines become items, the arrow keys move between them and Alt with an
  * arrow moves an item up or down. Each item's problems show under it.
@@ -181,7 +233,6 @@ export function ListField<T extends { id: string }>({
   onChange,
   max,
   hintTarget,
-  marker = true,
   hideLabel = false,
   className,
 }: {
@@ -193,7 +244,6 @@ export function ListField<T extends { id: string }>({
   max: number;
   /** Where each item's problems are filed, if anywhere. */
   hintTarget?: (item: T) => string;
-  marker?: boolean;
   hideLabel?: boolean;
   className?: string;
 }) {
@@ -295,7 +345,6 @@ export function ListField<T extends { id: string }>({
             <ListLine
               value={text(item)}
               label={`${label}, line ${index + 1}`}
-              marker={marker}
               lineRef={(element) => {
                 if (element) lines.current.set(item.id, element);
                 else lines.current.delete(item.id);

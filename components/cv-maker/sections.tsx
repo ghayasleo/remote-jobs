@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { PlusIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { confirmAction } from "@/lib/confirm";
 import {
@@ -10,106 +10,198 @@ import {
   emptyExperience,
   emptySection,
   newId,
+  sectionHeading,
   type CvData,
   type CvSection,
   type SectionType,
   type TemplateId,
 } from "@/lib/cv-maker/model";
 import { cn } from "@/lib/utils";
-import { Hints, ListField, RowMenu, TextArea, TextField, fieldId, move } from "./fields";
+import { Hints, IssueCount, ListField, RowMenu, TextArea, TextField, fieldId, move, useFolded } from "./fields";
 
 export type Change = (edit: (draft: CvData) => void) => void;
 
+// Everything editable sits on a panel like this: one per section, or one per entry where a section holds several.
+const panel = "rounded-2xl bg-muted/70 p-4 ring-1 ring-black/[0.04] sm:p-5 dark:bg-white/[0.04] dark:ring-white/[0.07]";
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return <div className={cn(panel, "grid gap-3")}>{children}</div>;
+}
+
+const Chevron = ({ folded }: { folded: boolean }) => (
+  <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", folded && "-rotate-90")} />
+);
+
+const foldButton =
+  "flex min-w-0 items-center gap-1.5 rounded-lg text-left outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50";
+
 /**
- * A part of the editor: a heading over a rule, like the PDF's own section
- * headings, and what's under it. The heading stays pinned under the site
- * header while its part scrolls by, so it always says where you are, and it
- * counts what the part holds.
+ * A section of the editor. Every section has the same head: an arrow that
+ * folds it away, its heading, how much it holds, the problems inside while
+ * it's folded, and its menu. The head sits over a rule, like the PDF's own
+ * headings, and stays pinned under the site header while the section scrolls
+ * by, so it always says where you are.
  */
-function Group({
+function Section({
+  foldKey,
   heading,
+  editableHeading,
   count,
+  issues,
   actions,
   children,
   id,
 }: {
-  heading: React.ReactNode;
+  foldKey: string;
+  heading: string;
+  /** An "Other" section's own heading, typed in place of the fixed one. */
+  editableHeading?: React.ReactNode;
   count?: string;
+  /** Where this section's problems are filed, to count them while it's folded. */
+  issues: string[];
   actions?: React.ReactNode;
   children: React.ReactNode;
   id?: string;
 }) {
+  const [folded, toggle] = useFolded(foldKey);
+  const contentId = useId();
   return (
     <section id={id} className="grid gap-4">
-      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mt-2 flex items-center justify-between gap-3 border-b bg-background pt-2 pb-1.5 md:top-[calc(4rem+1px+env(safe-area-inset-top))]">
-        {typeof heading === "string" ? <h2 className="py-1 text-lg font-bold tracking-tight">{heading}</h2> : heading}
-        <div className="flex shrink-0 items-center gap-1">
+      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mt-2 flex items-center gap-2 border-b bg-background pt-2 pb-1.5 md:top-[calc(4rem+1px+env(safe-area-inset-top))]">
+        {editableHeading ? (
+          <>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={!folded}
+              aria-controls={contentId}
+              aria-label={`${folded ? "Show" : "Hide"} ${heading || "this section"}`}
+              className={cn(foldButton, "-ml-2 size-10 shrink-0 justify-center hover:bg-muted/60")}
+            >
+              <Chevron folded={folded} />
+            </button>
+            <div className="-ml-2 min-w-0 flex-1">{editableHeading}</div>
+          </>
+        ) : (
+          <h2 className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={!folded}
+              aria-controls={contentId}
+              className={cn(foldButton, "-ml-2 h-10 w-full px-2 hover:bg-muted/60")}
+            >
+              <Chevron folded={folded} />
+              <span className="truncate text-lg font-bold tracking-tight">{heading}</span>
+            </button>
+          </h2>
+        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {folded && <IssueCount targets={issues} />}
           {count && <span className="text-sm text-muted-foreground tabular-nums">{count}</span>}
           {actions}
         </div>
       </div>
-      {children}
+      <div id={contentId} className={cn("grid gap-3", folded && "hidden")}>
+        {children}
+      </div>
     </section>
   );
 }
 
-// What a section's entries are called: in its count ("2 roles") and over each entry ("Role 1").
-const NOUN: Record<SectionType, [string, string]> = {
-  experience: ["role", "roles"],
-  education: ["entry", "entries"],
-  projects: ["project", "projects"],
-  skills: ["skill", "skills"],
-  certifications: ["certification", "certifications"],
-  awards: ["award", "awards"],
-  languages: ["language", "languages"],
-  volunteering: ["entry", "entries"],
-  custom: ["item", "items"],
-};
-
-function countOf(section: CvSection): string | undefined {
-  const n =
-    section.type === "skills"
-      ? section.groups.reduce((sum, group) => sum + group.skills.split(/[,;]/).filter((skill) => skill.trim()).length, 0)
-      : section.type === "experience" || section.type === "education" || section.type === "projects"
-        ? section.items.length
-        : section.items.filter((item) => item.text.trim()).length;
-  return n > 0 ? `${n} ${NOUN[section.type][n === 1 ? 0 : 1]}` : undefined;
+/**
+ * One entry in a section (a role, a degree, a project) on its own panel,
+ * numbered, with its menu in the corner. Folded, it shows one line saying
+ * what it is.
+ */
+function Entry({
+  id,
+  name,
+  summary,
+  issues,
+  menu,
+  children,
+}: {
+  id: string;
+  name: string;
+  summary: string;
+  issues: string[];
+  menu: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [folded, toggle] = useFolded(`entry:${id}`);
+  const contentId = useId();
+  return (
+    <div className={cn(panel, "grid gap-3")} id={fieldId(`item:${id}`)}>
+      <div className="-my-1.5 -mr-1.5 flex items-center gap-2 sm:-mr-2.5">
+        <h3 className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={!folded}
+            aria-controls={contentId}
+            className={cn(foldButton, "-ml-2 h-9 w-full px-2 hover:bg-background/60")}
+          >
+            <Chevron folded={folded} />
+            <span className="shrink-0 text-sm font-semibold">{name}</span>
+            {folded && summary && <span className="truncate text-sm text-muted-foreground">{summary}</span>}
+          </button>
+        </h3>
+        {folded && <IssueCount targets={issues} />}
+        {menu}
+      </div>
+      <div id={contentId} className={cn("grid gap-3", folded && "hidden")}>
+        {children}
+        <Hints target={`item:${id}`} className="mt-0" />
+      </div>
+    </div>
+  );
 }
-
-const entryName = (type: SectionType, index: number) => `${NOUN[type][0][0].toUpperCase()}${NOUN[type][0].slice(1)} ${index + 1}`;
 
 const addButton =
   "inline-flex h-9 items-center gap-1.5 justify-self-start rounded-full px-3 -ml-3 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11";
+
+function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={addButton} onClick={onClick}>
+      <PlusIcon className="size-4" aria-hidden />
+      {label}
+    </button>
+  );
+}
 
 export function BasicsEditor({ cv, change }: { cv: CvData; change: Change }) {
   const { basics } = cv;
   const set = (key: Exclude<keyof CvData["basics"], "links">) => (value: string) => change((draft) => void (draft.basics[key] = value));
   return (
     <>
-      <Group heading="Contact">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label="Name" value={basics.name} onChange={set("name")} target="basics.name" autoComplete="name" />
-          <TextField label="Headline" value={basics.headline} onChange={set("headline")} target="basics.headline" />
-          <TextField label="Email" type="email" value={basics.email} onChange={set("email")} target="basics.email" autoComplete="email" />
-          <TextField label="Phone" type="tel" value={basics.phone} onChange={set("phone")} target="basics.phone" autoComplete="tel" />
-          <TextField label="Location" value={basics.location} onChange={set("location")} target="basics.location" className="sm:col-span-2" />
-          <div className="sm:col-span-2" id={fieldId("basics.links")}>
-            <ListField
-              label="Links"
-              items={basics.links}
-              text={(link) => link.url}
-              make={(url, id) => ({ id, label: "", url })}
-              onChange={(links) => change((draft) => void (draft.basics.links = links))}
-              max={6}
-              marker={false}
-            />
-            <Hints target="basics.links" />
+      <Section foldKey="contact" heading="Contact" issues={["name", "headline", "email", "phone", "location", "links"].map((key) => `basics.${key}`)}>
+        <Panel>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label="Name" value={basics.name} onChange={set("name")} target="basics.name" autoComplete="name" />
+            <TextField label="Headline" value={basics.headline} onChange={set("headline")} target="basics.headline" />
+            <TextField label="Email" type="email" value={basics.email} onChange={set("email")} target="basics.email" autoComplete="email" />
+            <TextField label="Phone" type="tel" value={basics.phone} onChange={set("phone")} target="basics.phone" autoComplete="tel" />
+            <TextField label="Location" value={basics.location} onChange={set("location")} target="basics.location" className="sm:col-span-2" />
+            <div className="sm:col-span-2" id={fieldId("basics.links")}>
+              <ListField
+                label="Links"
+                items={basics.links}
+                text={(link) => link.url}
+                make={(url, id) => ({ id, label: "", url })}
+                onChange={(links) => change((draft) => void (draft.basics.links = links))}
+                max={6}
+              />
+              <Hints target="basics.links" />
+            </div>
           </div>
-        </div>
-      </Group>
-      <Group heading="Summary">
-        <TextArea label="Summary" hideLabel value={basics.summary} onChange={set("summary")} target="basics.summary" rows={3} />
-      </Group>
+        </Panel>
+      </Section>
+      <Section foldKey="summary" heading="Summary" issues={["basics.summary"]}>
+        <Panel>
+          <TextArea label="Summary" hideLabel value={basics.summary} onChange={set("summary")} target="basics.summary" rows={3} />
+        </Panel>
+      </Section>
     </>
   );
 }
@@ -117,14 +209,16 @@ export function BasicsEditor({ cv, change }: { cv: CvData; change: Change }) {
 export function RemoteEditor({ cv, change }: { cv: CvData; change: Change }) {
   const set = (key: keyof CvData["remote"]) => (value: string) => change((draft) => void (draft.remote[key] = value));
   return (
-    <Group heading="Remote work">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Time zone" value={cv.remote.timezone} onChange={set("timezone")} target="remote.timezone" />
-        <TextField label="Working hours" value={cv.remote.hours} onChange={set("hours")} target="remote.hours" />
-        <TextField label="Where you can work" value={cv.remote.authorization} onChange={set("authorization")} target="remote.authorization" className="sm:col-span-2" />
-        <TextArea label="Remote experience" value={cv.remote.experience} onChange={set("experience")} target="remote.experience" className="sm:col-span-2" />
-      </div>
-    </Group>
+    <Section foldKey="remote" heading="Remote work" issues={["timezone", "hours", "authorization", "experience"].map((key) => `remote.${key}`)}>
+      <Panel>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="Time zone" value={cv.remote.timezone} onChange={set("timezone")} target="remote.timezone" />
+          <TextField label="Working hours" value={cv.remote.hours} onChange={set("hours")} target="remote.hours" />
+          <TextField label="Where you can work" value={cv.remote.authorization} onChange={set("authorization")} target="remote.authorization" className="sm:col-span-2" />
+          <TextArea label="Remote experience" value={cv.remote.experience} onChange={set("experience")} target="remote.experience" className="sm:col-span-2" />
+        </div>
+      </Panel>
+    </Section>
   );
 }
 
@@ -141,20 +235,6 @@ function BulletsField({ bullets, onChange, label = "Bullet points" }: { bullets:
       max={20}
       hintTarget={(bullet) => `bullet:${bullet.id}`}
     />
-  );
-}
-
-/** One entry in a section, on its own panel, numbered, with its menu in its top corner, so where one ends and the next begins is plain. */
-function Entry({ id, name, menu, children }: { id: string; name: string; menu: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="grid gap-3 rounded-2xl bg-muted/70 p-4 ring-1 ring-black/[0.04] sm:p-5 dark:bg-white/[0.04] dark:ring-white/[0.07]" id={fieldId(`item:${id}`)}>
-      <div className="-my-1 -mr-1.5 flex items-center justify-between gap-2 sm:-mr-2.5">
-        <h3 className="text-sm font-semibold">{name}</h3>
-        {menu}
-      </div>
-      {children}
-      <Hints target={`item:${id}`} className="mt-0" />
-    </div>
   );
 }
 
@@ -179,7 +259,46 @@ function Dates({
   );
 }
 
-/** One section of the CV, whatever its type, with its heading editable in place. */
+// What a section's entries are called: in its count ("2 roles") and on each entry ("Role 1").
+const NOUN: Record<SectionType, [string, string]> = {
+  experience: ["role", "roles"],
+  education: ["entry", "entries"],
+  projects: ["project", "projects"],
+  skills: ["skill", "skills"],
+  certifications: ["certification", "certifications"],
+  awards: ["award", "awards"],
+  languages: ["language", "languages"],
+  volunteering: ["entry", "entries"],
+  custom: ["item", "items"],
+};
+
+const splitSkills = (skills: string) => skills.split(/[,;]/).filter((skill) => skill.trim());
+
+function countOf(section: CvSection): string | undefined {
+  const n =
+    section.type === "skills"
+      ? section.groups.reduce((sum, group) => sum + splitSkills(group.skills).length, 0)
+      : section.type === "experience" || section.type === "education" || section.type === "projects"
+        ? section.items.length
+        : section.items.filter((item) => item.text.trim()).length;
+  return n > 0 ? `${n} ${NOUN[section.type][n === 1 ? 0 : 1]}` : undefined;
+}
+
+const entryName = (type: SectionType, index: number) => `${NOUN[type][0][0].toUpperCase()}${NOUN[type][0].slice(1)} ${index + 1}`;
+
+const dates = (item: { start: string; end: string; current: boolean }) => [item.start.trim(), item.current ? "Present" : item.end.trim()].filter(Boolean).join(" – ");
+
+/** Everywhere a section's problems are filed: the section itself, its entries and their bullets. */
+function issuesOf(section: CvSection): string[] {
+  const targets = [`section:${section.id}`];
+  if (section.type === "skills") targets.push(...section.groups.map((group) => `item:${group.id}`));
+  else if (section.type === "experience" || section.type === "education" || section.type === "projects") {
+    for (const item of section.items) targets.push(`item:${item.id}`, ...item.bullets.map((bullet) => `bullet:${bullet.id}`));
+  } else targets.push(...section.items.map((item) => `item:${item.id}`));
+  return targets;
+}
+
+/** One section of the CV, whatever its kind, in the one standard format. */
 export function SectionEditor({ section, index, count, change }: { section: CvSection; index: number; count: number; change: Change }) {
   const headingId = useId();
   const edit = (fn: (draft: CvSection) => void) =>
@@ -187,16 +306,16 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
       const target = draft.sections.find((candidate) => candidate.id === section.id);
       if (target) fn(target);
     });
+  const name = sectionHeading(section).trim() || SECTION_TYPES[section.type].label;
   const remove = async () => {
     const ok = await confirmAction({
-      title: `Remove ${section.title.trim() || SECTION_TYPES[section.type].label}?`,
+      title: `Remove ${name}?`,
       description: "Everything in this section goes with it.",
       confirmLabel: "Remove",
       destructive: true,
     });
     if (ok) change((draft) => void draft.sections.splice(index, 1));
   };
-  const name = section.title.trim() || SECTION_TYPES[section.type].label;
   const entryMenu = (itemIndex: number, length: number, label: string, onMove: (by: -1 | 1) => void, onRemove: () => void) => (
     <RowMenu label={label} onUp={itemIndex > 0 ? () => onMove(-1) : undefined} onDown={itemIndex < length - 1 ? () => onMove(1) : undefined} onRemove={onRemove} />
   );
@@ -206,99 +325,88 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
     const isJob = section.type === "experience";
     body = (
       <>
-        <div className="grid gap-3">
-          {section.items.map((item, itemIndex) => {
-            const title = "role" in item ? item.role : item.degree;
-            const set = (key: string, value: string | boolean) =>
-              edit((draft) => {
-                if (draft.type === "experience" || draft.type === "education") (draft.items[itemIndex] as Record<string, unknown>)[key] = value;
-              });
-            return (
-              <Entry
-                key={item.id}
-                id={item.id}
-                name={entryName(section.type, itemIndex)}
-                menu={entryMenu(
-                  itemIndex,
-                  section.items.length,
-                  [title, item.organisation].filter(Boolean).join(", ") || (isJob ? "this role" : "this entry"),
-                  (by) => edit((draft) => void ((draft.type === "experience" || draft.type === "education") && move(draft.items as unknown[], itemIndex, by))),
-                  () => edit((draft) => void ((draft.type === "experience" || draft.type === "education") && draft.items.splice(itemIndex, 1))),
-                )}
-              >
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <TextField label={isJob ? "Job title" : "Degree"} value={title} onChange={(value) => set(isJob ? "role" : "degree", value)} />
-                  <TextField label={isJob ? "Company" : "School"} value={item.organisation} onChange={(value) => set("organisation", value)} />
-                  <TextField label="Location" value={item.location} onChange={(value) => set("location", value)} />
-                  <Dates item={item} onChange={set} />
-                </div>
-                <BulletsField
-                  label={isJob ? "Bullet points" : "Details"}
-                  bullets={item.bullets}
-                  onChange={(bullets) =>
-                    edit((draft) => {
-                      if (draft.type === "experience" || draft.type === "education") draft.items[itemIndex].bullets = bullets;
-                    })
-                  }
-                />
-              </Entry>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          className={addButton}
+        {section.items.map((item, itemIndex) => {
+          const title = "role" in item ? item.role : item.degree;
+          const set = (key: string, value: string | boolean) =>
+            edit((draft) => {
+              if (draft.type === "experience" || draft.type === "education") (draft.items[itemIndex] as Record<string, unknown>)[key] = value;
+            });
+          return (
+            <Entry
+              key={item.id}
+              id={item.id}
+              name={entryName(section.type, itemIndex)}
+              summary={[title.trim(), item.organisation.trim(), dates(item)].filter(Boolean).join(" · ")}
+              issues={[`item:${item.id}`, ...item.bullets.map((bullet) => `bullet:${bullet.id}`)]}
+              menu={entryMenu(
+                itemIndex,
+                section.items.length,
+                [title, item.organisation].filter(Boolean).join(", ") || (isJob ? "this role" : "this entry"),
+                (by) => edit((draft) => void ((draft.type === "experience" || draft.type === "education") && move(draft.items as unknown[], itemIndex, by))),
+                () => edit((draft) => void ((draft.type === "experience" || draft.type === "education") && draft.items.splice(itemIndex, 1))),
+              )}
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextField label={isJob ? "Job title" : "Degree"} value={title} onChange={(value) => set(isJob ? "role" : "degree", value)} />
+                <TextField label={isJob ? "Company" : "School"} value={item.organisation} onChange={(value) => set("organisation", value)} />
+                <TextField label="Location" value={item.location} onChange={(value) => set("location", value)} />
+                <Dates item={item} onChange={set} />
+              </div>
+              <BulletsField
+                label={isJob ? "Bullet points" : "Details"}
+                bullets={item.bullets}
+                onChange={(bullets) =>
+                  edit((draft) => {
+                    if (draft.type === "experience" || draft.type === "education") draft.items[itemIndex].bullets = bullets;
+                  })
+                }
+              />
+            </Entry>
+          );
+        })}
+        <AddButton
+          label={isJob ? "Add role" : "Add entry"}
           onClick={() =>
             edit((draft) => {
               if (draft.type === "experience") draft.items.push(emptyExperience());
               if (draft.type === "education") draft.items.push({ id: newId(), degree: "", organisation: "", location: "", start: "", end: "", current: false, bullets: [] });
             })
           }
-        >
-          <PlusIcon className="size-4" aria-hidden />
-          {isJob ? "Add role" : "Add entry"}
-        </button>
+        />
       </>
     );
   } else if (section.type === "projects") {
     body = (
       <>
-        <div className="grid gap-3">
-          {section.items.map((item, itemIndex) => (
-            <Entry
-              key={item.id}
-              id={item.id}
-              name={entryName(section.type, itemIndex)}
-              menu={entryMenu(
-                itemIndex,
-                section.items.length,
-                item.name || "this project",
-                (by) => edit((draft) => void (draft.type === "projects" && move(draft.items, itemIndex, by))),
-                () => edit((draft) => void (draft.type === "projects" && draft.items.splice(itemIndex, 1))),
-              )}
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TextField label="Name" value={item.name} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].name = value)))} />
-                <TextField label="Link" value={item.link} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].link = value)))} />
-              </div>
-              <BulletsField bullets={item.bullets} onChange={(bullets) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].bullets = bullets)))} />
-            </Entry>
-          ))}
-        </div>
-        <button
-          type="button"
-          className={addButton}
-          onClick={() => edit((draft) => void (draft.type === "projects" && draft.items.push({ id: newId(), name: "", link: "", bullets: [] })))}
-        >
-          <PlusIcon className="size-4" aria-hidden />
-          Add project
-        </button>
+        {section.items.map((item, itemIndex) => (
+          <Entry
+            key={item.id}
+            id={item.id}
+            name={entryName(section.type, itemIndex)}
+            summary={item.name.trim()}
+            issues={[`item:${item.id}`, ...item.bullets.map((bullet) => `bullet:${bullet.id}`)]}
+            menu={entryMenu(
+              itemIndex,
+              section.items.length,
+              item.name || "this project",
+              (by) => edit((draft) => void (draft.type === "projects" && move(draft.items, itemIndex, by))),
+              () => edit((draft) => void (draft.type === "projects" && draft.items.splice(itemIndex, 1))),
+            )}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField label="Name" value={item.name} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].name = value)))} />
+              <TextField label="Link" value={item.link} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].link = value)))} />
+            </div>
+            <BulletsField bullets={item.bullets} onChange={(bullets) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].bullets = bullets)))} />
+          </Entry>
+        ))}
+        <AddButton label="Add project" onClick={() => edit((draft) => void (draft.type === "projects" && draft.items.push({ id: newId(), name: "", link: "", bullets: [] })))} />
       </>
     );
   } else if (section.type === "skills") {
     body = (
       <>
-        <div className="grid gap-2">
+        <Panel>
           {section.groups.map((group, groupIndex) => (
             <div key={group.id} id={fieldId(`item:${group.id}`)}>
               <div className="flex items-end gap-2">
@@ -317,7 +425,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
                     onChange={(value) => edit((draft) => void (draft.type === "skills" && (draft.groups[groupIndex].skills = value)))}
                   />
                 </div>
-                <div className="pb-0.5 pointer-coarse:pb-0">
+                <div className="-mr-1.5 pb-0.5 sm:-mr-2.5 pointer-coarse:pb-0">
                   {entryMenu(
                     groupIndex,
                     section.groups.length,
@@ -330,53 +438,52 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
               <Hints target={`item:${group.id}`} />
             </div>
           ))}
-        </div>
-        <button
-          type="button"
-          className={addButton}
-          onClick={() => edit((draft) => void (draft.type === "skills" && draft.groups.push({ id: newId(), label: "", skills: "" })))}
-        >
-          <PlusIcon className="size-4" aria-hidden />
-          Add row
-        </button>
+        </Panel>
+        <AddButton label="Add row" onClick={() => edit((draft) => void (draft.type === "skills" && draft.groups.push({ id: newId(), label: "", skills: "" })))} />
       </>
     );
   } else {
     body = (
-      <ListField
-        label={name}
-        hideLabel
-        items={section.items}
-        text={(item) => item.text}
-        make={(text, id) => ({ id, text })}
-        onChange={(items) =>
-          edit((draft) => {
-            if (draft.type !== "experience" && draft.type !== "education" && draft.type !== "projects" && draft.type !== "skills") draft.items = items;
-          })
-        }
-        max={30}
-        hintTarget={(item) => `item:${item.id}`}
-      />
+      <Panel>
+        <ListField
+          label={name}
+          hideLabel
+          items={section.items}
+          text={(item) => item.text}
+          make={(text, id) => ({ id, text })}
+          onChange={(items) =>
+            edit((draft) => {
+              if (draft.type !== "experience" && draft.type !== "education" && draft.type !== "projects" && draft.type !== "skills") draft.items = items;
+            })
+          }
+          max={30}
+          hintTarget={(item) => `item:${item.id}`}
+        />
+      </Panel>
     );
   }
 
   return (
-    <Group
+    <Section
       id={fieldId(`section:${section.id}`)}
+      foldKey={`section:${section.id}`}
+      heading={name}
       count={countOf(section)}
-      heading={
-        <div className="min-w-0 flex-1">
-          <label htmlFor={headingId} className="sr-only">
-            Heading of the {SECTION_TYPES[section.type].label} section
-          </label>
-          <input
-            id={headingId}
-            value={section.title}
-            onChange={(event) => edit((draft) => void (draft.title = event.target.value))}
-            className="-ml-2 h-9 w-full min-w-0 rounded-lg bg-transparent px-2 text-lg font-bold tracking-tight outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-          <Hints target={`section:${section.id}`} className="mt-0.5" />
-        </div>
+      issues={issuesOf(section)}
+      editableHeading={
+        section.type === "custom" ? (
+          <>
+            <label htmlFor={headingId} className="sr-only">
+              Heading of this section
+            </label>
+            <input
+              id={headingId}
+              value={section.title}
+              onChange={(event) => edit((draft) => void (draft.title = event.target.value))}
+              className="h-10 w-full min-w-0 rounded-lg bg-transparent px-2 text-lg font-bold tracking-tight outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          </>
+        ) : undefined
       }
       actions={
         <RowMenu
@@ -384,26 +491,29 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
           onUp={index > 0 ? () => change((draft) => move(draft.sections, index, -1)) : undefined}
           onDown={index < count - 1 ? () => change((draft) => move(draft.sections, index, 1)) : undefined}
           onRemove={remove}
-          className="self-start"
         />
       }
     >
+      <Hints target={`section:${section.id}`} className="mt-0" />
       {body}
-    </Group>
+    </Section>
   );
 }
 
-export function AddSection({ change }: { change: Change }) {
+/** Adds a section the CV doesn't have yet. Each standard section appears once; "Other" sections, each with its own heading, can repeat. */
+export function AddSection({ cv, change }: { cv: CvData; change: Change }) {
+  const present = new Set(cv.sections.map((section) => section.type));
+  const available = (Object.keys(SECTION_TYPES) as SectionType[]).filter((type) => type === "custom" || !present.has(type));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(addButton, "data-[state=open]:bg-muted")}>
         <PlusIcon className="size-4" aria-hidden />
         Add section
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-52 rounded-xl p-1.5">
-        {(Object.keys(SECTION_TYPES) as SectionType[]).map((type) => (
+      <DropdownMenuContent align="start" className="w-60 rounded-xl p-1.5">
+        {available.map((type) => (
           <DropdownMenuItem key={type} className="rounded-lg px-2 py-1.5" onSelect={() => change((draft) => void draft.sections.push(emptySection(type)))}>
-            {SECTION_TYPES[type].label}
+            {type === "custom" ? "Other, with your own heading" : SECTION_TYPES[type].label}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
