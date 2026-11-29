@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cvToLatex, esc, safeUrl, unsupportedCharacters } from "@/lib/cv-maker/latex";
-import { cleanCvData, starterCv, type CvData } from "@/lib/cv-maker/model";
+import { cleanCvData, plainText, starterCv, toggleBold, type CvData } from "@/lib/cv-maker/model";
 import { cvSuggestions } from "@/lib/cv-maker/suggestions";
 import { tailorCv } from "@/lib/cv-maker/tailor";
 
@@ -176,5 +176,38 @@ describe("tailoring", () => {
     });
     expect(gaps).toContain("Vue");
     expect(gaps).not.toContain("Recruitment");
+  });
+});
+
+describe("bold", () => {
+  it("toggles bold on a selection, keeping edge spaces outside", () => {
+    const text = "Cut load time by 40% this year";
+    const start = text.indexOf("by 40%") - 1;
+    const end = start + " by 40% ".length;
+    const [bold, from, to] = toggleBold(text, start, end);
+    expect(bold).toBe("Cut load time **by 40%** this year");
+    expect(bold.slice(from, to)).toBe("by 40%");
+    const [plain] = toggleBold(bold, from, to);
+    expect(plain).toBe(text);
+    expect(toggleBold(bold, from - 2, to + 2)[0]).toBe(text);
+  });
+
+  it("prints bold in the PDF, and only bold", () => {
+    const cv = sample();
+    cv.basics.summary = "Engineer who **cut costs by 30%** & shipped _fast_";
+    const [experience] = cv.sections;
+    if (experience.type === "experience") experience.items[0].bullets = [{ id: "b", text: "**Led** a team of 4" }, { id: "c", text: "* Pasted bullet" }];
+    const tex = cvToLatex(cv);
+    expect(tex).toContain("Engineer who \\textbf{cut costs by 30\\%} \\& shipped \\_fast\\_");
+    expect(tex).toContain("\\item \\textbf{Led} a team of 4");
+    expect(tex).toContain("\\item Pasted bullet");
+  });
+
+  it("leaves bold markers out of the words used for checks and matching", () => {
+    expect(plainText("Built **React** apps, ** not bold**")).toBe("Built React apps, ** not bold**");
+    const cv = sample();
+    const [experience] = cv.sections;
+    if (experience.type === "experience") experience.items[0].bullets = [{ id: "w", text: "**Responsible for** the checkout flow and its tests" }];
+    expect(cvSuggestions(cv).some((s) => s.target === "bullet:w" && s.title === "Start with a strong verb")).toBe(true);
   });
 });

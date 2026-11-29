@@ -205,21 +205,50 @@ export function cleanCvData(value: unknown): CvData | null {
   return parsed.success ? { ...parsed.data, sections: standardSections(parsed.data.sections) } : null;
 }
 
+/**
+ * Bold, the one emphasis the CV allows: **like this**, in summaries, bullets
+ * and list items. Italic and underline are left out on purpose: the layout
+ * already uses italics for places, and underlined words read as links.
+ */
+export const BOLD = /\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*/g;
+
+/** Text without its bold markers: what the words are, for matching and checks. */
+export const plainText = (value: string) => value.replace(BOLD, "$1");
+
+/**
+ * Bold on or off for the selected text (from start to end): wraps it in
+ * markers, or takes them away when it's already bold. With nothing selected it
+ * opens an empty pair to type into. Returns the new text and the new selection.
+ */
+export function toggleBold(value: string, start: number, end: number): [string, number, number] {
+  // Spaces at the edges of a selection stay outside the markers.
+  while (start < end && /\s/.test(value[start])) start++;
+  while (end > start && /\s/.test(value[end - 1])) end--;
+  if (start === end && value.slice(start - 2, start + 2) === "****") return [value.slice(0, start - 2) + value.slice(start + 2), start - 2, start - 2];
+  if (start === end) return [`${value.slice(0, start)}****${value.slice(end)}`, start + 2, start + 2];
+  if (value.slice(start - 2, start) === "**" && value.slice(end, end + 2) === "**") {
+    return [value.slice(0, start - 2) + value.slice(start, end) + value.slice(end + 2), start - 2, end - 2];
+  }
+  const picked = value.slice(start, end);
+  if (picked.length > 4 && picked.startsWith("**") && picked.endsWith("**")) return [value.slice(0, start) + picked.slice(2, -2) + value.slice(end), start, end - 4];
+  return [`${value.slice(0, start)}**${picked}**${value.slice(end)}`, start + 2, end + 2];
+}
+
 /** All the CV's words, for matching against a job posting. */
 export function cvPlainText(cv: CvData): string {
-  const parts: string[] = [cv.basics.headline, cv.basics.summary, cv.remote.experience];
+  const parts: string[] = [cv.basics.headline, plainText(cv.basics.summary), plainText(cv.remote.experience)];
   for (const section of cv.sections) {
     parts.push(sectionHeading(section));
     if (section.type === "experience" || section.type === "education") {
       for (const item of section.items) {
-        parts.push("role" in item ? item.role : item.degree, item.organisation, ...item.bullets.map((b) => b.text));
+        parts.push("role" in item ? item.role : item.degree, item.organisation, ...item.bullets.map((b) => plainText(b.text)));
       }
     } else if (section.type === "projects") {
-      for (const item of section.items) parts.push(item.name, ...item.bullets.map((b) => b.text));
+      for (const item of section.items) parts.push(item.name, ...item.bullets.map((b) => plainText(b.text)));
     } else if (section.type === "skills") {
       for (const group of section.groups) parts.push(group.label, group.skills);
     } else {
-      for (const item of section.items) parts.push(item.text);
+      for (const item of section.items) parts.push(plainText(item.text));
     }
   }
   return parts.filter(Boolean).join("\n");
