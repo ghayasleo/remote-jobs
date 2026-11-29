@@ -20,18 +20,63 @@ import { Hints, ListField, RowMenu, TextArea, TextField, fieldId, move } from ".
 
 export type Change = (edit: (draft: CvData) => void) => void;
 
-/** A part of the editor: a heading and what's under it. No card: space sets the parts apart. */
-function Group({ heading, actions, children, id }: { heading: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; id?: string }) {
+/**
+ * A part of the editor: a heading over a rule, like the PDF's own section
+ * headings, and what's under it. The heading stays pinned under the site
+ * header while its part scrolls by, so it always says where you are, and it
+ * counts what the part holds.
+ */
+function Group({
+  heading,
+  count,
+  actions,
+  children,
+  id,
+}: {
+  heading: React.ReactNode;
+  count?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  id?: string;
+}) {
   return (
     <section id={id} className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        {typeof heading === "string" ? <h2 className="text-lg font-bold tracking-tight">{heading}</h2> : heading}
-        {actions}
+      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mt-2 flex items-center justify-between gap-3 border-b bg-background pt-2 pb-1.5 md:top-[calc(4rem+1px+env(safe-area-inset-top))]">
+        {typeof heading === "string" ? <h2 className="py-1 text-lg font-bold tracking-tight">{heading}</h2> : heading}
+        <div className="flex shrink-0 items-center gap-1">
+          {count && <span className="text-sm text-muted-foreground tabular-nums">{count}</span>}
+          {actions}
+        </div>
       </div>
       {children}
     </section>
   );
 }
+
+// What a section's entries are called: in its count ("2 roles") and over each entry ("Role 1").
+const NOUN: Record<SectionType, [string, string]> = {
+  experience: ["role", "roles"],
+  education: ["entry", "entries"],
+  projects: ["project", "projects"],
+  skills: ["skill", "skills"],
+  certifications: ["certification", "certifications"],
+  awards: ["award", "awards"],
+  languages: ["language", "languages"],
+  volunteering: ["entry", "entries"],
+  custom: ["item", "items"],
+};
+
+function countOf(section: CvSection): string | undefined {
+  const n =
+    section.type === "skills"
+      ? section.groups.reduce((sum, group) => sum + group.skills.split(/[,;]/).filter((skill) => skill.trim()).length, 0)
+      : section.type === "experience" || section.type === "education" || section.type === "projects"
+        ? section.items.length
+        : section.items.filter((item) => item.text.trim()).length;
+  return n > 0 ? `${n} ${NOUN[section.type][n === 1 ? 0 : 1]}` : undefined;
+}
+
+const entryName = (type: SectionType, index: number) => `${NOUN[type][0][0].toUpperCase()}${NOUN[type][0].slice(1)} ${index + 1}`;
 
 const addButton =
   "inline-flex h-9 items-center gap-1.5 justify-self-start rounded-full px-3 -ml-3 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11";
@@ -99,15 +144,16 @@ function BulletsField({ bullets, onChange, label = "Bullet points" }: { bullets:
   );
 }
 
-/** One entry in a section: its fields, and its menu beside the first row. Entries are set apart by a hairline. */
-function Entry({ id, menu, children }: { id: string; menu: React.ReactNode; children: React.ReactNode }) {
+/** One entry in a section, on its own panel, numbered, with its menu in its top corner, so where one ends and the next begins is plain. */
+function Entry({ id, name, menu, children }: { id: string; name: string; menu: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 py-5 first:pt-0 last:pb-0" id={fieldId(`item:${id}`)}>
-      <div className="grid min-w-0 flex-1 gap-3">
-        {children}
-        <Hints target={`item:${id}`} className="mt-0" />
+    <div className="grid gap-3 rounded-2xl bg-muted/70 p-4 ring-1 ring-black/[0.04] sm:p-5 dark:bg-white/[0.04] dark:ring-white/[0.07]" id={fieldId(`item:${id}`)}>
+      <div className="-my-1 -mr-1.5 flex items-center justify-between gap-2 sm:-mr-2.5">
+        <h3 className="text-sm font-semibold">{name}</h3>
+        {menu}
       </div>
-      <div className="mt-5">{menu}</div>
+      {children}
+      <Hints target={`item:${id}`} className="mt-0" />
     </div>
   );
 }
@@ -160,7 +206,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
     const isJob = section.type === "experience";
     body = (
       <>
-        <div className="divide-y">
+        <div className="grid gap-3">
           {section.items.map((item, itemIndex) => {
             const title = "role" in item ? item.role : item.degree;
             const set = (key: string, value: string | boolean) =>
@@ -171,6 +217,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
               <Entry
                 key={item.id}
                 id={item.id}
+                name={entryName(section.type, itemIndex)}
                 menu={entryMenu(
                   itemIndex,
                   section.items.length,
@@ -216,11 +263,12 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
   } else if (section.type === "projects") {
     body = (
       <>
-        <div className="divide-y">
+        <div className="grid gap-3">
           {section.items.map((item, itemIndex) => (
             <Entry
               key={item.id}
               id={item.id}
+              name={entryName(section.type, itemIndex)}
               menu={entryMenu(
                 itemIndex,
                 section.items.length,
@@ -315,6 +363,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
   return (
     <Group
       id={fieldId(`section:${section.id}`)}
+      count={countOf(section)}
       heading={
         <div className="min-w-0 flex-1">
           <label htmlFor={headingId} className="sr-only">
