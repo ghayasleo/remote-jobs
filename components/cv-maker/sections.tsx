@@ -234,6 +234,7 @@ function BulletsField({ bullets, onChange, label = "Bullet points" }: { bullets:
       onChange={onChange}
       max={20}
       hintTarget={(bullet) => `bullet:${bullet.id}`}
+      bold
     />
   );
 }
@@ -458,6 +459,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
           }
           max={30}
           hintTarget={(item) => `item:${item.id}`}
+          bold
         />
       </Panel>
     );

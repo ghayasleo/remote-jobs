@@ -4,7 +4,7 @@
 // out cleanly (glyphtounicode). Everything the person typed is escaped, so it
 // can only ever be text, never LaTeX commands.
 
-import { sectionHeading, type CvData, type CvSection } from "./model";
+import { BOLD, sectionHeading, type CvData, type CvSection } from "./model";
 
 const SPECIALS: Record<string, string> = {
   "\\": "\\textbackslash{}",
@@ -59,6 +59,9 @@ export function esc(value: string): string {
   return out.replace(/"([^"]*)"/g, "``$1''").replace(/"/g, "''");
 }
 
+/** Escapes text that may hold bold (**like this**), turning each bold span into \textbf. */
+export const rich = (value: string) => esc(value).replace(BOLD, "\\textbf{$1}");
+
 /** A URL for \href's first argument: only web and mail links, with the characters hyperref needs escaped. */
 export function safeUrl(value: string): string | null {
   const url = value.trim();
@@ -79,7 +82,7 @@ const displayUrl = (value: string) =>
     .replace(/\/$/, "");
 
 /** Pasted bullets often keep their own bullet characters; the list adds one already. */
-const bulletText = (value: string) => value.trim().replace(/^[\u2022\u2023\u25e6\u2043\u2219*•·\-–—]\s*/, "");
+const bulletText = (value: string) => value.trim().replace(/^(?:[\u2022\u2023\u25e6\u2043\u2219•·\-–—]|\*(?!\*))\s*/, "");
 
 const dateRange = (start: string, end: string, current: boolean) => {
   const to = current ? "Present" : end.trim();
@@ -91,7 +94,7 @@ const dateRange = (start: string, end: string, current: boolean) => {
 function bulletList(items: string[]) {
   const lines = items.map(bulletText).filter(Boolean);
   if (lines.length === 0) return "";
-  return ["\\begin{itemize}", ...lines.map((line) => `  \\item ${esc(line)}`), "\\end{itemize}"].join("\n");
+  return ["\\begin{itemize}", ...lines.map((line) => `  \\item ${rich(line)}`), "\\end{itemize}"].join("\n");
 }
 
 /** Two pieces on one line, the second pushed right: "Role ... Jan 2022 -- Present". */
@@ -148,7 +151,7 @@ function renderRemote(cv: CvData): string {
     timezone.trim() && `\\textbf{Time zone:} ${esc(timezone)}\\par`,
     hours.trim() && `\\textbf{Working hours:} ${esc(hours)}\\par`,
     authorization.trim() && `\\textbf{Work authorization:} ${esc(authorization)}\\par`,
-    experience.trim() && `${esc(experience)}\\par`,
+    experience.trim() && `${rich(experience)}\\par`,
   ].filter(Boolean);
   return lines.length > 0 ? ["\\cvsection{Remote Work}", ...lines].join("\n") : "";
 }
@@ -182,7 +185,7 @@ export function cvToLatex(cv: CvData): string {
 
   const summary = basics.summary
     .split(/\n\s*\n/)
-    .map((paragraph) => esc(paragraph.replace(/\s*\n\s*/g, " ").trim()))
+    .map((paragraph) => rich(paragraph.replace(/\s*\n\s*/g, " ").trim()))
     .filter(Boolean);
 
   const body = [

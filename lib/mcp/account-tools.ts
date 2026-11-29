@@ -341,7 +341,7 @@ export function registerAccountTools(server: McpServer) {
     {
       title: "Update a CV",
       description:
-        "Replaces a CV's content with the given data, in the same shape get_cv returns (read it first and change only what's needed). Creates the main CV if there isn't one. Standard sections each appear once under their standard heading (a second one is merged into the first); only custom sections take their own title. Never add experience or skills the person hasn't confirmed.",
+        "Replaces a CV's content with the given data, in the same shape get_cv returns (read it first and change only what's needed). Creates the main CV if there isn't one. Standard sections each appear once under their standard heading (a second one is merged into the first); only custom sections take their own title. Bold is written **like this** in the summary, bullets and list items (no italic or underline). Never add experience or skills the person hasn't confirmed.",
       inputSchema: z.object({ id: cvId, data: z.record(z.string(), z.unknown()).describe("The complete CV data, as from get_cv.") }),
       annotations: { title: "Update a CV", ...WRITE },
     },

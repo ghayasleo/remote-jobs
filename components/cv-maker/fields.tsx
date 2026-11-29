@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { CircleAlertIcon, EllipsisIcon } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { BoldIcon, CircleAlertIcon, EllipsisIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { newId } from "@/lib/cv-maker/model";
+import { newId, toggleBold } from "@/lib/cv-maker/model";
 import type { Suggestion } from "@/lib/cv-maker/suggestions";
 import { cn } from "@/lib/utils";
 
@@ -107,6 +107,119 @@ function useAutoHeight(ref: React.RefObject<HTMLTextAreaElement | null>, value: 
   }, [ref, value, extra]);
 }
 
+// The same split as BOLD, keeping the bold spans (with their markers) as their own parts.
+const BOLD_PARTS = /(\*\*(?=\S)[\s\S]+?(?<=\S)\*\*)/g;
+
+/** The text as it will print: bold spans drawn heavier (without changing a letter's width), their markers faint. */
+function Marked({ value }: { value: string }) {
+  return (
+    <>
+      {value.split(BOLD_PARTS).map((part, index) =>
+        index % 2 === 1 ? (
+          <span key={index}>
+            <span className="text-muted-foreground/50">**</span>
+            <span className="[-webkit-text-stroke:0.035em_currentColor]">{part.slice(2, -2)}</span>
+            <span className="text-muted-foreground/50">**</span>
+          </span>
+        ) : (
+          part
+        ),
+      )}
+      {/* Keeps a last empty line as tall as the text area's. */}
+      {"\u200b"}
+    </>
+  );
+}
+
+/**
+ * A text area that can hold bold. Its own letters are transparent; under them
+ * the same text is drawn with bold spans heavier, so the two line up exactly.
+ * Select words and press ⌘B / Ctrl+B, or the B that appears over the
+ * selection, to make them bold or plain again.
+ */
+function BoldableTextarea({
+  value,
+  onChange,
+  setRef,
+  metrics,
+  className,
+  onKeyDown,
+  ...rest
+}: Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "className"> & {
+  value: string;
+  onChange: (value: string, caret: number) => void;
+  setRef: (element: HTMLTextAreaElement | null) => void;
+  /** Padding, text size and line height, shared by the text area and the text under it. */
+  metrics: string;
+  className?: string;
+}) {
+  const own = useRef<HTMLTextAreaElement | null>(null);
+  const pending = useRef<[number, number] | null>(null);
+  const [selected, setSelected] = useState(false);
+
+  // Puts the selection back where it belongs after bold is toggled.
+  useLayoutEffect(() => {
+    const element = own.current;
+    const selection = pending.current;
+    if (!element || !selection) return;
+    pending.current = null;
+    element.setSelectionRange(selection[0], selection[1]);
+    setSelected(selection[0] !== selection[1]);
+  }, [value]);
+
+  const toggle = () => {
+    const element = own.current;
+    if (!element) return;
+    const [next, from, to] = toggleBold(element.value, element.selectionStart, element.selectionEnd);
+    pending.current = [from, to];
+    onChange(next, to);
+  };
+
+  return (
+    <div className={cn("relative min-w-0", className)}>
+      <div aria-hidden className={cn(metrics, "pointer-events-none absolute inset-0 overflow-hidden break-words whitespace-pre-wrap")}>
+        <Marked value={value} />
+      </div>
+      <textarea
+        {...rest}
+        ref={(element) => {
+          own.current = element;
+          setRef(element);
+        }}
+        value={value}
+        onChange={(event) => onChange(event.target.value, event.target.selectionStart)}
+        onSelect={(event) => setSelected(event.currentTarget.selectionStart !== event.currentTarget.selectionEnd)}
+        onBlur={() => setSelected(false)}
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "b") {
+            event.preventDefault();
+            toggle();
+            return;
+          }
+          onKeyDown?.(event);
+        }}
+        className={cn(
+          metrics,
+          "relative block w-full min-w-0 resize-none overflow-hidden bg-transparent text-transparent caret-foreground outline-none selection:bg-primary/30 selection:text-transparent",
+        )}
+      />
+      {selected && (
+        <button
+          type="button"
+          // Keeps the selection while the button is pressed.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={toggle}
+          aria-label="Bold"
+          title="Bold (⌘B)"
+          className="absolute -top-9 right-0 z-20 grid size-8 place-items-center rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-black/10 transition-colors hover:bg-muted dark:ring-white/10"
+        >
+          <BoldIcon className="size-4" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function TextField({
   label,
   value,
@@ -145,7 +258,7 @@ export function TextField({
   );
 }
 
-/** A text area that grows with what's typed. */
+/** A text area that grows with what's typed, and can hold bold. */
 export function TextArea({
   label,
   value,
@@ -164,20 +277,21 @@ export function TextArea({
   hideLabel?: boolean;
 }) {
   const id = useId();
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useAutoHeight(ref, value, 2);
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useAutoHeight(ref, value);
   return (
     <div className={cn("min-w-0", className)} id={target ? fieldId(target) : undefined}>
       <label htmlFor={id} className={hideLabel ? "sr-only" : labelClass}>
         {label}
       </label>
-      <textarea
-        ref={ref}
+      <BoldableTextarea
         id={id}
         rows={rows}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(control, "resize-none overflow-hidden leading-relaxed")}
+        onChange={(next) => onChange(next)}
+        setRef={(element) => void (ref.current = element)}
+        metrics="px-3 py-2 text-sm leading-relaxed"
+        className="rounded-lg border border-input bg-background transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
       />
       {target && <Hints target={target} />}
     </div>
@@ -187,12 +301,14 @@ export function TextArea({
 function ListLine({
   value,
   label,
+  bold,
   lineRef,
   onChange,
   onKeyDown,
 }: {
   value: string;
   label: string;
+  bold: boolean;
   lineRef: (element: HTMLTextAreaElement | null) => void;
   onChange: (value: string, caret: number) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -202,18 +318,34 @@ function ListLine({
   return (
     <div className="flex gap-2">
       <span aria-hidden className="mt-[0.6rem] size-1 shrink-0 rounded-full bg-muted-foreground/70" />
-      <textarea
-        ref={(element) => {
-          ref.current = element;
-          lineRef(element);
-        }}
-        rows={1}
-        value={value}
-        aria-label={label}
-        onChange={(event) => onChange(event.target.value, event.target.selectionStart)}
-        onKeyDown={onKeyDown}
-        className="block min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-sm leading-relaxed outline-none"
-      />
+      {bold ? (
+        <BoldableTextarea
+          rows={1}
+          value={value}
+          aria-label={label}
+          onChange={onChange}
+          onKeyDown={onKeyDown}
+          setRef={(element) => {
+            ref.current = element;
+            lineRef(element);
+          }}
+          metrics="py-0.5 text-sm leading-relaxed"
+          className="flex-1"
+        />
+      ) : (
+        <textarea
+          ref={(element) => {
+            ref.current = element;
+            lineRef(element);
+          }}
+          rows={1}
+          value={value}
+          aria-label={label}
+          onChange={(event) => onChange(event.target.value, event.target.selectionStart)}
+          onKeyDown={onKeyDown}
+          className="block min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-0.5 text-sm leading-relaxed outline-none"
+        />
+      )}
     </div>
   );
 }
@@ -233,6 +365,7 @@ export function ListField<T extends { id: string }>({
   onChange,
   max,
   hintTarget,
+  bold = false,
   hideLabel = false,
   className,
 }: {
@@ -244,6 +377,8 @@ export function ListField<T extends { id: string }>({
   max: number;
   /** Where each item's problems are filed, if anywhere. */
   hintTarget?: (item: T) => string;
+  /** Whether the items can hold bold: written text can, addresses can't. */
+  bold?: boolean;
   hideLabel?: boolean;
   className?: string;
 }) {
@@ -345,6 +480,7 @@ export function ListField<T extends { id: string }>({
             <ListLine
               value={text(item)}
               label={`${label}, line ${index + 1}`}
+              bold={bold}
               lineRef={(element) => {
                 if (element) lines.current.set(item.id, element);
                 else lines.current.delete(item.id);

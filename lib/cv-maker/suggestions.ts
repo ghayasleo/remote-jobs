@@ -4,7 +4,7 @@
 // the field. People stay free to ignore any of them.
 
 import { unsupportedCharacters } from "./latex";
-import type { CvData, CvSection } from "./model";
+import { plainText, type CvData, type CvSection } from "./model";
 
 export type SuggestionLevel = "fix" | "tip";
 
@@ -143,10 +143,11 @@ export function cvSuggestions(cv: CvData, options: { pages?: number } = {}): Sug
   if (!basics.headline.trim()) add({ level: "tip", target: "basics.headline", title: "Add a headline", detail: "A line under your name, like \"Senior Frontend Engineer\", says what you do in one glance and matches the job titles recruiters search for." });
 
   // Summary.
-  const summaryWords = basics.summary.split(/\s+/).filter(Boolean).length;
+  const summary = plainText(basics.summary);
+  const summaryWords = summary.split(/\s+/).filter(Boolean).length;
   if (summaryWords === 0) add({ level: "tip", target: "basics.summary", title: "Add a short summary", detail: "Two or three lines: what you do, for how long, and your strongest result." });
   else if (summaryWords > 90) add({ level: "tip", target: "basics.summary", title: "Shorten your summary", detail: `It's ${summaryWords} words. Recruiters skim; two or three lines (about 40 to 70 words) get read.` });
-  if (FIRST_PERSON.test(basics.summary)) add({ level: "tip", target: "basics.summary", title: "Leave out \"I\" and \"my\"", detail: "CVs are written without the first person: \"Frontend engineer with 7 years…\" rather than \"I am a frontend engineer…\"." });
+  if (FIRST_PERSON.test(summary)) add({ level: "tip", target: "basics.summary", title: "Leave out \"I\" and \"my\"", detail: "CVs are written without the first person: \"Frontend engineer with 7 years…\" rather than \"I am a frontend engineer…\"." });
 
   // Remote work.
   if (!remote.timezone.trim()) add({ level: "tip", target: "remote.timezone", title: "Add your time zone", detail: "Remote employers check how your hours overlap with the team's before anything else." });
@@ -166,7 +167,7 @@ export function cvSuggestions(cv: CvData, options: { pages?: number } = {}): Sug
     if (section.type !== "experience" && section.type !== "projects") continue;
     for (const item of section.items) {
       for (const bullet of item.bullets) {
-        const text = bullet.text.trim().replace(/^[•*\-–—]\s*/, "");
+        const text = plainText(bullet.text).trim().replace(/^[•*\-–—]\s*/, "");
         if (!text) continue;
         const target = `bullet:${bullet.id}`;
         if (WEAK_OPENERS.test(text)) add({ level: "tip", target, title: "Start with a strong verb", detail: "\"Responsible for…\" describes a job; \"Led…\", \"Built…\", \"Cut…\", \"Grew…\" describe what you did." });
