@@ -275,13 +275,20 @@ const NOUN: Record<SectionType, [string, string]> = {
 
 const splitSkills = (skills: string) => skills.split(/[,;]/).filter((skill) => skill.trim());
 
+const written = (bullets: { text: string }[]) => bullets.some((bullet) => bullet.text.trim());
+
+/** How much the section holds, counting only what has something written in it. */
 function countOf(section: CvSection): string | undefined {
   const n =
     section.type === "skills"
       ? section.groups.reduce((sum, group) => sum + splitSkills(group.skills).length, 0)
-      : section.type === "experience" || section.type === "education" || section.type === "projects"
-        ? section.items.length
-        : section.items.filter((item) => item.text.trim()).length;
+      : section.type === "experience"
+        ? section.items.filter((item) => item.role.trim() || item.organisation.trim() || written(item.bullets)).length
+        : section.type === "education"
+          ? section.items.filter((item) => item.degree.trim() || item.organisation.trim() || written(item.bullets)).length
+          : section.type === "projects"
+            ? section.items.filter((item) => item.name.trim() || written(item.bullets)).length
+            : section.items.filter((item) => item.text.trim()).length;
   return n > 0 ? `${n} ${NOUN[section.type][n === 1 ? 0 : 1]}` : undefined;
 }
 
