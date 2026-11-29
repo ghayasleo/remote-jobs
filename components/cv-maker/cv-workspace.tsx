@@ -93,15 +93,19 @@ function TailoredCopies({ copies, onDelete }: { copies: CvSummary[]; onDelete: (
   );
 }
 
-function ExportMenu({ cv, pdf }: { cv: CvData; pdf: Uint8Array | null }) {
+/** Download and LaTeX: off until the CV has something in it, so there's never a blank page to download. */
+function ExportMenu({ cv, pdf, empty }: { cv: CvData; pdf: Uint8Array | null; empty: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button className="h-10 rounded-full px-4" disabled={!pdf} onClick={() => pdf && download(fileName(cv, "pdf"), pdf.slice(), "application/pdf")}>
+      <Button className="h-10 rounded-full px-4" disabled={!pdf || empty} onClick={() => pdf && download(fileName(cv, "pdf"), pdf.slice(), "application/pdf")}>
         <DownloadIcon aria-hidden />
         Download PDF
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-muted">
+        <DropdownMenuTrigger
+          disabled={empty}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-muted"
+        >
           LaTeX
           <ChevronDownIcon className="size-4 text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
@@ -121,6 +125,8 @@ function ExportMenu({ cv, pdf }: { cv: CvData; pdf: Uint8Array | null }) {
 }
 
 const CV_FILES = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
+// What the import reads (lib/cv/extract.ts), said where people choose a file.
+const CV_FILE_TYPES = "PDF, Word (.docx) or text file, up to 10 MB";
 
 type Imported = { file: string; found: string[]; columns: boolean };
 
@@ -345,6 +351,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
   if (!cv) return <div className="h-96" aria-busy="true" />;
 
   const tailored = record?.kind === "tailored";
+  const empty = isEmptyCv(cv);
   const [company, ...rest] = (record?.jobKey ?? "").split("/");
   const jobHref = tailored && company && rest.length > 0 ? jobPath({ company, id: rest.join("/"), title: record?.title ?? "" }) : null;
 
@@ -423,13 +430,13 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
                   if (file) void importFile(file);
                 }}
               />
-              <Button variant="outline" className="h-10 rounded-full px-4" disabled={importing} onClick={() => fileInput.current?.click()}>
+              <Button variant="outline" className="h-10 rounded-full px-4" disabled={importing} title={CV_FILE_TYPES} onClick={() => fileInput.current?.click()}>
                 {importing ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
                 {importing ? "Reading…" : "Import CV"}
               </Button>
             </>
           )}
-          <ExportMenu cv={cv} pdf={pdf} />
+          <ExportMenu cv={cv} pdf={pdf} empty={empty} />
         </div>
       </header>
 
@@ -455,9 +462,12 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] xl:gap-14">
         <div className={cn("grid min-w-0 content-start gap-12", mobileView === "preview" && "max-lg:hidden")}>
           {imported && <ImportNote imported={imported} onClose={() => setImported(null)} />}
-          {!tailored && !imported && isEmptyCv(cv) && (
+          {!tailored && !imported && empty && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4">
-              <p className="text-sm">Already have a CV? Import it to fill these in.</p>
+              <p className="text-sm">
+                Already have a CV? Import it to fill these in.
+                <span className="mt-0.5 block text-xs text-muted-foreground">{CV_FILE_TYPES}</span>
+              </p>
               <Button variant="outline" size="sm" className="rounded-full" disabled={importing} onClick={() => fileInput.current?.click()}>
                 <UploadIcon aria-hidden />
                 Import CV
@@ -481,7 +491,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
               compiling={compiling}
               error={compileError}
               engine={engine}
-              pages={pages}
+              pages={empty ? undefined : pages}
               onPages={setPages}
               controls={<DesignControls cv={cv} change={change} />}
             />
