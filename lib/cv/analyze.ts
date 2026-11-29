@@ -16,6 +16,12 @@ export type CvDocument = {
    * (a sidebar layout puts rows in both places).
    */
   layout: { rows: number; splitRows: number; leftStarts?: number; rightStarts?: number } | null;
+  /**
+   * The text line by line, for reading the CV into the CV maker: a tab where
+   * a wide gap splits a line (a date pushed to the right edge), "• " where
+   * Word marks a list item, and each line's text size (PDF only; 0 otherwise).
+   */
+  lines?: { text: string; size: number }[];
 };
 
 export type CheckStatus = "good" | "tip" | "problem";

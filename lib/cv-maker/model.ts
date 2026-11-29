@@ -234,6 +234,21 @@ export function toggleBold(value: string, start: number, end: number): [string, 
   return [`${value.slice(0, start)}**${picked}**${value.slice(end)}`, start + 2, end + 2];
 }
 
+/** Whether nothing has been written in the CV yet: a fresh start. */
+export function isEmptyCv(cv: CvData): boolean {
+  const { links, ...basics } = cv.basics;
+  if (links.length > 0 || Object.values(basics).some((value) => value.trim())) return false;
+  if (Object.values(cv.remote).some((value) => value.trim())) return false;
+  const blank = (bullets: { text: string }[]) => bullets.every((bullet) => !bullet.text.trim());
+  return cv.sections.every((section) => {
+    if (section.type === "skills") return section.groups.every((group) => !group.label.trim() && !group.skills.trim());
+    if (section.type === "experience") return section.items.every((item) => !item.role.trim() && !item.organisation.trim() && blank(item.bullets));
+    if (section.type === "education") return section.items.every((item) => !item.degree.trim() && !item.organisation.trim() && blank(item.bullets));
+    if (section.type === "projects") return section.items.every((item) => !item.name.trim() && blank(item.bullets));
+    return section.items.every((item) => !item.text.trim());
+  });
+}
+
 /** All the CV's words, for matching against a job posting. */
 export function cvPlainText(cv: CvData): string {
   const parts: string[] = [cv.basics.headline, plainText(cv.basics.summary), plainText(cv.remote.experience)];
