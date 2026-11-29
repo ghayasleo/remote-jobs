@@ -5,8 +5,8 @@
 
 import { z } from "zod";
 
-// The PDF's typeface: serif with small-caps headings, or sans-serif with bold
-// ones. Kept under the old layout names so saved CVs keep their choice.
+// The PDF's typeface, serif or sans-serif. Kept under the old layout names so
+// saved CVs keep their choice.
 export const TEMPLATES = {
   classic: { label: "Serif" },
   modern: { label: "Sans-serif" },

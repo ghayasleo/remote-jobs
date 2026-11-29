@@ -152,12 +152,15 @@ function renderRemote(cv: CvData): string {
   return lines.length > 0 ? ["\\cvsection{Remote Work}", ...lines].join("\n") : "";
 }
 
+// Section headings are bold and set as written in both faces (no small caps), over a rule.
+const SECTION_HEADING = String.raw`\newcommand{\cvsection}[1]{\par\vspace{9pt}{\large\bfseries #1}\par\vspace{2pt}\hrule height 0.6pt\relax\vspace{5pt}}`;
+
 const PREAMBLE: Record<CvData["design"]["template"], string> = {
   classic: String.raw`\usepackage{lmodern}
-\newcommand{\cvsection}[1]{\par\vspace{9pt}{\large\scshape #1}\par\vspace{2pt}\hrule height 0.5pt\relax\vspace{5pt}}`,
+${SECTION_HEADING}`,
   modern: String.raw`\usepackage{lmodern}
 \renewcommand{\familydefault}{\sfdefault}
-\newcommand{\cvsection}[1]{\par\vspace{9pt}{\large\bfseries #1}\par\vspace{2pt}\hrule height 0.6pt\relax\vspace{5pt}}`,
+${SECTION_HEADING}`,
 };
 
 export function cvToLatex(cv: CvData): string {
