@@ -1,212 +1,207 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRightIcon } from "lucide-react";
 import { CompanyLogo } from "@/components/company/company-logo";
-import { Tag } from "@/components/company/chips";
+import { NumberTicker } from "@/components/charts/number-ticker";
+import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { FaqSection } from "@/components/faq-section";
-import { BarChart } from "@/components/insights/bar-chart";
-import { MomentumChip } from "@/components/market/momentum-chip";
-import { Sparkline } from "@/components/market/sparkline";
-import { getMarket, type Market } from "@/lib/data/market";
+import { MarketChart } from "@/components/market/market-chart";
+import { Movers } from "@/components/market/movers";
+import { surface } from "@/components/ui/surface";
+import { getWeeklyPosts } from "@/lib/data/bluesky";
+import { getMarket } from "@/lib/data/market";
 import { getWeeklyReports } from "@/lib/data/weekly";
 import { formatDate } from "@/lib/format";
 import { marketFaqs } from "@/lib/market-faqs";
 import { MOMENTUM } from "@/lib/momentum";
-import { NEWS_TAGS } from "@/lib/news";
 import { DEFAULT_OG_IMAGE, OG_BASE } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import { weekLabel, weeklyPath } from "@/lib/weekly";
 
 const number = new Intl.NumberFormat("en");
 
 export async function generateMetadata(): Promise<Metadata> {
   const market = await getMarket();
   const title = "Remote hiring market: who’s hiring more, who’s slowing down";
-  const description = `${number.format(market.remoteRoles)} open remote tech roles at ${market.hiringCompanies} companies, ${number.format(market.posted7)} posted in the last 7 days. Which companies are heating up, cooling down or paused, and the latest news. Updated hourly.`;
+  const description = `${number.format(market.remoteRoles)} open remote tech roles at ${market.hiringCompanies} companies, ${number.format(market.posted7)} posted in the last 7 days. Open roles day by day, and which companies are heating up, cooling down or paused. Updated hourly.`;
   return { title, description, alternates: { canonical: "/market" }, openGraph: { ...OG_BASE, title, description, url: "/market", images: [DEFAULT_OG_IMAGE] } };
 }
 
-function TrendList({ id, title, hint, rows }: { id: string; title: string; hint: string; rows: Market["heatingUp"] }) {
-  if (rows.length === 0) return null;
-  return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className="text-base font-bold tracking-tight">
-        {title}
-      </h3>
-      <p className="mt-0.5 mb-3 text-sm text-muted-foreground">{hint}</p>
-      <ul className="divide-y rounded-2xl border">
-        {rows.map((row) => (
-          <li key={row.slug} className="relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 sm:px-5">
-            <CompanyLogo name={row.name} domain={row.domain} />
-            <div className="min-w-0 flex-1">
-              <Link
-                href={`/company-profiles/${row.slug}`}
-                className="font-semibold outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-              >
-                {row.name}
-              </Link>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {number.format(row.then)} → {number.format(row.now)} open remote roles since {formatDate(row.since)}
-              </p>
-            </div>
-            <Sparkline values={row.series} className="hidden text-primary sm:block" />
-            <MomentumChip label={row.label} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+// Hiring gold for companies adding roles, greys for the rest, red only for a stop.
+const MOMENTUM_COLOURS = {
+  growing: "bg-hiring-mark",
+  started: "bg-hiring-mark/50",
+  steady: "bg-muted-foreground/25",
+  slowing: "bg-muted-foreground/60",
+  paused: "bg-destructive/70",
+} as const;
 
 export default async function MarketPage() {
-  const [market, reports] = await Promise.all([getMarket(), getWeeklyReports()]);
+  const [market, reports, posts] = await Promise.all([getMarket(), getWeeklyReports(), getWeeklyPosts()]);
   const asOf = formatDate(market.updatedAt);
   const faqs = marketFaqs(market, asOf);
-  const kindRows = market.kinds.map((kind) => {
-    const change = kind.then ? Math.round(((kind.count - kind.then) / kind.then) * 100) : null;
-    return {
-      label: kind.label,
-      value: kind.count,
-      detail: change === null ? `${kind.count} open remote roles` : `${change >= 0 ? "+" : ""}${change}% since the comparison day`,
-    };
-  });
+  const report = reports[0];
+  const most = market.postingMost[0]?.count ?? 1;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-12 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 pt-6 pb-12 sm:px-6">
       <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">Remote hiring market</h1>
-      <p className="mt-2 max-w-[36rem] leading-relaxed text-foreground/85">{faqs[0].answer}</p>
-      <dl className="mt-5 grid max-w-lg grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border text-center">
-        {[
-          ["Open remote roles", number.format(market.remoteRoles)],
-          [market.opened7 === null ? "Posted, last 7 days" : "Opened, last 7 days", number.format(market.opened7 ?? market.posted7)],
-          ["Companies hiring", number.format(market.hiringCompanies)],
-        ].map(([term, value]) => (
-          <div key={term} className="bg-card px-3 py-3">
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
-            <dt className="text-xs text-muted-foreground">{term}</dt>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
-        As of <time dateTime={market.updatedAt}>{asOf}</time>; refreshed every hour from the companies’ job boards.
-      </p>
+      <p className="mt-2 max-w-[40rem] leading-relaxed text-foreground/85">{faqs[0].answer}</p>
 
-      <div className="mt-10 space-y-10">
-        <section aria-labelledby="momentum" className="space-y-6">
-          <div>
-            <h2 id="momentum" className="text-lg font-bold tracking-tight">
-              Who’s hiring more, and who’s slowing down
-            </h2>
-            {market.hasTrends ? (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {(["growing", "started", "steady", "slowing", "paused"] as const)
-                  .filter((label) => market.counts[label] > 0)
-                  .map((label) => (
-                    <li key={label} className="flex items-center gap-1.5 text-sm">
-                      <MomentumChip label={label} />
-                      <span className="tabular-nums">{market.counts[label]}</span>
-                      <span className="sr-only">companies {MOMENTUM[label].toLowerCase()}</span>
+      {/* The page's one figure: open roles over time, with each day's openings and closings under it. */}
+      <section aria-label="Open remote roles over time" className={cn(surface, "mt-6 p-5 sm:p-7")}>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <p>
+            <NumberTicker value={market.remoteRoles} className="block text-5xl leading-none font-extrabold tracking-[-0.04em] tabular-nums sm:text-6xl" />
+            <span className="mt-2 block text-sm text-muted-foreground">
+              open remote roles at {number.format(market.hiringCompanies)} companies, as of <time dateTime={market.updatedAt}>{asOf}</time>
+            </span>
+          </p>
+          {market.opened7 !== null && market.closed7 !== null && (
+            // Opened and closed side by side rather than a net figure: the count of open roles also moves when
+            // duplicate listings are merged, so a net would disagree with the line.
+            <dl className="flex gap-8 tabular-nums">
+              <div className="flex flex-col-reverse">
+                <dt className="text-sm text-muted-foreground">opened, last 7 days</dt>
+                <dd className="text-2xl font-bold tracking-tight text-hiring-foreground">+{number.format(market.opened7)}</dd>
+              </div>
+              <div className="flex flex-col-reverse">
+                <dt className="text-sm text-muted-foreground">closed, last 7 days</dt>
+                <dd className="text-2xl font-bold tracking-tight">−{number.format(market.closed7)}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+        {market.days.length >= 2 ? (
+          <div className="mt-8">
+            <MarketChart days={market.days} caption={`Open remote roles, day by day since ${formatDate(market.days[0].date)}`} />
+          </div>
+        ) : (
+          <p className="mt-6 text-sm text-muted-foreground">The day-by-day chart appears once two days are recorded.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="momentum" className="mt-14">
+        <h2 id="momentum" className="text-xl font-bold tracking-tight text-balance">
+          Who’s speeding up, who’s slowing down
+        </h2>
+        {market.hasTrends ? (
+          <>
+            <p className="mt-1 max-w-[40rem] text-muted-foreground">
+              Every company with a job board we read, by how its open remote roles changed over the last four weeks.
+            </p>
+            <SegmentedBar
+              className="mt-5"
+              caption="Companies by hiring momentum"
+              unit="companies"
+              segments={(["growing", "started", "steady", "slowing", "paused"] as const).map((label) => ({
+                key: label,
+                label: MOMENTUM[label],
+                value: market.counts[label] ?? 0,
+                className: MOMENTUM_COLOURS[label],
+              }))}
+            />
+            <div className="mt-8 grid gap-5 lg:grid-cols-2">
+              <Movers id="heating" title="Heating up" hint="Most growth in open remote roles." rows={market.heatingUp} rising />
+              <Movers id="cooling" title="Cooling down" hint="Biggest drops in open remote roles." rows={market.coolingDown} rising={false} />
+            </div>
+            {market.paused.length > 0 && (
+              <div className="mt-8">
+                <h3 className="font-bold">Paused</h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">Had open remote roles, and none for at least three days now.</p>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {market.paused.map((row) => (
+                    <li key={row.slug}>
+                      <Link
+                        href={`/company-profiles/${row.slug}`}
+                        className="flex h-10 items-center gap-2 rounded-full border pr-4 pl-2.5 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-white/[0.08]"
+                      >
+                        <CompanyLogo name={row.name} domain={row.domain} size="xs" />
+                        <span className="font-semibold">{row.name}</span>
+                        <span className="text-muted-foreground tabular-nums">had {number.format(row.then)}</span>
+                      </Link>
                     </li>
                   ))}
-              </ul>
-            ) : (
-              <p className="mt-1 max-w-[36rem] text-sm text-muted-foreground">
-                We record every company’s open roles daily{market.historySince && <> since {formatDate(market.historySince)}</>}. Who’s heating
-                up, cooling down or pausing appears here once a week of records exists, and sharpens over four weeks.
-              </p>
+                </ul>
+              </div>
             )}
-          </div>
-          <TrendList id="heating" title="Heating up" hint="Most growth in open remote roles over the last four weeks." rows={market.heatingUp} />
-          <TrendList id="cooling" title="Cooling down" hint="Biggest drops in open remote roles over the last four weeks." rows={market.coolingDown} />
-          <TrendList id="paused" title="Paused" hint="Had open remote roles, and none for at least three days now." rows={market.paused} />
+          </>
+        ) : (
+          <p className="mt-1 max-w-[40rem] text-muted-foreground">
+            We record every company’s open roles daily{market.historySince && <> since {formatDate(market.historySince)}</>}. Who’s heating up,
+            cooling down or pausing appears here once a week of records exists, and sharpens over four weeks.
+          </p>
+        )}
+      </section>
+
+      {market.postingMost.length > 0 && (
+        <section aria-labelledby="posting" className="mt-14">
+          <h2 id="posting" className="text-xl font-bold tracking-tight">
+            Posting the most right now
+          </h2>
+          <p className="mt-1 text-muted-foreground">Remote roles posted in the last 30 days, by company.</p>
+          <ol className="mt-5 grid gap-x-10 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-5">
+            {market.postingMost.map((company, rank) => (
+              <li key={company.slug} className="border-b last:border-0 lg:[&:nth-child(5)]:border-0">
+                <Link
+                  href={`/company-profiles/${company.slug}`}
+                  className="group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span aria-hidden className="row-span-2 text-3xl leading-none font-extrabold tracking-[-0.04em] text-muted-foreground/35 tabular-nums">
+                    {rank + 1}
+                  </span>
+                  <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-4">
+                    <span className="sr-only">{rank + 1}. </span>
+                    {company.name}
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {number.format(company.count)}
+                    <span className="sr-only"> roles posted</span>
+                  </span>
+                  <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <span className="block h-full rounded-full bg-chart-bar" style={{ width: `${(company.count / most) * 100}%` }} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
+      )}
 
-        {market.postingMost.length > 0 && (
-          <section aria-labelledby="posting">
-            <h2 id="posting" className="text-lg font-bold tracking-tight">
-              Posting the most right now
-            </h2>
-            <p className="mt-0.5 mb-4 text-sm text-muted-foreground">Remote roles posted in the last 30 days.</p>
-            <BarChart
-              caption="Companies by remote roles posted in the last 30 days"
-              rows={market.postingMost.map((company) => ({ label: company.name, value: company.count, href: `/company-profiles/${company.slug}` }))}
-              unit="roles posted"
-            />
-          </section>
-        )}
+      {report && (
+        <section aria-labelledby="last-week" className="mt-14 rounded-3xl bg-muted/50 p-6 sm:p-8 dark:bg-white/[0.03]">
+          <h2 id="last-week" className="text-xl font-bold tracking-tight">
+            Last week in remote hiring
+          </h2>
+          <p className="mt-2 max-w-[40rem] text-lg leading-relaxed text-pretty">
+            In the week of {weekLabel(report)}, {number.format(report.opened)} remote roles opened and {number.format(report.closed)} closed
+            {report.topCompanies[0] && (
+              <>
+                . {report.topCompanies[0].name} opened the most ({number.format(report.topCompanies[0].count)})
+              </>
+            )}
+            .
+          </p>
+          <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
+            <Link href={weeklyPath(report.key)} className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline">
+              Read the report
+              <ArrowRightIcon className="size-4" aria-hidden />
+            </Link>
+            <Link href="/weekly" className="underline-offset-4 hover:underline">
+              Every weekly report
+            </Link>
+            {posts[report.key] && (
+              <a href={posts[report.key]} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                On Bluesky<span aria-hidden> ↗</span>
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+          </p>
+        </section>
+      )}
 
-        {kindRows.length > 0 && (
-          <section aria-labelledby="kinds">
-            <h2 id="kinds" className="text-lg font-bold tracking-tight">
-              By kind of work
-            </h2>
-            <p className="mt-0.5 mb-4 text-sm text-muted-foreground">Open remote roles now{market.hasTrends && ", with the change over four weeks on hover"}.</p>
-            <BarChart caption="Open remote roles by kind of work" rows={kindRows} unit="open remote roles" />
-          </section>
-        )}
-
-        {market.news.length > 0 && (
-          <section aria-labelledby="news">
-            <h2 id="news" className="text-lg font-bold tracking-tight">
-              In the news
-            </h2>
-            <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
-              From the biggest remote hirers’ own posts and Hacker News, last 30 days.
-            </p>
-            <ul className="divide-y rounded-2xl border">
-              {market.news.map((item) => (
-                <li key={item.url} className="px-4 py-3.5 sm:px-5">
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-pretty underline-offset-4 hover:underline">
-                    {item.title}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                    <Link href={`/company-profiles/${item.company.slug}`} className="font-medium text-foreground underline-offset-4 hover:underline">
-                      {item.company.name}
-                    </Link>
-                    <span aria-hidden>·</span>
-                    <span>{item.site}</span>
-                    {item.date && (
-                      <>
-                        <span aria-hidden>·</span>
-                        <time dateTime={item.date}>{formatDate(item.date)}</time>
-                      </>
-                    )}
-                  </p>
-                  {item.tags.length > 0 && (
-                    <ul aria-label="Topics" className="mt-2 flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <li key={tag}>
-                          <Tag>{NEWS_TAGS[tag]}</Tag>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
+      <div className="mt-14 max-w-3xl">
         <FaqSection faqs={faqs} />
-
-        <p className="text-sm text-muted-foreground">
-          More in{" "}
-          <Link href="/insights" className="font-medium text-primary underline underline-offset-4">
-            State of remote hiring
-          </Link>
-          {reports.length > 0 ? ", " : " and "}
-          <Link href="/salaries" className="font-medium text-primary underline underline-offset-4">
-            salaries
-          </Link>
-          {reports.length > 0 && (
-            <>
-              {" "}
-              and the{" "}
-              <Link href="/weekly" className="font-medium text-primary underline underline-offset-4">
-                weekly reports
-              </Link>
-            </>
-          )}
-          .
-        </p>
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
-import { getCompanyNews } from "./company-news";
 import { getExploreData } from "./explore-data";
 import { getHiringSeries } from "./history";
 import { getRemoteJobs } from "./jobs";
@@ -42,11 +41,11 @@ export async function getCompanyHiring(slug: string) {
   };
 }
 
-/** Everything the Market page shows, refreshed with the hourly role data. */
+/** Everything the Market page shows (movement over time), refreshed with the hourly role data. */
 export async function getMarket() {
   "use cache";
   cacheLife("hours");
-  cacheTag("roles", "companies", "history", "news");
+  cacheTag("roles", "companies", "history");
 
   const [series, explore, jobs] = await Promise.all([getHiringSeries(), getExploreData(), getRemoteJobs()]);
   const now = Date.now();
@@ -83,39 +82,6 @@ export async function getMarket() {
     }));
   const counts = Object.fromEntries((["growing", "started", "steady", "slowing", "paused"] as const).map((label) => [label, trends.filter((t) => t.label === label).length]));
 
-  // Kinds of work: open remote roles now, and the change since the comparison day.
-  const latest = series.totals.at(-1);
-  const first = trends[0] ? series.totals.find((day) => day.date === trends[0].since) : undefined;
-  const kinds = latest
-    ? Object.entries(latest.categories)
-        .filter(([key]) => key !== "other")
-        .map(([key, count]) => ({
-          key,
-          label: JOB_CATEGORIES[key as JobCategory] ?? key,
-          count,
-          then: first ? (first.categories[key] ?? 0) : null,
-        }))
-        .sort((a, b) => b.count - a.count)
-    : [];
-
-  // News from the companies with the most open remote roles.
-  const biggest = Object.entries(explore.hiring)
-    .sort((a, b) => b[1].remote - a[1].remote)
-    .slice(0, 30)
-    .map(([slug]) => companies.get(slug))
-    .filter((company) => company !== undefined);
-  const news = (
-    await Promise.all(
-      biggest.map(async (company) =>
-        (await getCompanyNews(company.slug, company.name, company.domain)).map((item) => ({ ...item, company: { slug: company.slug, name: company.name } })),
-      ),
-    )
-  )
-    .flat()
-    .filter((item) => item.date && item.date >= since(30))
-    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-    .slice(0, 14);
-
   return {
     updatedAt: new Date(now).toISOString(),
     remoteRoles: jobs.length,
@@ -130,8 +96,8 @@ export async function getMarket() {
     coolingDown: trends.filter((t) => t.label === "slowing").sort((a, b) => a.change - b.change).slice(0, 8),
     paused: trends.filter((t) => t.label === "paused").sort((a, b) => b.then - a.then).slice(0, 8),
     postingMost,
-    kinds,
-    news,
+    // Each recorded day: open remote roles, and the roles that opened and closed since the day before (null on the first, baseline day).
+    days: series.totals.map(({ date, remoteRoles, opened, closed }) => ({ date, remoteRoles, opened, closed })),
   };
 }
 
