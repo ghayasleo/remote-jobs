@@ -287,7 +287,7 @@ function countOf(section: CvSection): string | undefined {
         : section.type === "education"
           ? section.items.filter((item) => item.degree.trim() || item.organisation.trim() || written(item.bullets)).length
           : section.type === "projects"
-            ? section.items.filter((item) => item.name.trim() || written(item.bullets)).length
+            ? section.items.filter((item) => item.name.trim() || item.tech.trim() || written(item.bullets)).length
             : section.items.filter((item) => item.text.trim()).length;
   return n > 0 ? `${n} ${NOUN[section.type][n === 1 ? 0 : 1]}` : undefined;
 }
@@ -404,11 +404,17 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField label="Name" value={item.name} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].name = value)))} />
               <TextField label="Link" value={item.link} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].link = value)))} />
+              <TextField
+                label="Built with"
+                value={item.tech}
+                onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].tech = value)))}
+                className="sm:col-span-2"
+              />
             </div>
             <BulletsField bullets={item.bullets} onChange={(bullets) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].bullets = bullets)))} />
           </Entry>
         ))}
-        <AddButton label="Add project" onClick={() => edit((draft) => void (draft.type === "projects" && draft.items.push({ id: newId(), name: "", link: "", bullets: [] })))} />
+        <AddButton label="Add project" onClick={() => edit((draft) => void (draft.type === "projects" && draft.items.push({ id: newId(), name: "", link: "", tech: "", bullets: [] })))} />
       </>
     );
   } else if (section.type === "skills") {

@@ -5,6 +5,7 @@
 // organisation, place and bullet points. It can't be perfect, so the person
 // reviews the result in the editor before relying on it.
 
+import { findSkills } from "@/lib/cv/skills";
 import { emptySection, newId, standardSections, starterCv, type CvData, type CvSection, type LineSection, type SectionType } from "./model";
 
 export type ImportLine = { text: string; size: number };
@@ -55,6 +56,11 @@ const PLACE = /\b(remote|hybrid|on-?site|in-?office)\b/i;
 const WORK_TYPE = /^(full[- ]?time|part[- ]?time|contract(or)?|freelance|internship|temporary|permanent|self[- ]employed)$/i;
 
 const clean = (value: string) => value.replace(/\s+/g, " ").trim();
+// "Tech stack:", "Built with:" and the like, before a project's list of tools.
+const TECH_LABEL = /^(?:(?:tech(?:nolog(?:y|ies))?|tech stack|stack|tools|built with|made with)\s*:\s*)/i;
+/** A list of tools: names a known skill, or is a comma-separated list of short names. */
+const isToolList = (text: string) =>
+  findSkills(text).length > 0 || (text.includes(",") && text.split(",").every((piece) => piece.trim() && words(piece) <= 3));
 const words = (value: string) => clean(value).split(" ").filter(Boolean).length;
 const isBullet = (line: string) => BULLET.test(line);
 const unbullet = (line: string) => clean(line.replace(BULLET, ""));
@@ -160,15 +166,29 @@ type RawEntry = { header: string[]; content: string[] };
 /**
  * Splits a section into entries. A new entry starts at a line with a date
  * range, or one or two lines above one, once the entry before has content.
+ * Projects usually have no dates (undated): there a new entry starts at a
+ * heading row, one with a wide gap in it ("Name link<tab>React, Node.js"),
+ * or, among bullets, a short line that starts after a finished sentence.
  */
-function entries(lines: string[], single: boolean): RawEntry[] {
+function entries(lines: string[], single: boolean, undated = false): RawEntry[] {
   const out: RawEntry[] = [];
+  const bulleted = lines.some(isBullet);
   const dated = (index: number) => index < lines.length && !isBullet(lines[index]) && takeDates(lines[index], single) !== null;
+  const heading = (index: number) =>
+    undated &&
+    !isBullet(lines[index]) &&
+    !TECH_LABEL.test(lines[index]) &&
+    (lines[index].includes("\t") || (bulleted && /^[\p{Lu}\p{N}]/u.test(lines[index]) && /[.!?]$/.test(lines[index - 1] ?? "") && words(lines[index]) <= 12));
   const startsEntry = (index: number) =>
-    dated(index) || (dated(index + 1) && words(lines[index]) <= 12) || (dated(index + 2) && !isBullet(lines[index + 1] ?? "") && words(lines[index]) <= 10 && words(lines[index + 1] ?? "") <= 10);
+    heading(index) ||
+    dated(index) ||
+    (dated(index + 1) && words(lines[index]) <= 12) ||
+    (dated(index + 2) && !isBullet(lines[index + 1] ?? "") && words(lines[index]) <= 10 && words(lines[index + 1] ?? "") <= 10);
   // The rest of a wrapped bullet: starts in lower case, or finishes a line that ran the full width.
   const continues = (index: number) =>
-    !dated(index) && (/^[\p{Ll}(&,]/u.test(lines[index]) || ((lines[index - 1] ?? "").length >= 70 && (/[.!?]$/.test(lines[index]) || words(lines[index]) > 6)));
+    !dated(index) &&
+    !heading(index) &&
+    (/^[\p{Ll}(&,]/u.test(lines[index]) || ((lines[index - 1] ?? "").length >= 70 && (/[.!?]$/.test(lines[index]) || words(lines[index]) > 6)));
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     let current = out.at(-1);
@@ -344,12 +364,21 @@ export function importCv(lines: ImportLine[]): ImportResult {
       }
     } else if (block.kind === "projects") {
       const section = emptySection("projects") as Extract<CvSection, { type: "projects" }>;
-      section.items = entries(block.lines, false)
+      section.items = entries(block.lines, false, true)
         .map((raw) => {
           const head = raw.header.map((line) => takeDates(line, true)?.rest ?? line).join("\t");
           const link = findUrl(head) ?? "";
-          const name = parts(head.replace(link, " "))[0] ?? "";
-          return { id: newId(), name, link, bullets: items(raw.content).slice(0, 20).map((text) => ({ id: newId(), text })) };
+          const [name = "", ...rest] = parts(head.replace(link, " "));
+          // What it was built with: on the heading row ("Name<tab>React, Node.js"), or a "Tech stack: …" line under it.
+          const tech = rest.map((part) => part.replace(TECH_LABEL, "")).filter(isToolList);
+          const content = raw.content.filter((line) => {
+            const text = unbullet(line);
+            const listed = TECH_LABEL.test(text) && isToolList(text.replace(TECH_LABEL, ""));
+            if (listed) tech.push(text.replace(TECH_LABEL, ""));
+            return !listed;
+          });
+          const bullets = items(content);
+          return { id: newId(), name, link, tech: tech.join(", ").slice(0, 200), bullets: bullets.slice(0, 20).map((text) => ({ id: newId(), text })) };
         })
         .slice(0, 20);
       data.sections.push(section);

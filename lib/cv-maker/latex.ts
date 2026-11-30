@@ -100,6 +100,16 @@ function bulletList(items: string[]) {
 /** Two pieces on one line, the second pushed right: "Role ... Jan 2022 -- Present". */
 const row = (left: string, right: string) => (right ? `${left}\\hfill ${right}\\par` : `${left}\\par`);
 
+/**
+ * The same, for a second piece that may not fit beside the first: it moves to
+ * the next line, still on the right, instead of running into it (the TeXbook's
+ * trick for setting a signature). Too long to fit any line, it's set as a row.
+ */
+const rowOrWrap = (left: string, right: string, length: number) =>
+  left && right && length <= 80
+    ? `${left}\\unskip\\nobreak\\hfil\\penalty50\\hskip1em\\hbox{}\\nobreak\\hfil\\mbox{${right}}{\\parfillskip=0pt\\finalhyphendemerits=0\\par}`
+    : row(left, right);
+
 function renderSection(section: CvSection): string {
   // The heading slot is always first, empty when the section has no heading.
   const heading = sectionHeading(section).trim();
@@ -121,10 +131,14 @@ function renderSection(section: CvSection): string {
       break;
     case "projects":
       for (const item of section.items) {
-        if (!item.name.trim() && item.bullets.every((bullet) => !bullet.text.trim())) continue;
+        if (!item.name.trim() && !item.tech.trim() && item.bullets.every((bullet) => !bullet.text.trim())) continue;
+        // The name with its link beside it, and what it was built with pushed right.
         const url = safeUrl(item.link);
+        const link = url ? `\\href{${url}}{${esc(displayUrl(item.link))}}` : "";
+        const name = item.name.trim() ? `\\textbf{${esc(item.name)}}` : "";
         out.push("\\begin{cventry}");
-        out.push(row(`\\textbf{${esc(item.name)}}`, url ? `\\href{${url}}{${esc(displayUrl(item.link))}}` : ""));
+        const tech = item.tech.trim();
+        out.push(rowOrWrap([name, link && `{\\small ${link}}`].filter(Boolean).join("\\enspace"), tech && `{\\small ${esc(tech)}}`, tech.length));
         const bullets = bulletList(item.bullets.map((bullet) => bullet.text));
         if (bullets) out.push(bullets);
         out.push("\\end{cventry}");

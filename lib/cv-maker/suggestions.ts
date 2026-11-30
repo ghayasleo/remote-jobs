@@ -60,7 +60,7 @@ function allText(cv: CvData): { target: string; text: string }[] {
       }
     } else if (section.type === "projects") {
       for (const item of section.items) {
-        out.push({ target: `item:${item.id}`, text: `${item.name} ${item.link}` });
+        out.push({ target: `item:${item.id}`, text: `${item.name} ${item.link} ${item.tech}` });
         for (const bullet of item.bullets) out.push({ target: `bullet:${bullet.id}`, text: bullet.text });
       }
     } else if (section.type === "skills") {

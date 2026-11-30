@@ -14,6 +14,23 @@ export type Tailoring = {
   gaps: string[];
 };
 
+/** A comma-separated list, split only at commas outside brackets: "Shopify (Liquid, Apps), Redis" is two things. */
+export function listItems(text: string): string[] {
+  const items: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of text) {
+    if (char === "(" || char === "[") depth++;
+    else if ((char === ")" || char === "]") && depth > 0) depth--;
+    if (char === "," && depth === 0) {
+      items.push(current);
+      current = "";
+    } else current += char;
+  }
+  items.push(current);
+  return items.map((item) => item.trim()).filter(Boolean);
+}
+
 /** Sorts by score, highest first, keeping the original order for ties. */
 function byScore<T>(items: T[], score: (item: T) => number): T[] {
   return items
@@ -56,6 +73,13 @@ export function tailorCv(main: CvData, posting: { title: string; text: string })
         item.id = newId();
         item.bullets = byScore(item.bullets, (bullet) => relevance(bullet.text)).map((bullet) => ({ ...bullet, id: newId() }));
       }
+      // What a project was built with: the tools the posting names first, like the Skills section.
+      if (section.type === "projects") {
+        for (const item of section.items) {
+          const tools = listItems(item.tech);
+          if (tools.length > 1) item.tech = byScore(tools, (tool) => relevance(tool)).join(", ");
+        }
+      }
     } else if (section.type === "education") {
       for (const item of section.items) {
         item.id = newId();
@@ -64,7 +88,7 @@ export function tailorCv(main: CvData, posting: { title: string; text: string })
     } else if (section.type === "skills") {
       section.groups = byScore(
         section.groups.map((group) => {
-          const skills = group.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+          const skills = listItems(group.skills);
           return { ...group, id: newId(), skills: byScore(skills, (skill) => relevance(skill)).join(", ") };
         }),
         (group) => relevance(group.skills),

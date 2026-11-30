@@ -117,6 +117,33 @@ Publications
     expect(own?.title).toBe("Publications");
   });
 
+  it("splits projects without dates by their heading rows, with what each was built with", () => {
+    const { data, found } = importCv(
+      lines(`Projects
+Cricket Sansar: Live Scores Platform cricketsansar.com\tReact, React Native, Node.js, Redis, R2
+◦ Live cricket scores on web, Android and iOS (built for 366 Technologies): Sportmonks Cricket API, WhatsApp
+Cloud API OTP login, Twilio SMS, Facebook conversion tracking, Cloudflare R2 media; self-hosted on Coolify
+with PostgreSQL.
+Starr Luxury Cars: Car Rental Platform starrluxurycars.com\tWordPress, WooCommerce, PHP, Cloudflare
+◦ Rebuilt location-based pricing with a cookie-driven URL architecture so each city shows correct rates; fixed
+a regional pricing bug affecting live checkout.
+◦ Diagnosed a caching conflict that passed every synthetic speed test while slowing down every real visitor;
+resolved it and restored full-page cache hit rates.
+VPNGuider: VPN Reviews and Guides vpnguider.com
+◦ VPN reviews site and app, rebuilt after a WP File Manager exploit.
+Tech stack: WordPress, React, Express`),
+    );
+    const projects = section(data.sections, "projects")!;
+    expect(projects.items.map(({ name, link, tech }) => ({ name, link, tech }))).toEqual([
+      { name: "Cricket Sansar: Live Scores Platform", link: "cricketsansar.com", tech: "React, React Native, Node.js, Redis, R2" },
+      { name: "Starr Luxury Cars: Car Rental Platform", link: "starrluxurycars.com", tech: "WordPress, WooCommerce, PHP, Cloudflare" },
+      { name: "VPNGuider: VPN Reviews and Guides", link: "vpnguider.com", tech: "WordPress, React, Express" },
+    ]);
+    expect(projects.items.map((item) => item.bullets.length)).toEqual([1, 2, 1]);
+    expect(projects.items[0].bullets[0].text).toMatch(/^Live cricket scores .* with PostgreSQL\.$/);
+    expect(found).toContain("3 projects");
+  });
+
   it("finds nothing it can't see, and never invents details", () => {
     const { data, found } = importCv(lines("Just some words without any structure at all"));
     expect(data.basics.email).toBe("");
