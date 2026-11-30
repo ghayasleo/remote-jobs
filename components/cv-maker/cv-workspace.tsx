@@ -342,7 +342,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] xl:gap-14">
-        <div className={cn("grid min-w-0 content-start gap-12", mobileView === "preview" && "max-lg:hidden")}>
+        <div className={cn("grid min-w-0 grid-cols-1 content-start gap-12", mobileView === "preview" && "max-lg:hidden")}>
           {imported && <ImportNote imported={imported} onClose={() => setImported(null)} />}
           {!tailored && !imported && empty && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4">
