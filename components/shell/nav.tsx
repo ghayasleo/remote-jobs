@@ -15,8 +15,6 @@ import {
 } from "@/components/ui/drawer";
 import { openConsent } from "@/lib/consent";
 import { ANALYTICS_ENABLED } from "@/lib/google-tags";
-import { useSavedSlugs } from "@/lib/saved";
-import { useTrackedJobs } from "@/lib/tracker";
 import { useProfile } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 import { MAIN_ITEMS, MORE_GROUPS, MORE_ITEMS, isActive, isMoreActive, type NavItem } from "./nav-items";
@@ -24,25 +22,6 @@ import { MAIN_ITEMS, MORE_GROUPS, MORE_ITEMS, isActive, isMoreActive, type NavIt
 // Detail screens (a company, a role) show their own action bar instead.
 const hasActionBar = (pathname: string) =>
   /^\/(company-profiles\/[^/]+|jobs\/[^/]+\/[^/]+(\/[^/]+)?)\/?$/.test(pathname);
-
-function SavedCount({ className }: { className?: string }) {
-  const signedIn = useProfile() !== null;
-  const saved = useSavedSlugs().length + useTrackedJobs().length;
-  // Saved items belong to an account; signed out there's nothing to count.
-  const count = signedIn ? saved : 0;
-  if (count === 0) return null;
-  return (
-    <span
-      className={cn(
-        "grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] leading-5 font-semibold text-primary-foreground tabular-nums",
-        className,
-      )}
-    >
-      {count}
-      <span className="sr-only"> saved</span>
-    </span>
-  );
-}
 
 const desktopLink = (active: boolean) =>
   cn(
@@ -208,22 +187,20 @@ export function DashboardLink() {
     >
       <LayoutDashboardIcon className="size-4" aria-hidden />
       Dashboard
-      <SavedCount />
     </Link>
   );
 }
 
-function Tab({ active, icon: Icon, label, badge }: { active: boolean; icon: NavItem["icon"]; label: string; badge?: React.ReactNode }) {
+function Tab({ active, icon: Icon, label }: { active: boolean; icon: NavItem["icon"]; label: string }) {
   return (
     <>
       <span
         className={cn(
-          "relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ease-out-quart",
+          "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ease-out-quart",
           active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground group-active:bg-muted",
         )}
       >
         <Icon className="size-[1.375rem]" strokeWidth={active ? 2.4 : 2} aria-hidden />
-        {badge}
       </span>
       <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
     </>
@@ -245,12 +222,7 @@ export function BottomNav() {
           return (
             <li key={href}>
               <Link href={href} aria-current={active ? "page" : undefined} className={tabClass}>
-                <Tab
-                  active={active}
-                  icon={icon}
-                  label={label}
-                  badge={href === "/dashboard" && <SavedCount className="absolute -top-1 right-1" />}
-                />
+                <Tab active={active} icon={icon} label={label} />
               </Link>
             </li>
           );

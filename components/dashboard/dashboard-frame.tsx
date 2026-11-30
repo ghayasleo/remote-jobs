@@ -99,16 +99,23 @@ function DashboardTabs() {
     };
   }, [pathname]);
 
-  // On a phone the tabs scroll sideways; keep the current one in view. Only
-  // the strip scrolls (scrollIntoView could move the page too).
-  useEffect(() => {
+  // On a phone the tabs scroll sideways: the tab you pick slides to the
+  // middle of the strip, so the ones on either side stay in reach. It moves
+  // on the tap itself, and again for back and forward; the first time it
+  // jumps there without sliding. Only the strip scrolls (scrollIntoView could
+  // move the page too).
+  const placed = useRef(false);
+  const centre = (tab: HTMLElement) => {
     const tabs = list.current;
-    const current = tabs?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!tabs || !current) return;
-    const left = current.offsetLeft - 12;
-    const right = current.offsetLeft + current.offsetWidth + 12 - tabs.clientWidth;
-    if (tabs.scrollLeft > left) tabs.scrollTo({ left, behavior: "smooth" });
-    else if (tabs.scrollLeft < right) tabs.scrollTo({ left: right, behavior: "smooth" });
+    if (!tabs) return;
+    const left = tab.offsetLeft + tab.offsetWidth / 2 - tabs.clientWidth / 2;
+    const still = !placed.current || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tabs.scrollTo({ left, behavior: still ? "instant" : "smooth" });
+    placed.current = true;
+  };
+  useEffect(() => {
+    const current = list.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) centre(current);
   }, [pathname]);
 
   return (
@@ -129,6 +136,7 @@ function DashboardTabs() {
                 href={href}
                 // Switching tabs keeps your place on the page.
                 scroll={false}
+                onClick={(event) => centre(event.currentTarget)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
