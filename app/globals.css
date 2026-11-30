@@ -38,6 +38,7 @@
   --color-hiring: var(--hiring);
   --color-hiring-foreground: var(--hiring-foreground);
   --color-sun: var(--sun);
+  --color-hiring-mark: var(--hiring-mark);
   --color-chart-bar: var(--chart-bar);
 
   /* Region chips: soft tint + strong text, always paired with a label. */
@@ -91,6 +92,8 @@
   --hiring: oklch(0.95 0.08 90);
   --hiring-foreground: oklch(0.42 0.1 70);
   --sun: oklch(0.82 0.16 80);
+  /* Hiring as a mark in charts (roles opened, companies growing): the sunrise, deep enough for 3:1 on white. Text stays hiring-foreground. */
+  --hiring-mark: oklch(0.64 0.14 72);
   /* Chart bars: validated (dataviz validate_palette) against each theme's surface. */
   --chart-bar: oklch(0.53 0.23 292);
 
@@ -137,6 +140,7 @@
   --hiring: oklch(0.3 0.06 75);
   --hiring-foreground: oklch(0.88 0.12 85);
   --sun: oklch(0.82 0.16 80);
+  --hiring-mark: oklch(0.82 0.16 80);
   --chart-bar: oklch(0.66 0.17 292);
 
   --region-worldwide: oklch(0.29 0.05 195);

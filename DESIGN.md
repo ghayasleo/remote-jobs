@@ -243,6 +243,11 @@ The one page in Persuade mode; everything else is the app. It proves rather than
 - **Never on the home page:** hard or coloured shadows, section rules, gradient text, eyebrow labels, status pills with a pulsing dot, product-preview cards beside the headline, or invented numbers. The globe's horizon glow is the one radial gradient, and it belongs to the sunrise.
 - **The company directory lives at /companies.** The installed app (standalone display mode) never shows the home page: the logo and "/" go to /jobs.
 
+### The market pages
+Each market page has data of its own and a look of its own; no section appears on two of them.
+- **Hiring market** (/market, `app/market/page.tsx`): movement over time, drawn like a stock chart. The live count of open roles counts up once (`components/charts/number-ticker.tsx`), beside the last 7 days' opened and closed (two figures, never a net: merging duplicate listings also moves the count). Under it one figure (`components/market/market-chart.tsx`): open roles as a violet line on round gridlines, and each day's volume below on the same day axis, opened rising in hiring gold and closed falling in grey; one day is read out above it (the latest, the one under the pointer, or arrow keys), with a table. Then the momentum of every company as one segmented bar (`components/charts/segmented-bar.tsx`), a gainers-and-losers board (`components/market/movers.tsx`: logo, then → now, an area sparkline, the change), paused companies as pills, a ranked leaderboard of who posted most in 30 days (big muted rank numerals, a thin violet bar), and last week's report as a sentence with links to it, every report and its Bluesky post.
+- **Hiring gold for marks:** `--hiring-mark` (the sunrise, deepened to 3:1 on white) colours chart marks that mean hiring: roles opened, companies growing. Text that means hiring stays `hiring-foreground`.
+
 ### Signature: Filter sheet
 On phones every filter lives in a bottom sheet (88dvh max) with grouped chip sections and a pinned footer: "Clear all" and a primary "Show N companies" that updates live as you tap.
 
