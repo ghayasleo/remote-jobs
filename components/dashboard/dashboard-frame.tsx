@@ -39,9 +39,7 @@ function SignedOut() {
       <ul className="mt-8 grid gap-5">
         {PERKS.map(({ icon: Icon, title, text }) => (
           <li key={title} className="flex gap-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-              <Icon className="size-5" aria-hidden />
-            </span>
+            <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
             <span>
               <span className="block font-semibold">{title}</span>
               <span className="block text-muted-foreground">{text}</span>

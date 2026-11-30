@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { surface } from "@/components/ui/surface";
 import { confirmAction } from "@/lib/confirm";
 import {
   SECTION_TYPES,
@@ -21,8 +22,8 @@ import { Hints, IssueCount, ListField, RowMenu, TextArea, TextField, fieldId, mo
 
 export type Change = (edit: (draft: CvData) => void) => void;
 
-// Everything editable sits on a panel like this: one per section, or one per entry where a section holds several.
-const panel = "rounded-2xl bg-muted/70 p-4 ring-1 ring-black/[0.04] sm:p-5 dark:bg-white/[0.04] dark:ring-white/[0.07]";
+// Everything editable sits on a card like this, on the site's surface: one per section, or one per entry where a section holds several.
+const panel = cn(surface, "p-4 sm:p-5");
 
 function Panel({ children }: { children: React.ReactNode }) {
   return <div className={cn(panel, "grid grid-cols-1 gap-3")}>{children}</div>;
@@ -140,7 +141,7 @@ function Entry({
             onClick={toggle}
             aria-expanded={!folded}
             aria-controls={contentId}
-            className={cn(foldButton, "-ml-2 h-9 w-full px-2 hover:bg-background/60")}
+            className={cn(foldButton, "-ml-2 h-9 w-full px-2 hover:bg-muted/60 dark:hover:bg-white/[0.05]")}
           >
             <Chevron folded={folded} />
             <span className="shrink-0 text-sm font-semibold">{name}</span>

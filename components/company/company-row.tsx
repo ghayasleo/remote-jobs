@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { liftOnHover, surface } from "@/components/ui/surface";
 import { companySizeLabels, label, remotePolicyLabels, techLabels } from "@/lib/data/labels";
 import type { ExploreCompany } from "@/lib/explore";
+import { cn } from "@/lib/utils";
 import { HiringBadge, NewBadge, RegionChip, Tag } from "./chips";
 import { CompanyLogo } from "./company-logo";
 import { SaveButton } from "./save-button";
@@ -12,17 +14,26 @@ export function CompanyRow({
   company,
   hiring,
   isNew,
+  card = false,
 }: {
   company: ExploreCompany;
   hiring?: { total: number; remote: number };
   isNew: boolean;
+  /** A card on the site's surface (the dashboard's saved companies) instead of a row in a list. */
+  card?: boolean;
 }) {
   const stack = company.technologies.slice(0, MAX_STACK);
   const moreStack = company.technologies.length - stack.length;
   const meta = [company.domain, label(remotePolicyLabels, company.remotePolicy)].filter(Boolean).join(" · ");
 
   return (
-    <li className="relative flex gap-3.5 px-4 py-4 transition-colors duration-150 hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 sm:px-5">
+    <li
+      className={
+        card
+          ? cn(surface, liftOnHover, "relative flex gap-3.5 p-5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring")
+          : "relative flex gap-3.5 px-4 py-4 transition-colors duration-150 hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 sm:px-5"
+      }
+    >
       <CompanyLogo name={company.name} domain={company.domain} className="mt-0.5" />
       <div className="min-w-0 flex-1 pr-9">
         <div className="flex items-center gap-2">
