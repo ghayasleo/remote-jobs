@@ -38,7 +38,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/market", label: "Hiring market", icon: TrendingUpIcon, description: "Who’s hiring more, who’s slowing, and the news" },
       { href: "/salaries", label: "Remote salaries", icon: BanknoteIcon, description: "What remote roles pay, by kind of work" },
-      { href: "/insights", label: "State of remote hiring", icon: BarChart3Icon, description: "Live numbers, updated every hour" },
+      { href: "/insights", label: "State of remote hiring", icon: BarChart3Icon, description: "Who remote roles are for, and how long they stay open" },
       { href: "/weekly", label: "Weekly reports", icon: CalendarRangeIcon, description: "Every Monday: what opened, closed and paid most" },
     ],
   },

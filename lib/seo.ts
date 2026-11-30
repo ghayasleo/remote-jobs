@@ -150,7 +150,7 @@ export function insightsDatasetJsonLd(insights: Pick<Insights, "companies">, upd
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: "State of remote tech hiring",
-    description: `Live numbers on remote tech hiring from the ${insights.companies} remote-friendly companies on the community-run remoteintech list and the public job boards of those that hire through ${providerNames("or")}: open remote roles, who is hiring most, what kind of work is remote, where companies hire, how remote they are, which stacks they use and how often listings show pay. Recounted every hour.`,
+    description: `A job seeker's field guide to remote tech hiring, from the ${insights.companies} remote-friendly companies on the community-run remoteintech list and the public job boards of those that hire through ${providerNames("or")}: what level open remote roles ask for, where people can apply from, how long roles stay open, which weekdays they are posted, what kind of work they are, how concentrated hiring is, how remote companies are and which stacks they use. Recounted every hour.`,
     url: absoluteUrl("/insights"),
     dateModified: updatedAt,
     temporalCoverage: updatedAt.slice(0, 10),
@@ -159,14 +159,14 @@ export function insightsDatasetJsonLd(insights: Pick<Insights, "companies">, upd
     creator: { "@type": "Person", name: MAKER.name, url: MAKER.portfolio },
     keywords: ["remote work", "remote jobs", "tech hiring", "job market"],
     variableMeasured: [
-      "Open remote roles",
-      "Companies hiring",
-      "Share of open roles that are remote",
+      "Open remote roles by the level in their title",
+      "Open remote roles by where people can apply from",
+      "Days closed remote roles were open",
+      "Remote roles posted by weekday",
       "Remote roles by kind of work",
-      "Companies by where they hire",
+      "Share of remote roles at the ten biggest hirers",
       "Companies by remote policy",
       "Tech stacks at companies hiring now",
-      "Share of remote roles that show pay",
     ],
   };
 }

@@ -31,3 +31,23 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
 /** Maps a value in [d0, d1] onto [r0, r1]. */
 export const scale = (d0: number, d1: number, r0: number, r1: number) => (value: number) =>
   d1 === d0 ? (r0 + r1) / 2 : r0 + ((value - d0) / (d1 - d0)) * (r1 - r0);
+
+/**
+ * Whole numbers that add up to `total` (100 cells of a waffle), in proportion
+ * to the values: each gets its floor, then the largest remainders get the
+ * cells left over. A value above zero keeps at least one cell when it can.
+ */
+export function toWhole(values: number[], total = 100): number[] {
+  const sum = values.reduce((a, b) => a + b, 0);
+  if (sum === 0) return values.map(() => 0);
+  const exact = values.map((value) => (value / sum) * total);
+  const whole = exact.map(Math.floor);
+  const order = exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest);
+  let left = total - whole.reduce((a, b) => a + b, 0);
+  for (const { index } of order) {
+    if (left === 0) break;
+    whole[index]++;
+    left--;
+  }
+  return whole;
+}
