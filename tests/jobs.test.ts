@@ -13,8 +13,10 @@ import {
   jobSlug,
   locationCountries,
   parseJobParams,
+  roleFacts,
   schemaEmploymentType,
   serializeJobParams,
+  withoutRemote,
   type JobListing,
 } from "@/lib/jobs";
 
@@ -282,5 +284,40 @@ describe("Google Jobs helpers", () => {
     expect(applicantCountries("Remote")).toEqual([]);
     expect(applicantCountries("Anywhere")).toEqual([]);
     expect(applicantCountries("Worldwide")).toEqual([]);
+  });
+});
+
+describe("chips that don't repeat", () => {
+  it("takes the word remote out of places and job types", () => {
+    expect(withoutRemote("Remote, APAC")).toBe("APAC");
+    expect(withoutRemote("Remote - USA")).toBe("USA");
+    expect(withoutRemote("Remote (US)")).toBe("US");
+    expect(withoutRemote("US (Remote)")).toBe("US");
+    expect(withoutRemote("Remote Canada")).toBe("Canada");
+    expect(withoutRemote("Remote-US")).toBe("US");
+    expect(withoutRemote("Remote")).toBe("");
+    expect(withoutRemote("Fully remote")).toBe("");
+    expect(withoutRemote("Remote - Americas; Remote - EMEA")).toBe("Americas; EMEA");
+    expect(withoutRemote("Hybrid/Remote, London")).toBe("Hybrid, London");
+    expect(withoutRemote("San Francisco, CA")).toBe("San Francisco, CA");
+    expect(withoutRemote("San Francisco (HQ)")).toBe("San Francisco (HQ)");
+    expect(withoutRemote("United Kingdom")).toBe("United Kingdom");
+    expect(withoutRemote("Full-time, Remote")).toBe("Full-time");
+    expect(withoutRemote("Remote (United States | Canada)")).toBe("United States | Canada");
+    expect(withoutRemote("Remote (USA - Washington DC-Baltimore Area)")).toBe("USA - Washington DC-Baltimore Area");
+    expect(withoutRemote("San Francisco or Remote (U.S.)")).toBe("San Francisco or U.S.");
+    expect(withoutRemote("New York City, Toronto, EMEA, or Remote")).toBe("New York City, Toronto, EMEA");
+    expect(withoutRemote("San Francisco, Atlanta, Remote in the US")).toBe("San Francisco, Atlanta, US");
+    expect(withoutRemote("San Mateo, CA / Remote (Continental US + Hawaii)")).toBe("San Mateo, CA / Continental US + Hawaii");
+    expect(withoutRemote("Remote/Germany")).toBe("Germany");
+  });
+
+  it("shows a team only when it adds to the category, and nothing twice", () => {
+    expect(roleFacts({ location: "Remote, APAC", team: "Sales", employmentType: "Full-time" }, "Sales")).toEqual(["APAC", "Full-time"]);
+    expect(roleFacts({ location: "United Kingdom", team: "Engineering", employmentType: "Full-time" }, "Engineering")).toEqual(["United Kingdom", "Full-time"]);
+    expect(roleFacts({ location: "Remote - USA" }, "Design")).toEqual(["USA"]);
+    expect(roleFacts({ team: "Customer Success" }, "Customer success & support")).toEqual([]);
+    expect(roleFacts({ team: "Frontend Engineering" }, "Engineering")).toEqual(["Frontend Engineering"]);
+    expect(roleFacts({ location: "EMEA", team: "EMEA", employmentType: "Remote" }, "Sales")).toEqual(["EMEA"]);
   });
 });

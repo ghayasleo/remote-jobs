@@ -211,6 +211,7 @@ Two shapes, used consistently. Anything you tap is a pill (fully rounded): butto
 - **Region chips:** 24px pill in the region's wash with same-hue ink, a globe icon and the label.
 - **Tags** (size, stack): 24px pill with a hairline outline and slate-ink text.
 - **Hiring badge:** hiring wash with hiring ink and a small sunrise dot. Reads "Hiring · N remote roles" (or open roles when none are remote).
+- **No chip repeats another** (`roleFacts` and `withoutRemote` in lib/jobs.ts). Next to the Remote badge, a place or job type never says "remote" again ("Remote, APAC" shows as APAC, "Remote - USA" as USA, "Full-time Remote" as Full-time; just "Remote" shows nothing). A role's team shows only when it adds to its category ("Sales" under Sales doesn't, "Frontend Engineering" under Engineering does). No two chips say the same thing.
 
 ### Lists
 - **Company row:** the whole row is the link (the name has a stretched hit area); Save sits on top at the top right. Order: 44px logo, name (+ New badge), domain · policy, a two-line blurb, then a chip row with hiring badge, region, size and up to three stack tags (+N).
