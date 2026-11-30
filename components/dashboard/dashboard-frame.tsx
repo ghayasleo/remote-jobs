@@ -64,6 +64,9 @@ const TABS = [
   { href: "/dashboard/account", label: "Account", icon: UserRoundIcon },
 ] as const;
 
+/** How long the line and the strip take to reach a tab, in milliseconds. */
+const SLIDE_MS = 300;
+
 function DashboardTabs() {
   const pathname = usePathname();
   const list = useRef<HTMLUListElement>(null);
@@ -73,50 +76,79 @@ function DashboardTabs() {
     "/dashboard/companies": useSavedSlugs().length,
   };
 
-  // The line under the current tab slides to the next one. It's placed
-  // before the first paint and only animates from then on.
-  useLayoutEffect(() => {
+  // The line under the current tab and the strip move as one: a single
+  // animation, started on the tap rather than when the next screen arrives,
+  // slides the line to the tab and scrolls the strip so the tab sits in its
+  // middle, frame by frame with the same timing and easing. On a phone the
+  // line glides straight to where its tab ends up. The first placement and a
+  // resize jump; back and forward slide. The first and last tabs stop at the
+  // strip's ends. Only the strip scrolls (scrollIntoView could move the page).
+  const target = useRef<HTMLElement | null>(null);
+  const drawn = useRef({ x: 0, width: 0, shown: false });
+  const frame = useRef(0);
+
+  const moveTo = (tab: HTMLElement | null, slide: boolean) => {
     const tabs = list.current;
     const line = bar.current;
     if (!tabs || !line) return;
-    const place = () => {
-      const current = tabs.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!current) {
-        line.style.opacity = "0";
-        return;
-      }
-      line.style.width = `${current.offsetWidth - 24}px`;
-      line.style.transform = `translateX(${current.offsetLeft + 12}px)`;
+    cancelAnimationFrame(frame.current);
+    target.current = tab;
+    if (!tab) {
+      line.style.opacity = "0";
+      drawn.current.shown = false;
+      return;
+    }
+    const to = {
+      x: tab.offsetLeft + 12,
+      width: tab.offsetWidth - 24,
+      scroll: Math.min(
+        Math.max(0, tab.offsetLeft + tab.offsetWidth / 2 - tabs.clientWidth / 2),
+        tabs.scrollWidth - tabs.clientWidth,
+      ),
+    };
+    const from = { ...drawn.current, scroll: tabs.scrollLeft };
+    const draw = (x: number, width: number, scroll: number) => {
+      line.style.transform = `translateX(${x}px)`;
+      line.style.width = `${width}px`;
       line.style.opacity = "1";
+      tabs.scrollLeft = scroll;
+      drawn.current = { x, width, shown: true };
     };
-    place();
-    const frame = requestAnimationFrame(() => (line.dataset.ready = "true"));
-    const observer = new ResizeObserver(place);
-    observer.observe(tabs);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+    if (!slide || !from.shown || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      draw(to.x, to.width, to.scroll);
+      return;
+    }
+    // Timed from the first frame: a frame's timestamp can be a moment older than the tap.
+    let start = -1;
+    const step = (now: number) => {
+      if (start < 0) start = now;
+      const t = Math.min(1, (now - start) / SLIDE_MS);
+      const eased = 1 - (1 - t) ** 4; // ease-out-quart
+      const at = (a: number, b: number) => a + (b - a) * eased;
+      draw(at(from.x, to.x), at(from.width, to.width), at(from.scroll, to.scroll));
+      if (t < 1) frame.current = requestAnimationFrame(step);
     };
+    frame.current = requestAnimationFrame(step);
+  };
+
+  // A new screen: the line is usually on its way already (the tap started
+  // it); otherwise (the first screen, back and forward) it goes there now,
+  // before the first paint.
+  useLayoutEffect(() => {
+    const current = list.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? null;
+    if (current !== target.current || !current) moveTo(current, drawn.current.shown);
   }, [pathname]);
 
-  // On a phone the tabs scroll sideways: the tab you pick slides to the
-  // middle of the strip, so the ones on either side stay in reach. It moves
-  // on the tap itself, and again for back and forward; the first time it
-  // jumps there without sliding. Only the strip scrolls (scrollIntoView could
-  // move the page too).
-  const placed = useRef(false);
-  const centre = (tab: HTMLElement) => {
+  useEffect(() => {
     const tabs = list.current;
     if (!tabs) return;
-    const left = tab.offsetLeft + tab.offsetWidth / 2 - tabs.clientWidth / 2;
-    const still = !placed.current || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tabs.scrollTo({ left, behavior: still ? "instant" : "smooth" });
-    placed.current = true;
-  };
-  useEffect(() => {
-    const current = list.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (current) centre(current);
-  }, [pathname]);
+    const observer = new ResizeObserver(() => moveTo(target.current, false));
+    observer.observe(tabs);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
 
   return (
     <nav
@@ -136,7 +168,11 @@ function DashboardTabs() {
                 href={href}
                 // Switching tabs keeps your place on the page.
                 scroll={false}
-                onClick={(event) => centre(event.currentTarget)}
+                onClick={(event) => {
+                  // Opening it in a new tab or window leaves this strip as it is.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  moveTo(event.currentTarget, true);
+                }}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -157,7 +193,7 @@ function DashboardTabs() {
         <li
           ref={bar}
           aria-hidden
-          className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-primary opacity-0 data-[ready=true]:transition-[transform,width] data-[ready=true]:duration-300 data-[ready=true]:ease-out-quart motion-reduce:transition-none"
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-primary opacity-0"
         />
       </ul>
     </nav>
