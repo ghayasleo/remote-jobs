@@ -225,7 +225,7 @@ Two shapes, used consistently. Anything you tap is a pill (fully rounded): butto
 - **Phone tab bar:** four tabs (Jobs, Companies, Dashboard, More; More opens a bottom sheet of the other pages). The active tab gets a lavender pill behind the icon and ink-coloured label text. No count badges, here or on the desktop Dashboard button.
 - **Desktop:** Jobs, Companies and a "More" mega menu in the top bar, the active one in a lavender pill; Dashboard sits on the right beside the account photo.
 - **Account:** the signed-in person's photo. On phones it opens a bottom sheet (their name, Dashboard, Account, Sign out) that slides up over a dimmed page and closes by dragging it down, tapping outside or Escape; from tablet width up it opens a small menu under the photo.
-- **Dashboard tabs:** one row under the header with a violet line under the current tab that slides to the next. On phones the row scrolls sideways and the tab you tap slides to its middle (the first and last stop at the row's ends).
+- **Dashboard tabs:** one row under the header with a violet line under the current tab that slides to the next. On phones the row scrolls sideways and the tab you tap slides to its middle (the first and last stop at the row's ends); the line and the row move as one animation from the tap (300ms, ease-out-quart), so the line glides straight to where its tab lands.
 - **Back:** a ghost "← All companies" button that returns to the previous screen with its state intact.
 
 ### Home page (/)
