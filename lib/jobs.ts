@@ -80,6 +80,74 @@ export const isPlaceholderRole = (title: string) =>
 export const jobLocations = (job: Pick<JobListing, "location" | "locations">) =>
   job.locations?.length ? job.locations : [job.location];
 
+// Every role listed here is remote, and its Remote badge says so; places and
+// job types often repeat the word ("Remote, APAC", "Full-time, Remote").
+const REMOTE_WORD = /\b(?:fully\s+|100%\s+)?remote(?:[\s-]+(?:first|only|friendly|ok))?(?:\s+(?:in|within)(?:\s+the)?)?\b/gi;
+// "Remote (US/Canada)": the brackets hold the place itself.
+const REMOTE_IN_BRACKETS = /\bremote\s*\(([^()]*)\)/gi;
+// What's left of "or Remote" or "Remote and".
+const DANGLING = /^(?:or|and|&)(?:\s+|$)|\s+(?:or|and|&)$/i;
+const SEPARATOR = /(\s*[,;/|·•]\s*|\s+[-–—]\s+)/;
+// Where two separators meet once a part is gone, the stronger one stays: "Remote - Americas; Remote - EMEA" → "Americas; EMEA".
+const SEPARATOR_RANK = [";", ",", "|", "/", "·", "•"];
+const rank = (separator: string) => {
+  const index = SEPARATOR_RANK.indexOf(separator.trim());
+  return index === -1 ? SEPARATOR_RANK.length : index;
+};
+const spaced = (separator: string) => {
+  const mark = separator.trim();
+  if (mark === "," || mark === ";") return `${mark} `;
+  return mark === "/" && separator === "/" ? "/" : ` ${mark} `;
+};
+
+/**
+ * A place or job type without the word "remote": "Remote, APAC" → "APAC",
+ * "Remote - USA" → "USA", "Remote (US)" → "US", "Full-time, Remote" →
+ * "Full-time". Just "Remote" leaves an empty string.
+ */
+export function withoutRemote(text: string): string {
+  const pieces = text.replace(REMOTE_IN_BRACKETS, "$1").split(SEPARATOR);
+  const out: string[] = [];
+  let between: string[] = [];
+  for (let index = 0; index < pieces.length; index++) {
+    if (index % 2 === 1) {
+      between.push(pieces[index]);
+      continue;
+    }
+    let part = pieces[index].replace(REMOTE_WORD, " ").replace(/\(\s*\)|\[\s*\]/g, " ").replace(/\s+/g, " ").trim();
+    const wrapped = part.match(/^\((.*)\)$/);
+    if (wrapped) part = wrapped[1].trim();
+    part = part.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "");
+    while (DANGLING.test(part)) part = part.replace(DANGLING, "").trim();
+    if (!part) continue;
+    if (out.length) out.push(spaced(between.reduce((best, separator) => (rank(separator) < rank(best) ? separator : best))));
+    out.push(part);
+    between = [];
+  }
+  return out.join("");
+}
+
+const wordsOf = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+
+/**
+ * The facts a role's chips show, each saying something new: the place and job
+ * type without "remote", the team only when it adds to the category ("Sales"
+ * under Sales adds nothing; "Frontend Engineering" under Engineering does),
+ * and no two the same.
+ */
+export function roleFacts(role: { location?: string | null; team?: string | null; employmentType?: string | null }, categoryLabel?: string): string[] {
+  const category = new Set(wordsOf(categoryLabel ?? "").filter((word) => word !== "and"));
+  const teamWords = wordsOf(role.team ?? "").filter((word) => word !== "and");
+  const team = teamWords.length && teamWords.every((word) => category.has(word)) ? "" : (role.team ?? "");
+  const seen = new Set<string>();
+  return [withoutRemote(role.location ?? ""), team.trim(), withoutRemote(role.employmentType ?? "")].filter((fact) => {
+    const key = wordsOf(fact).join(" ");
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const SLUG_MAX = 80;
 
 /** The readable part of a role's address: "Senior Backend Engineer (US)" → "senior-backend-engineer-us". */

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/data/job-boards";
 import { postingText } from "@/lib/data/job-boards/sanitize";
 import { getJob, getRemoteJobs, roleListing } from "@/lib/data/jobs";
-import { JOB_CATEGORIES, jobCategory, jobPath, jobSlug } from "@/lib/jobs";
+import { JOB_CATEGORIES, jobCategory, jobPath, jobSlug, roleFacts, withoutRemote } from "@/lib/jobs";
 import { clip, jobPostingJsonLd } from "@/lib/seo";
 import { similarRoles } from "@/lib/similar";
 import { formatHours, hoursInPosting, roleHours } from "@/lib/timezones";
@@ -119,7 +119,9 @@ async function JobView({ params }: Pick<Props, "params">) {
   const path = jobPath({ company: company.slug, id: role.id, title: role.title });
   // Links without the title, or with an old one, go to the current address.
   if (companySlug !== company.slug || slug?.length !== 1 || slug[0] !== jobSlug(role.title)) permanentRedirect(path);
-  const facts = [role.location, role.team, role.employmentType].filter(Boolean);
+  const category = JOB_CATEGORIES[jobCategory(role.title, role.team)];
+  // Each chip says something new: no "Remote" again in the place, no team that only repeats the category.
+  const facts = roleFacts(role, category);
   // Working hours: what the description asks for, else what the title and locations say.
   const statedInPosting = detail ? hoursInPosting(postingText(detail.html)) : null;
   const hours = statedInPosting ?? roleHours(job.locations.length ? job.locations : [role.location], role.title);
@@ -153,7 +155,7 @@ async function JobView({ params }: Pick<Props, "params">) {
         <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{role.title}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <RemoteBadge />
-          <Tag>{JOB_CATEGORIES[jobCategory(role.title, role.team)]}</Tag>
+          <Tag>{category}</Tag>
           {facts.map((fact) => (
             <Tag key={fact}>{fact}</Tag>
           ))}
@@ -179,7 +181,7 @@ async function JobView({ params }: Pick<Props, "params">) {
                   href={jobPath({ company: company.slug, id: sibling.id, title: sibling.title })}
                   className="font-medium text-primary underline underline-offset-4"
                 >
-                  {sibling.location || "another location"}
+                  {withoutRemote(sibling.location) || "another location"}
                 </Link>
               </span>
             ))}
