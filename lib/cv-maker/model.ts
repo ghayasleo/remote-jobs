@@ -43,7 +43,8 @@ const DatedItem = {
 
 const ExperienceItem = z.object({ ...DatedItem, role: text(140), organisation: text(140) });
 const EducationItem = z.object({ ...DatedItem, degree: text(160), organisation: text(160) });
-const ProjectItem = z.object({ id, name: text(140), link: text(300), bullets: z.array(Bullet).max(20).catch([]) });
+/** A project: its name, a link to it, what it was built with ("React, Node.js, Redis") and its bullets. */
+const ProjectItem = z.object({ id, name: text(140), link: text(300), tech: text(200), bullets: z.array(Bullet).max(20).catch([]) });
 const SkillGroup = z.object({ id, label: text(60), skills: text(600) });
 const LineItem = z.object({ id, text: text(400) });
 
@@ -125,7 +126,7 @@ export function emptySection(type: SectionType): CvSection {
         items: [{ id: newId(), degree: "", organisation: "", location: "", start: "", end: "", current: false, bullets: [] }],
       };
     case "projects":
-      return { id: newId(), type, title, items: [{ id: newId(), name: "", link: "", bullets: [] }] };
+      return { id: newId(), type, title, items: [{ id: newId(), name: "", link: "", tech: "", bullets: [] }] };
     case "skills":
       return { id: newId(), type, title, groups: [{ id: newId(), label: "", skills: "" }] };
     default:
@@ -244,7 +245,7 @@ export function isEmptyCv(cv: CvData): boolean {
     if (section.type === "skills") return section.groups.every((group) => !group.label.trim() && !group.skills.trim());
     if (section.type === "experience") return section.items.every((item) => !item.role.trim() && !item.organisation.trim() && blank(item.bullets));
     if (section.type === "education") return section.items.every((item) => !item.degree.trim() && !item.organisation.trim() && blank(item.bullets));
-    if (section.type === "projects") return section.items.every((item) => !item.name.trim() && blank(item.bullets));
+    if (section.type === "projects") return section.items.every((item) => !item.name.trim() && !item.tech.trim() && blank(item.bullets));
     return section.items.every((item) => !item.text.trim());
   });
 }
@@ -259,7 +260,7 @@ export function cvPlainText(cv: CvData): string {
         parts.push("role" in item ? item.role : item.degree, item.organisation, ...item.bullets.map((b) => plainText(b.text)));
       }
     } else if (section.type === "projects") {
-      for (const item of section.items) parts.push(item.name, ...item.bullets.map((b) => plainText(b.text)));
+      for (const item of section.items) parts.push(item.name, item.tech, ...item.bullets.map((b) => plainText(b.text)));
     } else if (section.type === "skills") {
       for (const group of section.groups) parts.push(group.label, group.skills);
     } else {

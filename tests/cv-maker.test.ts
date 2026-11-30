@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cvToLatex, esc, safeUrl, unsupportedCharacters } from "@/lib/cv-maker/latex";
-import { cleanCvData, plainText, starterCv, toggleBold, type CvData } from "@/lib/cv-maker/model";
+import { cleanCvData, cvPlainText, plainText, starterCv, toggleBold, type CvData } from "@/lib/cv-maker/model";
 import { cvSuggestions } from "@/lib/cv-maker/suggestions";
-import { tailorCv } from "@/lib/cv-maker/tailor";
+import { listItems, tailorCv } from "@/lib/cv-maker/tailor";
 
 function sample(): CvData {
   const cv = starterCv("Ayesha Khan", "ayesha@example.com");
@@ -78,6 +78,38 @@ describe("LaTeX output", () => {
     expect(tex).not.toContain("Your Name");
     expect(tex).not.toContain("Untitled");
     expect(tex).toContain("Something");
+  });
+});
+
+function withProject(tech: string): CvData {
+  const cv = sample();
+  cv.sections.push({
+    id: "p",
+    type: "projects",
+    title: "Projects",
+    items: [{ id: "p1", name: "Cricket Sansar", link: "https://cricketsansar.com", tech, bullets: [{ id: "pb1", text: "Live scores on web and mobile" }] }],
+  });
+  return cv;
+}
+
+describe("projects", () => {
+  it("prints the name with its link, and what it was built with on the right", () => {
+    const latex = cvToLatex(withProject("React, Node.js, Redis"));
+    expect(latex).toContain("\\textbf{Cricket Sansar}\\enspace{\\small \\href{https://cricketsansar.com}{cricketsansar.com}}\\unskip");
+    // Pushed right, or onto the next line when the row is full, never run into the link.
+    expect(latex).toContain("\\hfil\\mbox{{\\small React, Node.js, Redis}}{\\parfillskip=0pt");
+    expect(cvToLatex(withProject(""))).toContain("\\textbf{Cricket Sansar}\\enspace{\\small \\href{https://cricketsansar.com}{cricketsansar.com}}\\par");
+  });
+
+  it("counts what a project was built with when matching to a job", () => {
+    expect(cvPlainText(withProject("Redis, Cloudflare R2"))).toContain("Redis, Cloudflare R2");
+  });
+
+  it("opens CVs saved before projects had a tech list", () => {
+    const saved = JSON.parse(JSON.stringify(withProject("React"))) as { sections: { type: string; items?: Record<string, unknown>[] }[] };
+    delete saved.sections.find((section) => section.type === "projects")!.items![0].tech;
+    const project = cleanCvData(saved)!.sections.find((section) => section.type === "projects");
+    expect(project?.type === "projects" && project.items[0]).toMatchObject({ name: "Cricket Sansar", tech: "" });
   });
 });
 
@@ -167,6 +199,13 @@ describe("tailoring", () => {
     // The main CV is untouched.
     const original = main.sections[0];
     if (original.type === "experience") expect(original.items[0].bullets[0].id).toBe("b1");
+  });
+
+  it("puts a project's tools in the posting's order, keeping bracketed lists whole", () => {
+    expect(listItems("Shopify (Liquid, Apps), WordPress (themes, plugins), Redis")).toEqual(["Shopify (Liquid, Apps)", "WordPress (themes, plugins)", "Redis"]);
+    const { data } = tailorCv(withProject("WordPress (themes, plugins), Redis, React"), { title: "Frontend Engineer", text: "We use React every day." });
+    const projects = data.sections.find((section) => section.type === "projects");
+    expect(projects?.type === "projects" && projects.items[0].tech).toBe("React, WordPress (themes, plugins), Redis");
   });
 
   it("ignores what the posting says about how the company hires", () => {
