@@ -4,6 +4,7 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { Sun } from "@/components/brand/logo";
 import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
+import { liftOnHover, surface } from "@/components/ui/surface";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
 import { countryPath } from "@/lib/countries";
@@ -15,13 +16,9 @@ import { CountryMap, type MapCountry } from "./country-map";
 import { HairlineFigure, type Crop } from "./hairline-figure";
 import { InView } from "./in-view";
 
-// The home page's surfaces: soft, lifted cards on the light page (a hairline
-// ring and a long, faint shadow); at night, a faint white wash with a hairline
-// and a lit top edge, since shadows don't read on near-black. Sections are set
-// apart by space and a faint tint, never by rules.
-export const surface =
-  "rounded-3xl bg-card ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04),0_16px_40px_-20px_rgb(0_0_0/0.14)] dark:bg-transparent dark:bg-[linear-gradient(180deg,rgb(255_255_255/0.05),rgb(255_255_255/0.015))] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] dark:ring-white/[0.08]";
-const tile = cn(surface, "group relative flex flex-col overflow-hidden p-6 transition-[translate,box-shadow] duration-300 ease-out hover:-translate-y-0.5 sm:p-7 dark:hover:ring-white/[0.14]");
+// The home page's tiles sit on the site's card surface (components/ui/surface.ts).
+// Sections are set apart by space and a faint tint, never by rules.
+const tile = cn(surface, liftOnHover, "group relative flex flex-col overflow-hidden p-6 sm:p-7");
 const tileLink =
   "mt-auto inline-flex items-center gap-1 pt-6 text-sm font-semibold text-primary outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50";
 
