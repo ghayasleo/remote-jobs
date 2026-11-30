@@ -57,7 +57,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={figtree.className} suppressHydrationWarning>
-      <body className="min-h-dvh antialiased">
+      {/* A column at least a screen tall: on short pages the main area grows, so the footer always reaches the bottom of the screen. */}
+      <body className="flex min-h-dvh flex-col antialiased">
         {/* The installed app opens on Jobs: leave "/" before anything paints. */}
         <script dangerouslySetInnerHTML={{ __html: STANDALONE_REDIRECT_SCRIPT }} />
         {/* Feed discovery. Rendered here (React hoists it into <head>) rather than in
@@ -75,7 +76,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <SiteHeader />
             <OfflineNotice />
             {/* Room for the bottom tab bar on phones. */}
-            <main id="main" className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+            <main id="main" className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
               {children}
             </main>
             <SiteFooter />
