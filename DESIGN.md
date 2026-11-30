@@ -226,6 +226,7 @@ Two shapes, used consistently. Anything you tap is a pill (fully rounded): butto
 - **Desktop:** Jobs, Companies and a "More" mega menu in the top bar, the active one in a lavender pill; Dashboard sits on the right beside the account photo.
 - **Account:** the signed-in person's photo. On phones it opens a bottom sheet (their name, Dashboard, Account, Sign out) that slides up over a dimmed page and closes by dragging it down, tapping outside or Escape; from tablet width up it opens a small menu under the photo.
 - **Dashboard tabs:** one row under the header with a violet line under the current tab that slides to the next. On phones the row scrolls sideways and the tab you tap slides to its middle (the first and last stop at the row's ends); the line and the row move as one animation from the tap (300ms, ease-out-quart), so the line glides straight to where its tab lands.
+- **Footer:** never ends above the bottom of the screen. The page is a column at least a screen tall (`app/layout.tsx`) and the main area grows, so on short pages the footer sits at the bottom edge.
 - **Back:** a ghost "← All companies" button that returns to the previous screen with its state intact.
 
 ### Home page (/)
