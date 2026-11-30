@@ -23,8 +23,9 @@ export const OG_BASE = { type: "website", siteName: SITE_BRAND, locale: "en_US" 
 /** This site's source code. */
 export const REPOSITORY_URL = "https://github.com/ghayasleo/remote-jobs";
 
-/** The site's Bluesky account, which posts the day's new roles. */
-export const BLUESKY_URL = "https://bsky.app/profile/remotejobs.ghayasuddin.net";
+/** The site's Bluesky account, which posts the day's new roles and each week's report. */
+export const BLUESKY_HANDLE = "remotejobs.ghayasuddin.net";
+export const BLUESKY_URL = `https://bsky.app/profile/${BLUESKY_HANDLE}`;
 
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
 

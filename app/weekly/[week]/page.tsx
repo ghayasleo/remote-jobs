@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart } from "@/components/insights/bar-chart";
 import { SalaryList } from "@/components/salaries/salary-list";
+import { getWeeklyPosts } from "@/lib/data/bluesky";
 import { getWeeklyReport, getWeeklyReports, type WeeklyPage } from "@/lib/data/weekly";
 import { formatDate } from "@/lib/format";
 import type { SalaryRole } from "@/lib/salaries";
@@ -36,7 +37,8 @@ export async function generateMetadata({ params }: PageProps<"/weekly/[week]">):
 
 export default async function WeeklyReportPage({ params }: PageProps<"/weekly/[week]">) {
   const key = (await params).week;
-  const [report, reports] = await Promise.all([getWeeklyReport(key), getWeeklyReports()]);
+  const [report, reports, posts] = await Promise.all([getWeeklyReport(key), getWeeklyReports(), getWeeklyPosts()]);
+  const post = posts[key];
   if (!report) notFound();
   const index = reports.findIndex((other) => other.key === key);
   const newer = index > 0 ? reports[index - 1] : null;
@@ -56,10 +58,16 @@ export default async function WeeklyReportPage({ params }: PageProps<"/weekly/[w
   return (
     <article className="mx-auto max-w-3xl pb-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
-      <nav aria-label="Breadcrumb" className="px-4 pt-4 sm:px-6">
+      <nav aria-label="Breadcrumb" className="flex items-center justify-between gap-4 px-4 pt-4 sm:px-6">
         <Link href="/weekly" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
           All weekly reports
         </Link>
+        {post && (
+          <a href={post} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Shared on Bluesky<span aria-hidden> ↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
       </nav>
       <header className="px-4 pt-3 pb-2 sm:px-6">
         <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h1>
