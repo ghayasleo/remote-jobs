@@ -7,12 +7,14 @@ import { DownloadIcon, EllipsisIcon, LoaderCircleIcon, PlusIcon, UploadIcon } fr
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { surface } from "@/components/ui/surface";
 import { confirmAction } from "@/lib/confirm";
 import { compileLatex } from "@/lib/cv-maker/compile";
 import { cvFileName, downloadFile, openInOverleaf } from "@/lib/cv-maker/download";
 import { cvToLatex } from "@/lib/cv-maker/latex";
 import { cvPath, isEmptyCv, type CvRecord } from "@/lib/cv-maker/model";
 import { jobPath } from "@/lib/jobs";
+import { cn } from "@/lib/utils";
 import { ImportDialog, saveImportAsMain, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
 
 type Cvs = { main: CvRecord | null; tailored: CvRecord[] };
@@ -52,7 +54,7 @@ function CvRow({
   const empty = isEmptyCv(cv.data);
   const posting = postingHref(cv);
   return (
-    <li className="relative flex items-center gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-muted/50 sm:px-5">
+    <li className="relative flex items-center gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-muted/50 sm:px-5 dark:hover:bg-white/[0.03]">
       <div className="min-w-0 flex-1">
         <Link
           href={cvPath(cv)}
@@ -230,7 +232,7 @@ export function CvLibrary() {
         </div>
       ) : (
         <div className="grid gap-10">
-          <ul className="overflow-hidden rounded-2xl border">
+          <ul className={cn(surface, "overflow-hidden")}>
             <CvRow
               cv={main}
               title="Main CV"
@@ -249,7 +251,7 @@ export function CvLibrary() {
               {tailored.length > 0 && <span className="text-sm text-muted-foreground tabular-nums">{tailored.length}</span>}
             </div>
             {tailored.length > 0 ? (
-              <ul className="divide-y overflow-hidden rounded-2xl border">
+              <ul className={cn(surface, "divide-y overflow-hidden dark:divide-white/[0.06]")}>
                 {tailored.map((cv) => (
                   <CvRow
                     key={cv.id}

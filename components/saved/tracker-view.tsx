@@ -38,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { surface } from "@/components/ui/surface";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 import { jobPath } from "@/lib/jobs";
 import { allTrackedJobs, moveJob, removeJob, replaceTracked, restoreJob, setNote, setStatus, useTrackedJobs } from "@/lib/tracker";
@@ -178,15 +179,16 @@ function CardBody({ job, lifted = false }: { job: TrackedJob; lifted?: boolean }
   return (
     <div
       className={cn(
-        "group relative rounded-lg border bg-card p-3 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 has-[a:focus-visible]:border-ring",
-        lifted && "rotate-[1.5deg] cursor-grabbing border-foreground/20 shadow-2xl",
+        surface,
+        "group relative rounded-xl p-3 transition-[box-shadow] duration-150 hover:ring-black/[0.12] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring dark:hover:ring-white/[0.14]",
+        lifted && "rotate-[1.5deg] cursor-grabbing shadow-2xl ring-black/[0.12] dark:ring-white/[0.14]",
       )}
     >
       <h3 className="line-clamp-2 pr-7 text-[0.9375rem] leading-snug font-medium">
         <Link
           href={jobPath({ company: job.company, id: job.id, title: job.title })}
           draggable={false}
-          className="outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']"
+          className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
         >
           {job.title}
         </Link>
@@ -299,7 +301,7 @@ function Lane({
   const style = STATUS_STYLE[status];
   return (
     <section ref={setNodeRef} aria-labelledby={`column-${status}`} className="flex min-h-0 min-w-0 snap-start flex-col">
-      <div className={cn("flex min-h-0 flex-col rounded-xl", style.lane)}>
+      <div className={cn("flex min-h-0 flex-col rounded-[1.25rem]", style.lane)}>
         <h2 id={`column-${status}`} className="flex items-center gap-2 px-3 pt-3 pb-2.5">
           <span
             className={cn(

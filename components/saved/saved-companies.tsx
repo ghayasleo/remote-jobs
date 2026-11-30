@@ -7,11 +7,13 @@ import { toast } from "sonner";
 import { CompanyRow } from "@/components/company/company-row";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { surface } from "@/components/ui/surface";
 import { isRecent, type ExploreCompany } from "@/lib/explore";
 import { confirmAction } from "@/lib/confirm";
 import { replaceSaved, useSavedSlugs } from "@/lib/saved";
 import { retryExploreData, useExploreData, useExploreDataFailed } from "@/lib/use-explore-data";
 import { useHydrated } from "@/lib/use-hydrated";
+import { cn } from "@/lib/utils";
 
 export function SavedCompanies({ embedded = false }: { embedded?: boolean }) {
   const hydrated = useHydrated();
@@ -83,14 +85,14 @@ export function SavedCompanies({ embedded = false }: { embedded?: boolean }) {
           </Button>
         </div>
       ) : !ready ? (
-        <SavedSkeleton />
+        <SavedSkeleton embedded={embedded} />
       ) : saved.length === 0 ? (
         removedUpstream === 0 && <EmptySaved />
       ) : (
         <ul
           className={
             embedded
-              ? "mx-4 grid grid-cols-1 gap-3 sm:mx-6 lg:grid-cols-2 [&>li]:rounded-2xl [&>li]:border"
+              ? "mx-4 grid grid-cols-1 gap-4 sm:mx-6 lg:grid-cols-2"
               : "divide-y border-y sm:mx-6 sm:rounded-2xl sm:border"
           }
         >
@@ -100,6 +102,7 @@ export function SavedCompanies({ embedded = false }: { embedded?: boolean }) {
               company={company}
               hiring={hiring[company.slug]}
               isNew={isRecent(company, data!.newSince)}
+              card={embedded}
             />
           ))}
         </ul>
@@ -121,11 +124,14 @@ export function SavedCompanies({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-function SavedSkeleton() {
+function SavedSkeleton({ embedded }: { embedded: boolean }) {
   return (
-    <div aria-hidden className="space-y-px border-y sm:mx-6 sm:rounded-2xl sm:border">
+    <div
+      aria-hidden
+      className={embedded ? "mx-4 grid grid-cols-1 gap-4 sm:mx-6 lg:grid-cols-2" : "space-y-px border-y sm:mx-6 sm:rounded-2xl sm:border"}
+    >
       {[0, 1, 2].map((row) => (
-        <div key={row} className="flex gap-3.5 px-4 py-4 sm:px-5">
+        <div key={row} className={embedded ? cn(surface, "flex gap-3.5 p-5") : "flex gap-3.5 px-4 py-4 sm:px-5"}>
           <Skeleton className="size-11 rounded-xl" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-5 w-40" />
