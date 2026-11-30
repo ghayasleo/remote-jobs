@@ -6,7 +6,9 @@ import { BellIcon, BellOffIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { RelativeTime } from "@/components/relative-time";
 import { Button } from "@/components/ui/button";
+import { surface } from "@/components/ui/surface";
 import { deleteAlert, listAlerts, pushSupport, turnOffAlerts, type DeviceAlert } from "@/lib/alerts-client";
+import { cn } from "@/lib/utils";
 
 /** This device's job alerts. */
 export function AlertsView() {
@@ -58,12 +60,10 @@ export function AlertsView() {
 
   return (
     <div className="grid gap-4">
-      <ul className="divide-y rounded-2xl border">
+      <ul className={cn(surface, "divide-y overflow-hidden dark:divide-white/[0.06]")}>
         {alerts.map((alert) => (
-          <li key={alert.id} className="flex items-center gap-3 p-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-              <BellIcon className="size-5" aria-hidden />
-            </span>
+          <li key={alert.id} className="flex items-center gap-3 py-4 pr-3 pl-5">
+            <BellIcon className="size-5 shrink-0 text-primary" aria-hidden />
             <div className="min-w-0 flex-1">
               <Link href={`/jobs${alert.query}`} className="font-semibold hover:underline">
                 {alert.label || "Every new remote role"}

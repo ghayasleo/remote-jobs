@@ -7,6 +7,7 @@ import { Avatar } from "@/components/auth/avatar";
 import { CompanyLogo } from "@/components/company/company-logo";
 import { RelativeTime } from "@/components/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
+import { liftOnHover, surface } from "@/components/ui/surface";
 import { listAlerts, pushSupport, type DeviceAlert } from "@/lib/alerts-client";
 import { useProfile } from "@/lib/auth/client";
 import { jobPath } from "@/lib/jobs";
@@ -15,6 +16,7 @@ import { useSyncState } from "@/lib/sync";
 import { useTrackedJobs } from "@/lib/tracker";
 import { TRACK_STATUSES, TRACK_STATUS_KEYS, type TrackedJob } from "@/lib/tracker-model";
 import { useExploreData } from "@/lib/use-explore-data";
+import { cn } from "@/lib/utils";
 import { ScreenHeading } from "./screen-heading";
 
 function SyncStatus() {
@@ -53,18 +55,19 @@ function Tile({
   children: React.ReactNode;
 }) {
   return (
-    <section className="relative flex min-w-0 flex-col rounded-2xl border bg-card p-5 transition-colors duration-150 hover:border-foreground/20 has-[a:focus-visible]:border-ring">
-      <h2 className="flex items-center gap-2.5 font-semibold">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']">
+    <section className={cn(surface, liftOnHover, "relative flex min-w-0 flex-col p-6")}>
+      <h2 className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
+        <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+        <Link
+          href={href}
+          className="min-w-0 truncate outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+        >
           {title}
         </Link>
         {count !== undefined && <span className="ml-auto text-sm font-medium text-muted-foreground tabular-nums">{count}</span>}
       </h2>
       <div className="mt-4 flex-1 text-sm">{children}</div>
-      <p aria-hidden className="mt-5 flex items-center gap-1 text-sm font-medium text-muted-foreground">
+      <p aria-hidden className="mt-auto flex items-center gap-1 pt-6 text-sm font-semibold text-primary">
         {action}
         <ArrowRightIcon className="size-4" />
       </p>
@@ -185,7 +188,7 @@ function AlertsTile() {
         <ul className="grid gap-2">
           {alerts.slice(0, 3).map((alert) => (
             <li key={alert.id} className="flex items-center justify-between gap-3">
-              <span className="truncate">{alert.label}</span>
+              <span className="truncate">{alert.label || "Every new remote role"}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{alert.frequency === "daily" ? "Daily" : "Hourly"}</span>
             </li>
           ))}
@@ -225,11 +228,11 @@ function RecentlyUpdated({ jobs }: { jobs: TrackedJob[] }) {
           All saved jobs
         </Link>
       </div>
-      <ul className="divide-y rounded-2xl border">
+      <ul className={cn(surface, "divide-y overflow-hidden dark:divide-white/[0.06]")}>
         {jobs.slice(0, 5).map((job) => (
           <li
             key={job.key}
-            className="relative flex items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/40 has-[a:focus-visible]:bg-muted/40"
+            className="relative flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-muted/40 has-[a:focus-visible]:bg-muted/40 dark:hover:bg-white/[0.03]"
           >
             <CompanyLogo name={job.companyName} domain={job.domain} size="md" className="size-9 rounded-lg" />
             <div className="min-w-0 flex-1">

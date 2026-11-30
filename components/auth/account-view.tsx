@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BellIcon, BotIcon, BriefcaseIcon, Building2Icon, ChevronRightIcon, FileTextIcon, LogOutIcon, Trash2Icon, UnplugIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { surface } from "@/components/ui/surface";
 import { useProfile } from "@/lib/auth/client";
 import { confirmAction } from "@/lib/confirm";
 import { ACCOUNT_MCP_ENABLED, CV_MAKER_ENABLED } from "@/lib/features";
@@ -13,6 +14,7 @@ import { useSavedSlugs } from "@/lib/saved";
 import { signOutAndForget } from "@/lib/sync";
 import { useTrackedJobs } from "@/lib/tracker";
 import { useHydrated } from "@/lib/use-hydrated";
+import { cn } from "@/lib/utils";
 import { Avatar } from "./avatar";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -87,7 +89,7 @@ export function AccountView() {
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl border bg-card p-5 sm:p-6">
+      <section className={cn(surface, "flex flex-wrap items-center gap-x-5 gap-y-4 p-5 sm:p-6")}>
         <Avatar profile={profile} className="size-16 text-xl" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-xl font-bold tracking-tight">{profile.name ?? "Signed in"}</p>
@@ -102,7 +104,7 @@ export function AccountView() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
-        <section className="rounded-3xl border bg-card p-5 sm:p-6">
+        <section className={cn(surface, "p-5 sm:p-6")}>
           <h2 className="text-lg font-bold">What&apos;s kept in your account</h2>
           <p className="mt-1 text-muted-foreground">
             So it follows you to every device you sign in on. Signing out removes it from this browser; it stays in your
@@ -115,9 +117,7 @@ export function AccountView() {
                   href={href}
                   className="flex items-center gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-muted/50 focus-visible:bg-muted/50"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
+                  <Icon className="size-5 shrink-0 text-primary" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{label}</span>
                     <span className="block truncate text-sm text-muted-foreground">{detail}</span>
@@ -138,7 +138,7 @@ export function AccountView() {
 
         <div className="grid content-start gap-4">
           {ACCOUNT_MCP_ENABLED && (
-            <section className="rounded-3xl border bg-card p-5 sm:p-6">
+            <section className={cn(surface, "p-5 sm:p-6")}>
               <h2 className="flex items-center gap-2 text-lg font-bold">
                 <BotIcon className="size-5 text-muted-foreground" aria-hidden />
                 AI apps
@@ -152,7 +152,7 @@ export function AccountView() {
               </Button>
             </section>
           )}
-          <section className="flex flex-col rounded-3xl border border-destructive/30 bg-card p-5 sm:p-6">
+          <section className={cn(surface, "flex flex-col p-5 ring-destructive/30 sm:p-6 dark:ring-destructive/40")}>
             <h2 className="text-lg font-bold">Delete your account</h2>
             <p className="mt-1 flex-1 text-muted-foreground">
               Deletes your account and everything stored with it, from our servers and from this browser. This can&apos;t be
