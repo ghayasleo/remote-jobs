@@ -13,7 +13,8 @@ export type NewsTag = keyof typeof NEWS_TAGS;
 
 const PATTERNS: [NewsTag, RegExp][] = [
   ["layoffs", /\b(lay ?offs?|lays off|laid off|laying off|job cuts|cuts? (?:\d+ |its )?(?:jobs|roles|staff|workforce|employees)|reduction in force|downsiz|restructur)/i],
-  ["funding", /\b(raises?|raised|funding|series [a-f]\b|seed round|valuation|unicorn)\b/i],
+  // "Raises $50M" or "raised 20 million", not "raise security risk".
+  ["funding", /\b(?:(?:raises?|raised|raising)\s+(?:a\s+|an\s+|its\s+|new\s+)*(?:[$€£]|\d)|funding|series [a-f]\b|seed round|valuation|unicorn)/i],
   ["hiring", /\b(we'?re hiring|is hiring|hiring|hires|join (?:us|our team)|open roles)\b/i],
   ["acquisition", /\b(acquires?|acquired|acquisition|merg(?:es|er|ing)|to buy|buys)\b/i],
   ["remote", /\b(remote[- ](?:first|work|policy)|return[- ]to[- ](?:the[- ])?office|\brto\b|hybrid work|in-office|fully distributed|work from home)/i],
