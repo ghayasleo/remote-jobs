@@ -25,7 +25,7 @@ export type Change = (edit: (draft: CvData) => void) => void;
 const panel = "rounded-2xl bg-muted/70 p-4 ring-1 ring-black/[0.04] sm:p-5 dark:bg-white/[0.04] dark:ring-white/[0.07]";
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className={cn(panel, "grid gap-3")}>{children}</div>;
+  return <div className={cn(panel, "grid grid-cols-1 gap-3")}>{children}</div>;
 }
 
 const Chevron = ({ folded }: { folded: boolean }) => (
@@ -66,7 +66,7 @@ function Section({
   const [folded, toggle] = useFolded(foldKey);
   const contentId = useId();
   return (
-    <section id={id} className="grid gap-4">
+    <section id={id} className="grid grid-cols-1 gap-4">
       <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mt-2 flex items-center gap-2 border-b bg-background pt-2 pb-1.5 md:top-[calc(4rem+1px+env(safe-area-inset-top))]">
         {editableHeading ? (
           <>
@@ -102,7 +102,7 @@ function Section({
           {actions}
         </div>
       </div>
-      <div id={contentId} className={cn("grid gap-3", folded && "hidden")}>
+      <div id={contentId} className={cn("grid grid-cols-1 gap-3", folded && "hidden")}>
         {children}
       </div>
     </section>
@@ -132,7 +132,7 @@ function Entry({
   const [folded, toggle] = useFolded(`entry:${id}`);
   const contentId = useId();
   return (
-    <div className={cn(panel, "grid gap-3")} id={fieldId(`item:${id}`)}>
+    <div className={cn(panel, "grid grid-cols-1 gap-3")} id={fieldId(`item:${id}`)}>
       <div className="-my-1.5 -mr-1.5 flex items-center gap-2 sm:-mr-2.5">
         <h3 className="min-w-0 flex-1">
           <button
@@ -150,7 +150,7 @@ function Entry({
         {folded && <IssueCount targets={issues} />}
         {menu}
       </div>
-      <div id={contentId} className={cn("grid gap-3", folded && "hidden")}>
+      <div id={contentId} className={cn("grid grid-cols-1 gap-3", folded && "hidden")}>
         {children}
         <Hints target={`item:${id}`} className="mt-0" />
       </div>
@@ -177,7 +177,7 @@ export function BasicsEditor({ cv, change }: { cv: CvData; change: Change }) {
     <>
       <Section foldKey="contact" heading="Contact" issues={["name", "headline", "email", "phone", "location", "links"].map((key) => `basics.${key}`)}>
         <Panel>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField label="Name" value={basics.name} onChange={set("name")} target="basics.name" autoComplete="name" />
             <TextField label="Headline" value={basics.headline} onChange={set("headline")} target="basics.headline" />
             <TextField label="Email" type="email" value={basics.email} onChange={set("email")} target="basics.email" autoComplete="email" />
@@ -211,7 +211,7 @@ export function RemoteEditor({ cv, change }: { cv: CvData; change: Change }) {
   return (
     <Section foldKey="remote" heading="Remote work" issues={["timezone", "hours", "authorization", "experience"].map((key) => `remote.${key}`)}>
       <Panel>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField label="Time zone" value={cv.remote.timezone} onChange={set("timezone")} target="remote.timezone" />
           <TextField label="Working hours" value={cv.remote.hours} onChange={set("hours")} target="remote.hours" />
           <TextField label="Where you can work" value={cv.remote.authorization} onChange={set("authorization")} target="remote.authorization" className="sm:col-span-2" />
@@ -354,7 +354,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
                 () => edit((draft) => void ((draft.type === "experience" || draft.type === "education") && draft.items.splice(itemIndex, 1))),
               )}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TextField label={isJob ? "Job title" : "Degree"} value={title} onChange={(value) => set(isJob ? "role" : "degree", value)} />
                 <TextField label={isJob ? "Company" : "School"} value={item.organisation} onChange={(value) => set("organisation", value)} />
                 <TextField label="Location" value={item.location} onChange={(value) => set("location", value)} />
@@ -401,7 +401,7 @@ export function SectionEditor({ section, index, count, change }: { section: CvSe
               () => edit((draft) => void (draft.type === "projects" && draft.items.splice(itemIndex, 1))),
             )}
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TextField label="Name" value={item.name} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].name = value)))} />
               <TextField label="Link" value={item.link} onChange={(value) => edit((draft) => void (draft.type === "projects" && (draft.items[itemIndex].link = value)))} />
               <TextField
