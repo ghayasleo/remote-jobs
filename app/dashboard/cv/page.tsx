@@ -1,17 +1,13 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CvScreen } from "@/components/cv-maker/cv-screen";
+import { CvLibrary } from "@/components/cv-maker/cv-library";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 
-export const metadata: Metadata = { title: "Your CV" };
+export const metadata: Metadata = { title: "Your CVs" };
 
-export default function CvPage() {
+/** Every CV the person has. Each one opens at /dashboard/cv/main or /dashboard/cv/<id>. */
+export default function CvListPage() {
   // Development only for now (see lib/features.ts).
   if (!CV_MAKER_ENABLED) notFound();
-  return (
-    <Suspense fallback={<div className="h-96" />}>
-      <CvScreen />
-    </Suspense>
-  );
+  return <CvLibrary />;
 }

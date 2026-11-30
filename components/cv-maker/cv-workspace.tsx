@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, ChevronDownIcon, DownloadIcon, ExternalLinkIcon, LoaderCircleIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronDownIcon, DownloadIcon, ExternalLinkIcon, LoaderCircleIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,48 +11,17 @@ import { confirmAction } from "@/lib/confirm";
 import { compileLatex, engineStatus, onEngineStatus, type EngineStatus } from "@/lib/cv-maker/compile";
 import { cvToLatex } from "@/lib/cv-maker/latex";
 import { tailorCvFor } from "@/lib/cv-maker/client";
-import { importCv } from "@/lib/cv-maker/import";
-import { isEmptyCv, starterCv, type CvData, type CvRecord, type CvSummary } from "@/lib/cv-maker/model";
-import { readabilityChecks } from "@/lib/cv/analyze";
-import { readCvFile } from "@/lib/cv/extract";
+import { cvFileName, downloadFile, openInOverleaf } from "@/lib/cv-maker/download";
+import { isEmptyCv, starterCv, type CvData, type CvRecord } from "@/lib/cv-maker/model";
 import { cvSuggestions, type Suggestion } from "@/lib/cv-maker/suggestions";
 import { jobPath } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
 import { SuggestionsContext } from "./fields";
+import { CV_FILE_TYPES, ImportDialog, ImportNote, takeImportNote, useOpenOnFileDrag, type CvImport, type ImportNoteData } from "./import-dialog";
 import { CvPreview } from "./preview";
 import { AddSection, BasicsEditor, DesignControls, RemoteEditor, SectionEditor, type Change } from "./sections";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
-
-const fileName = (cv: CvData, extension: string) =>
-  `${(cv.basics.name || "CV").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "CV"}-CV.${extension}`;
-
-function download(name: string, bytes: BlobPart, type: string) {
-  const url = URL.createObjectURL(new Blob([bytes], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Opens the LaTeX as a new Overleaf project, using Overleaf's documented "open a snippet" form. */
-function openInOverleaf(tex: string, projectName: string) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = "https://www.overleaf.com/docs";
-  form.target = "_blank";
-  for (const [name, value] of Object.entries({ encoded_snip: encodeURIComponent(tex), snip_name: projectName, engine: "pdflatex" })) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = name;
-    input.value = value;
-    form.append(input);
-  }
-  document.body.append(form);
-  form.submit();
-  form.remove();
-}
 
 function SaveStatus({ state }: { state: SaveState }) {
   if (state === "idle") return null;
@@ -63,41 +32,11 @@ function SaveStatus({ state }: { state: SaveState }) {
   );
 }
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-
-/** The copies tailored to saved jobs, listed under the main CV. */
-function TailoredCopies({ copies, onDelete }: { copies: CvSummary[]; onDelete: (copy: CvSummary) => void }) {
-  if (copies.length === 0) return null;
-  return (
-    <section className="grid gap-2">
-      <h2 className="text-lg font-bold tracking-tight">Tailored copies</h2>
-      <ul className="divide-y">
-        {copies.map((copy) => (
-          <li key={copy.id} className="flex items-center gap-3 py-2">
-            <Link href={`/dashboard/cv?id=${copy.id}`} className="min-w-0 flex-1 rounded-md text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-              <span className="font-medium">{copy.title}</span>
-              <span className="text-muted-foreground"> · {shortDate(copy.updatedAt)}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => onDelete(copy)}
-              aria-label={`Delete the copy for ${copy.title}`}
-              className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:bg-muted hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:size-11"
-            >
-              <Trash2Icon className="size-4" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** Download and LaTeX: off until the CV has something in it, so there's never a blank page to download. */
 function ExportMenu({ cv, pdf, empty }: { cv: CvData; pdf: Uint8Array | null; empty: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button className="h-10 rounded-full px-4" disabled={!pdf || empty} onClick={() => pdf && download(fileName(cv, "pdf"), pdf.slice(), "application/pdf")}>
+      <Button className="h-10 rounded-full px-4" disabled={!pdf || empty} onClick={() => pdf && downloadFile(cvFileName(cv, "pdf"), pdf.slice(), "application/pdf")}>
         <DownloadIcon aria-hidden />
         Download PDF
       </Button>
@@ -110,7 +49,7 @@ function ExportMenu({ cv, pdf, empty }: { cv: CvData; pdf: Uint8Array | null; em
           <ChevronDownIcon className="size-4 text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5">
-          <DropdownMenuItem className="rounded-lg px-2 py-2" onSelect={() => download(fileName(cv, "tex"), cvToLatex(cv), "application/x-tex")}>
+          <DropdownMenuItem className="rounded-lg px-2 py-2" onSelect={() => downloadFile(cvFileName(cv, "tex"), cvToLatex(cv), "application/x-tex")}>
             <DownloadIcon aria-hidden />
             Download .tex
           </DropdownMenuItem>
@@ -124,38 +63,6 @@ function ExportMenu({ cv, pdf, empty }: { cv: CvData; pdf: Uint8Array | null; em
   );
 }
 
-const CV_FILES = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
-// What the import reads (lib/cv/extract.ts), said where people choose a file.
-const CV_FILE_TYPES = "PDF, Word (.docx) or text file, up to 10 MB";
-
-type Imported = { file: string; found: string[]; columns: boolean };
-
-/** After an import: what was read, and a reminder to check it against the file. */
-function ImportNote({ imported, onClose }: { imported: Imported; onClose: () => void }) {
-  return (
-    <div role="status" className="flex items-start gap-3 rounded-2xl border p-4 text-sm">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">
-          Read from {imported.file}
-          {imported.found.length > 0 ? `: ${imported.found.join(", ")}.` : "."}
-        </p>
-        <p className="mt-1 text-muted-foreground">
-          Check each section against your file. Reading a CV isn&apos;t perfect.
-          {imported.columns && " Your file has two columns, so some lines may have landed in the wrong section."}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className="-m-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <XIcon className="size-4" aria-hidden />
-      </button>
-    </div>
-  );
-}
-
 /**
  * The CV maker: the editor on the left, the PDF it makes on the right. The
  * CV is LaTeX underneath, typeset in the browser; people only ever see the
@@ -164,7 +71,6 @@ function ImportNote({ imported, onClose }: { imported: Imported; onClose: () => 
 export function CvWorkspace({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const [record, setRecord] = useState<CvRecord | null>(null);
-  const [copies, setCopies] = useState<CvSummary[]>([]);
   const [busy, setBusy] = useState(false);
   const [cv, setCv] = useState<CvData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -175,12 +81,13 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
   const [pages, setPages] = useState<number | undefined>(undefined);
   const [engine, setEngine] = useState<EngineStatus>(engineStatus());
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
-  const [importing, setImporting] = useState(false);
-  const [imported, setImported] = useState<Imported | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [imported, setImported] = useState<ImportNoteData | null>(null);
   const dirty = useRef(false);
 
   useEffect(() => onEngineStatus(setEngine), []);
+  // Tailored copies don't take imports: they're made from the main CV.
+  useOpenOnFileDrag(Boolean(cv) && record?.kind !== "tailored", () => setImportOpen(true));
 
   // Load: a tailored CV by id, or the main CV (a fresh one if none is saved yet).
   useEffect(() => {
@@ -195,11 +102,15 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
           setCv(found.data);
         }
       } else {
-        const { main, tailored } = (await response.json()) as { main: CvRecord | null; tailored: CvSummary[] };
+        const { main } = (await response.json()) as { main: CvRecord | null };
         if (!cancelled) {
           setRecord(main);
-          setCopies(tailored);
           setCv(main?.data ?? starterCv());
+          // An import made on the CV list arrives with its note (see import-dialog.tsx). Taken here
+          // rather than when the editor first mounts, because Next keeps a visited page alive and
+          // shows it again with its old state.
+          const note = takeImportNote();
+          if (note) setImported(note);
         }
       }
     })().catch((error: unknown) => !cancelled && setLoadError(error instanceof Error ? error.message : "Couldn't load your CV."));
@@ -272,7 +183,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     return map;
   }, [cv]);
 
-  const deleteCopy = async (copy: Pick<CvSummary, "id" | "title">) => {
+  const deleteCopy = async (copy: CvRecord) => {
     const ok = await confirmAction({
       title: "Delete this tailored copy?",
       description: `The CV for ${copy.title} goes, along with any changes you made to it. Your main CV stays as it is.`,
@@ -285,42 +196,28 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       toast.error("Couldn't delete that copy just now. Please try again.");
       return false;
     }
-    setCopies((list) => list.filter((item) => item.id !== copy.id));
     return true;
   };
 
   // An existing CV, read into the fields for the person to check.
-  const importFile = async (file: File) => {
+  const applyImport = async (result: CvImport) => {
     if (!cv) return;
-    setImporting(true);
-    try {
-      const document = await readCvFile(file);
-      const { data, found } = importCv(document.lines ?? document.text.split("\n").map((text) => ({ text, size: 0 })));
-      if (found.length === 0 && !data.basics.name && !data.basics.email) {
-        toast.error("We couldn't find a CV's details in that file.", { description: "If it's a scan or a picture, there's no text in it to read." });
-        return;
-      }
-      if (!isEmptyCv(cv)) {
-        const ok = await confirmAction({
-          title: "Replace this CV with the imported one?",
-          description: "Everything in the editor now is replaced by what's read from the file.",
-          confirmLabel: "Replace",
-          destructive: true,
-        });
-        if (!ok) return;
-      }
-      change((draft) => {
-        draft.basics = data.basics;
-        draft.remote = data.remote;
-        draft.sections = data.sections;
+    if (!isEmptyCv(cv)) {
+      const ok = await confirmAction({
+        title: "Replace this CV with the imported one?",
+        description: "Everything in the editor now is replaced by what's read from the file.",
+        confirmLabel: "Replace",
+        destructive: true,
       });
-      setImported({ file: file.name, found, columns: readabilityChecks(document).some((check) => check.id === "columns" && check.status !== "good") });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't read that file.");
-    } finally {
-      setImporting(false);
+      if (!ok) return;
     }
+    change((draft) => {
+      draft.basics = result.data.basics;
+      draft.remote = result.data.remote;
+      draft.sections = result.data.sections;
+    });
+    setImported({ file: result.file, found: result.found, columns: result.columns });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // A tailored copy, made again from the main CV as it is now.
@@ -346,7 +243,14 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
   };
 
   if (loadError) {
-    return <p className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground">{loadError}</p>;
+    return (
+      <div className="grid justify-items-center gap-3 rounded-2xl border border-dashed p-8 text-center">
+        <p className="text-muted-foreground">{loadError}</p>
+        <Link href="/dashboard/cv" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+          Back to your CVs
+        </Link>
+      </div>
+    );
   }
   if (!cv) return <div className="h-96" aria-busy="true" />;
 
@@ -359,18 +263,16 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     <SuggestionsContext.Provider value={byTarget}>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          {tailored && (
-            <Link
-              href="/dashboard/cv"
-              className="mb-1 inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden />
-              Main CV
-            </Link>
-          )}
+          <Link
+            href="/dashboard/cv"
+            className="mb-1 inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden />
+            Your CVs
+          </Link>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em] text-balance">
-              {tailored ? record?.title : "Your CV"}
+              {tailored ? record?.title : "Main CV"}
             </h1>
             <SaveStatus state={save} />
           </div>
@@ -416,25 +318,10 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!tailored && (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept={CV_FILES}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void importFile(file);
-                }}
-              />
-              <Button variant="outline" className="h-10 rounded-full px-4" disabled={importing} title={CV_FILE_TYPES} onClick={() => fileInput.current?.click()}>
-                {importing ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
-                {importing ? "Reading…" : "Import CV"}
-              </Button>
-            </>
+            <Button variant="outline" className="h-10 rounded-full px-4" onClick={() => setImportOpen(true)}>
+              <UploadIcon aria-hidden />
+              Import CV
+            </Button>
           )}
           <ExportMenu cv={cv} pdf={pdf} empty={empty} />
         </div>
@@ -468,7 +355,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
                 Already have a CV? Import it to fill these in.
                 <span className="mt-0.5 block text-xs text-muted-foreground">{CV_FILE_TYPES}</span>
               </p>
-              <Button variant="outline" size="sm" className="rounded-full" disabled={importing} onClick={() => fileInput.current?.click()}>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setImportOpen(true)}>
                 <UploadIcon aria-hidden />
                 Import CV
               </Button>
@@ -482,7 +369,6 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
           <div className="-mt-6">
             <AddSection cv={cv} change={change} />
           </div>
-          {!tailored && <TailoredCopies copies={copies} onDelete={deleteCopy} />}
         </div>
         <div className={cn("min-w-0", mobileView === "edit" && "max-lg:hidden")}>
           <div className="lg:sticky lg:top-20">
@@ -498,6 +384,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
           </div>
         </div>
       </div>
+      {!tailored && <ImportDialog open={importOpen} onOpenChange={setImportOpen} onImport={applyImport} />}
     </SuggestionsContext.Provider>
   );
 }

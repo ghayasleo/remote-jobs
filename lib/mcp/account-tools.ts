@@ -3,7 +3,7 @@ import "server-only";
 import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { cvToLatex } from "@/lib/cv-maker/latex";
-import { cleanCvData } from "@/lib/cv-maker/model";
+import { cleanCvData, cvPath } from "@/lib/cv-maker/model";
 import { getCv, listCvs, saveCv, saveMainCv, tailorForJob } from "@/lib/cv-maker/store";
 import { cvSuggestions } from "@/lib/cv-maker/suggestions";
 import { getCompany } from "@/lib/data/companies";
@@ -298,8 +298,8 @@ export function registerAccountTools(server: McpServer) {
         const { userId, url } = account(ctx);
         const { main, tailored } = await listCvs(userId);
         return answer({
-          main: main ? { id: main.id, updated_at: main.updatedAt, url: url("/dashboard/cv") } : null,
-          tailored: tailored.map((cv) => ({ id: cv.id, title: cv.title, job_key: cv.jobKey, updated_at: cv.updatedAt, url: url(`/dashboard/cv?id=${cv.id}`) })),
+          main: main ? { id: main.id, updated_at: main.updatedAt, url: url(cvPath(main)) } : null,
+          tailored: tailored.map((cv) => ({ id: cv.id, title: cv.title, job_key: cv.jobKey, updated_at: cv.updatedAt, url: url(cvPath(cv)) })),
         });
       }),
   );
@@ -331,7 +331,7 @@ export function registerAccountTools(server: McpServer) {
           gaps: cv.gaps.length ? cv.gaps : undefined,
           data: cv.data,
           latex: include_latex ? cvToLatex(cv.data) : undefined,
-          url: url(cv.kind === "main" ? "/dashboard/cv" : `/dashboard/cv?id=${cv.id}`),
+          url: url(cvPath(cv)),
         });
       }),
   );
@@ -352,7 +352,7 @@ export function registerAccountTools(server: McpServer) {
         if (!clean) return failure("That isn't valid CV data. Use the shape get_cv returns.");
         const saved = id ? await saveCv(userId, id, clean) : await saveMainCv(userId, clean);
         if (!saved) return failure("There's no CV with that id.");
-        return answer({ saved: true, id: saved.id, suggestions: cvSuggestions(saved.data).length, url: url(saved.kind === "main" ? "/dashboard/cv" : `/dashboard/cv?id=${saved.id}`) });
+        return answer({ saved: true, id: saved.id, suggestions: cvSuggestions(saved.data).length, url: url(cvPath(saved)) });
       }),
   );
 
@@ -376,7 +376,7 @@ export function registerAccountTools(server: McpServer) {
           title: result.record.title,
           matched: result.matched.length ? result.matched : undefined,
           gaps: result.record.gaps,
-          url: url(`/dashboard/cv?id=${result.record.id}`),
+          url: url(cvPath(result.record)),
         });
       }),
   );

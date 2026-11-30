@@ -107,8 +107,8 @@ export type CvRecord = {
   updatedAt: string;
 };
 
-/** A CV in a list: enough to link to it. */
-export type CvSummary = Pick<CvRecord, "id" | "kind" | "jobKey" | "title" | "updatedAt">;
+/** Where a CV opens: the main one at /dashboard/cv/main, a tailored one by its id. The list of them is /dashboard/cv. */
+export const cvPath = (cv: Pick<CvRecord, "id" | "kind">) => (cv.kind === "main" ? "/dashboard/cv/main" : `/dashboard/cv/${cv.id}`);
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
