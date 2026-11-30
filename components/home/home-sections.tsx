@@ -1,12 +1,11 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { AlertTriangleIcon, ArrowRightIcon, ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { Sun } from "@/components/brand/logo";
 import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
-import { CV_CHECK_ENABLED } from "@/lib/features";
 import { countryPath } from "@/lib/countries";
 import { COUNTRY_COORDINATES } from "@/lib/country-coordinates";
 import { usd } from "@/lib/salaries";
@@ -139,8 +138,7 @@ function Momentum({ data }: { data: HomeData }) {
 
 function Stacks({ data }: { data: HomeData }) {
   return (
-    // Full width when the CV check is hidden, so the tiles below still pair up.
-    <div className={cn(surface, "group p-6 sm:p-7", CV_CHECK_ENABLED ? "lg:col-span-3" : "lg:col-span-6")}>
+    <div className={cn(surface, "group p-6 sm:p-7 lg:col-span-6")}>
       <TileHead icon="code" order={3} title="Filter by what you build with" text="Open remote roles at companies using each." />
       <ul className="mt-6 flex flex-wrap gap-2">
         {data.stacks.map(({ tech, label, roles }) => (
@@ -185,46 +183,12 @@ function WithAi() {
   );
 }
 
-const EXAMPLE_CHECKS = [
-  { ok: true, text: "The text can be read" },
-  { ok: false, text: "Two columns: some systems mix them up" },
-  { ok: true, text: "Dates on every role" },
-];
-
-function CvCheckTile() {
-  return (
-    <div className={cn(tile, "lg:col-span-3")}>
-      <TileHead
-        icon="file-check"
-        order={5}
-        title="Check your CV before you apply"
-        text="See how hiring systems read it, and which of a role’s skills it mentions. Free, and your CV never leaves your device."
-      />
-      <div className="mt-6 rounded-2xl bg-muted/60 p-4 dark:bg-white/[0.04]" aria-label="An example result">
-        <ul className="grid gap-2 text-sm">
-          {EXAMPLE_CHECKS.map(({ ok, text }) => (
-            <li key={text} className="flex items-center gap-2">
-              {ok ? <CheckCircle2Icon className="size-4 shrink-0" aria-hidden /> : <AlertTriangleIcon className="size-4 shrink-0 text-hiring-foreground" aria-hidden />}
-              {text}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Example result</p>
-      </div>
-      <Link href="/cv-check" className={tileLink}>
-        Check my CV
-        <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
-      </Link>
-    </div>
-  );
-}
-
 function TrackerTile() {
   return (
     <div className={cn(tile, "lg:col-span-3")}>
       <TileHead
         icon="kanban"
-        order={6}
+        order={5}
         title="Keep track of every application"
         text="Save roles, move them from Applied to Offer, and keep notes, all on one dashboard. Sign in with Google to start."
       />
@@ -251,7 +215,6 @@ export function FindTheFit({ data }: { data: HomeData }) {
         <Momentum data={data} />
         <Stacks data={data} />
         <WithAi />
-        {CV_CHECK_ENABLED && <CvCheckTile />}
         <TrackerTile />
       </InView>
     </section>
@@ -319,9 +282,7 @@ const PROMISES: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "lock",
     title: "Private by default",
-    text: CV_CHECK_ENABLED
-      ? "Browsing never needs an account. Your CV is checked on your device and never uploaded, and we never sell your data."
-      : "Browsing never needs an account, and we never sell your data.",
+    text: "Browsing never needs an account, and we never sell your data.",
   },
 ];
 

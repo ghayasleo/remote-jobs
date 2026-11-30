@@ -11,9 +11,9 @@ import { confirmAction } from "@/lib/confirm";
 import { compileLatex } from "@/lib/cv-maker/compile";
 import { cvFileName, downloadFile, openInOverleaf } from "@/lib/cv-maker/download";
 import { cvToLatex } from "@/lib/cv-maker/latex";
-import { cvPath, isEmptyCv, starterCv, type CvRecord } from "@/lib/cv-maker/model";
+import { cvPath, isEmptyCv, type CvRecord } from "@/lib/cv-maker/model";
 import { jobPath } from "@/lib/jobs";
-import { ImportDialog, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
+import { ImportDialog, saveImportAsMain, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
 
 type Cvs = { main: CvRecord | null; tailored: CvRecord[] };
 
@@ -161,9 +161,7 @@ export function CvLibrary() {
       if (!ok) return;
     }
     setSaving(true);
-    const data = { ...(main?.data ?? starterCv()), basics: result.data.basics, remote: result.data.remote, sections: result.data.sections };
-    const response = await fetch("/api/cv", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ data }) }).catch(() => null);
-    if (!response?.ok) {
+    if (!(await saveImportAsMain(result, main?.data))) {
       setSaving(false);
       toast.error("Couldn't save the imported CV just now. Please try again.");
       return;
@@ -271,7 +269,7 @@ export function CvLibrary() {
                 <Link href="/jobs" className="font-medium text-foreground underline-offset-4 hover:underline">
                   Open a job
                 </Link>{" "}
-                and choose Tailor my CV to make a copy for it.
+                and choose Match my CV to make a copy for it.
               </p>
             )}
           </section>

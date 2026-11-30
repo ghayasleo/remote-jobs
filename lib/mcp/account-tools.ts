@@ -361,7 +361,7 @@ export function registerAccountTools(server: McpServer) {
     {
       title: "Tailor the CV to a job",
       description:
-        "Makes a copy of the main CV tailored to a job: bullets and skills that match the posting move up, and skills the posting asks for that the CV doesn't show come back as gaps (to add only where true). Returns the existing one if already made.",
+        "Makes a copy of the main CV tailored to a job: bullets and skills that match the posting move up, and skills the posting asks for that the CV doesn't show come back as gaps (to add only where true). Returns the existing one if already made. Part of the paid plan: without it, this says so.",
       inputSchema: z.object(jobRef),
       annotations: { title: "Tailor the CV to a job", ...WRITE },
     },

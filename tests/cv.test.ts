@@ -91,3 +91,15 @@ describe("readabilityChecks layouts", () => {
     expect(status(checks, "columns")).toBeUndefined();
   });
 });
+
+describe("requirement lines from a posting", () => {
+  it("keeps a years line to the end of its sentence, and shortens long ones at a word", () => {
+    const role = `You have 4+ years of experience building detection engineering, security infrastructure, or incident response tooling at scale. Then more.
+We need someone with 3 years ${"of very long and winding experience ".repeat(10)}in Go.`;
+    const [first, second] = compareWithRole("", role).years;
+    expect(first).toBe("4+ years of experience building detection engineering, security infrastructure, or incident response tooling at scale");
+    expect(second.endsWith("…")).toBe(true);
+    expect(second.length).toBeLessThanOrEqual(221);
+    expect(second).not.toMatch(/\s…$/);
+  });
+});

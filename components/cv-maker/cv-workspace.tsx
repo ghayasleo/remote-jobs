@@ -232,13 +232,8 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     if (!ok) return;
     setBusy(true);
     dirty.current = false;
-    const response = await fetch(`/api/cv/${record.id}`, { method: "DELETE" }).catch(() => null);
-    if (!response?.ok) {
-      setBusy(false);
-      toast.error("Couldn't make the copy again just now. Please try again.");
-      return;
-    }
-    await tailorCvFor(record.jobKey, (href) => router.replace(href));
+    // The server replaces the copy only once it can make the new one (it's part of the paid plan).
+    await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
     setBusy(false);
   };
 

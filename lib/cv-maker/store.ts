@@ -1,10 +1,12 @@
 import "server-only";
 
 import { getJob } from "@/lib/data/jobs";
-import { postingText } from "@/lib/data/job-boards/sanitize";
+import { postingLines } from "@/lib/data/job-boards/sanitize";
+import { compareWithRole } from "@/lib/cv/analyze";
 import { db } from "@/lib/db";
-import { cleanCvData, starterCv, type CvData, type CvRecord } from "./model";
-import { tailorCv } from "./tailor";
+import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
+import { cleanCvData, cvPlainText, starterCv, type CvData, type CvRecord } from "./model";
+import { jobText, tailorCv } from "./tailor";
 
 // A person's CVs in the database: the main one and the ones tailored to saved
 // jobs. Shared by the CV API routes and the account MCP server, so both see
@@ -68,40 +70,85 @@ export async function deleteCv(userId: string, id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+type Posting = { title: string; companyName: string; text: string };
+
+/** A job's posting: the live one while it's open, otherwise what was saved with it. Null if it's gone. */
+async function postingFor(userId: string, jobKey: string): Promise<Posting | null> {
+  const [company, ...rest] = jobKey.split("/");
+  const id = rest.join("/");
+  if (!company || !id) return null;
+  const job = await getJob(company, id);
+  if (job?.status === "open") return { title: job.role.title, companyName: job.company.name, text: job.detail ? postingLines(job.detail.html) : "" };
+  const [saved] = (await db()`select data from tracked_jobs where user_id = ${userId} and job_key = ${jobKey}`) as { data: { title?: string; companyName?: string } }[];
+  return saved?.data?.title ? { title: saved.data.title, companyName: saved.data.companyName ?? company, text: "" } : null;
+}
+
+const validKey = (jobKey: string) => /^[^/]+\/.+/.test(jobKey);
+
+export type MatchResult =
+  | {
+      ok: true;
+      title: string;
+      companyName: string;
+      /** Skills the posting names that the main CV shows, and the ones it doesn't. */
+      found: string[];
+      missing: string[];
+      /** Lines from the posting that are often hard filters: years of experience, where you can work from. */
+      requirements: string[];
+      /** The copy already tailored to this job, if there is one. */
+      tailoredId: string | null;
+    }
+  | { ok: false; status: number; error: string };
+
+/** How the main CV lines up with one job ("company/id"). Paid plan only. */
+export async function matchForJob(userId: string, jobKey: string): Promise<MatchResult> {
+  if (!validKey(jobKey)) return { ok: false, status: 400, error: "Which job?" };
+  if (!(await hasPaidPlan(userId))) return { ok: false, status: 402, error: PAID_ONLY };
+  const { main } = await listCvs(userId);
+  if (!main) return { ok: false, status: 409, error: "Add your CV first: make it in the CV maker or import the one you have." };
+  const posting = await postingFor(userId, jobKey);
+  if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };
+  const comparison = compareWithRole(cvPlainText(main.data), `${posting.title}\n${jobText(posting.text)}`);
+  const [copy] = (await db()`select id from cvs where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`) as { id: string }[];
+  return {
+    ok: true,
+    title: posting.title,
+    companyName: posting.companyName,
+    found: comparison.found.map((skill) => skill.name),
+    missing: comparison.missing.map((skill) => skill.name),
+    requirements: [...comparison.years, ...comparison.constraints],
+    tailoredId: copy?.id ?? null,
+  };
+}
+
 export type TailorResult =
   | { ok: true; record: CvRecord; created: boolean; matched: string[] }
   | { ok: false; status: number; error: string };
 
 /**
- * A copy of the main CV tailored to one saved job ("company/id"). If one
- * already exists for that job it's returned as it is, so edits made to it
- * are never overwritten.
+ * A copy of the main CV tailored to one job ("company/id"). If one already
+ * exists for that job it's returned as it is, so edits made to it are never
+ * overwritten, unless `again` asks for it to be made afresh. Paid plan only.
  */
-export async function tailorForJob(userId: string, jobKey: string): Promise<TailorResult> {
-  const [company, ...rest] = jobKey.split("/");
-  const id = rest.join("/");
-  if (!company || !id) return { ok: false, status: 400, error: "Which job?" };
+export async function tailorForJob(userId: string, jobKey: string, { again = false } = {}): Promise<TailorResult> {
+  if (!validKey(jobKey)) return { ok: false, status: 400, error: "Which job?" };
+  if (!(await hasPaidPlan(userId))) return { ok: false, status: 402, error: PAID_ONLY };
 
-  const [existing] = (await db()`
-    select id, kind, job_key, title, data, gaps, updated_at from cvs
-    where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`) as Row[];
-  if (existing) return { ok: true, record: toRecord(existing), created: false, matched: [] };
+  if (!again) {
+    const [existing] = (await db()`
+      select id, kind, job_key, title, data, gaps, updated_at from cvs
+      where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`) as Row[];
+    if (existing) return { ok: true, record: toRecord(existing), created: false, matched: [] };
+  }
 
   const { main } = await listCvs(userId);
   if (!main) return { ok: false, status: 409, error: "Make your main CV first; tailored CVs start from it." };
-
-  // The live posting when it's still open; otherwise what was saved with the job.
-  const job = await getJob(company, id);
-  let posting: { title: string; companyName: string; text: string } | null = null;
-  if (job?.status === "open") {
-    posting = { title: job.role.title, companyName: job.company.name, text: job.detail ? postingText(job.detail.html) : "" };
-  } else {
-    const [saved] = (await db()`select data from tracked_jobs where user_id = ${userId} and job_key = ${jobKey}`) as { data: { title?: string; companyName?: string } }[];
-    if (saved?.data?.title) posting = { title: saved.data.title, companyName: saved.data.companyName ?? company, text: "" };
-  }
+  const posting = await postingFor(userId, jobKey);
   if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };
   const tailoring = tailorCv(main.data, { title: posting.title, text: posting.text });
   const title = `${posting.title} at ${posting.companyName}`.slice(0, 200);
+  // Making it again: the old copy goes only now that the new one can be made.
+  if (again) await db()`delete from cvs where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`;
 
   const [row] = (await db()`
     insert into cvs (user_id, kind, job_key, title, data, gaps)
