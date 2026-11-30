@@ -29,21 +29,3 @@ export function SalaryList({ roles }: { roles: SalaryRole[] }) {
     </ul>
   );
 }
-
-/** The figures under a salary page's heading. */
-export function SalaryStatTiles({ count, low, high }: { count: number; low: string; high: string }) {
-  return (
-    <dl className="mt-5 grid max-w-md grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border text-center">
-      {[
-        ["Ranges", new Intl.NumberFormat("en").format(count)],
-        ["Median low", low],
-        ["Median high", high],
-      ].map(([term, value]) => (
-        <div key={term} className="bg-card px-3 py-3">
-          <dd className="text-xl font-bold tabular-nums">{value}</dd>
-          <dt className="text-xs text-muted-foreground">{term}</dt>
-        </div>
-      ))}
-    </dl>
-  );
-}
