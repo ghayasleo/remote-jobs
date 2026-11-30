@@ -1,8 +1,8 @@
 import { findSkills } from "./skills";
 
-// The CV check: what a hiring system is likely to read from a CV, and how the
-// CV lines up with one posting. Everything here runs in the browser; the CV
-// never leaves the device. There's no score: no tool can know how a given
+// What a hiring system is likely to read from a CV file (checked in the
+// browser when a CV is imported), and how a CV lines up with one posting
+// (Match my CV, on the server). There's no score: no tool can know how a given
 // company's system is set up, so this reports concrete, checkable things.
 
 export type CvDocument = {
@@ -150,7 +150,8 @@ export function readabilityChecks(cv: CvDocument): Check[] {
 const SENTENCES = /[^.!?\n•]+[.!?]?/g;
 const CONSTRAINT =
   /\b(must|required|requires|only|need to|needs to|have to|eligible|unable|cannot|can't|not able)\b[^.]{0,80}\b(located|based|reside|residen|live|living|time ?zones?|authori[sz]|work permit|visa|sponsor|citizen|clearance|overlap)|\b(based|located|reside|living)\s+in\b|\b(UTC|GMT|EST|EDT|CET|CEST|PST|PDT)\s*[+-]?\s*\d|\bwithin\b[^.]{0,30}\b(time ?zones?|hours of)\b/i;
-const YEARS = /\b(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|yrs?)\b[^.]{0,60}/gi;
+// From the number to the end of its sentence, so the line never stops mid-word.
+const YEARS = /\b(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|yrs?)\b[^.!?\n•]*/gi;
 
 export type RoleComparison = {
   /** Skills the posting names that the CV also mentions, most mentioned in the posting first. */
@@ -163,7 +164,11 @@ export type RoleComparison = {
   constraints: string[];
 };
 
-const clean = (sentence: string) => sentence.replace(/\s+/g, " ").trim().slice(0, 220);
+/** One line from the posting, at most about 220 characters, shortened at a word with "…". */
+const clean = (sentence: string) => {
+  const text = sentence.replace(/\s+/g, " ").trim();
+  return text.length <= 220 ? text : `${text.slice(0, 220).replace(/[\s,;:]+\S*$/, "")}…`;
+};
 
 export function compareWithRole(cvText: string, roleText: string): RoleComparison {
   const wanted = findSkills(roleText);

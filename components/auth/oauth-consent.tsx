@@ -10,7 +10,7 @@ const ACCESS = [
   { icon: BookmarkIcon, text: "See, save, move and remove your saved jobs" },
   { icon: Building2Icon, text: "See, save and remove your saved companies" },
   { icon: BellIcon, text: "See and delete your job alerts" },
-  { icon: FileTextIcon, text: "Read and edit your CVs, and tailor them to saved jobs" },
+  { icon: FileTextIcon, text: "Read and edit your CVs, and tailor them to jobs (with the paid plan)" },
 ];
 
 type Check = { ok: true; clientName: string; redirectHost: string } | { ok: false; message: string; redirect: string | null };

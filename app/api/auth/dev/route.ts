@@ -1,5 +1,6 @@
-import { isSameOrigin, startSession } from "@/lib/auth/session";
+import { currentUser, isSameOrigin, startSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { setDevPlan } from "@/lib/plan";
 
 // Development only: signs this browser in as a test user, so features that
 // need an account can be tried on localhost without Google. It works only
@@ -9,6 +10,8 @@ import { db } from "@/lib/db";
 // POST signs in the one shared test user (the layout does this by itself).
 // GET /api/auth/dev?fresh=1 signs in a brand-new user instead, to see what
 // someone sees right after signing up; signing out goes back to the shared one.
+// GET /api/auth/dev?plan=paid (or plan=free) turns the paid plan on (or off)
+// for whoever is signed in, since there's no checkout yet (see lib/plan.ts).
 
 const enabled = () => process.env.NODE_ENV === "development" && process.env.DEV_LOGIN === "1";
 
@@ -31,9 +34,18 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  if (!enabled() || url.searchParams.get("fresh") !== "1") return Response.json({ error: "Not found" }, { status: 404 });
-  const tag = Date.now().toString(36);
-  await signIn(`dev:new-${tag}`, `new-${tag}@remotejobs.localhost`, "New User");
+  const fresh = url.searchParams.get("fresh") === "1";
+  const plan = url.searchParams.get("plan");
+  if (!enabled() || (!fresh && plan !== "paid" && plan !== "free")) return Response.json({ error: "Not found" }, { status: 404 });
   const next = url.searchParams.get("next") ?? "";
-  return Response.redirect(new URL(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard/cv", url), 303);
+  const back = new URL(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard/cv", url);
+  if (fresh) {
+    const tag = Date.now().toString(36);
+    await signIn(`dev:new-${tag}`, `new-${tag}@remotejobs.localhost`, "New User");
+    return Response.redirect(back, 303);
+  }
+  const user = await currentUser();
+  if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
+  await setDevPlan(user.id, plan === "paid");
+  return Response.redirect(back, 303);
 }

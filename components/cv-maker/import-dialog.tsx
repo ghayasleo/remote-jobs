@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FileUpIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { importCv } from "@/lib/cv-maker/import";
-import type { CvData } from "@/lib/cv-maker/model";
+import { starterCv, type CvData } from "@/lib/cv-maker/model";
 import { readabilityChecks } from "@/lib/cv/analyze";
 import { readCvFile } from "@/lib/cv/extract";
 import { cn } from "@/lib/utils";
 
-// Importing a CV someone already has: the popup that takes the file (chosen
-// or dropped), the reading, and the note the editor shows afterwards.
+// Importing a CV someone already has: the box that takes the file (chosen or
+// dropped), the popup it sits in, the reading, and the note the editor shows
+// afterwards. Match my CV uses the same box when there's no CV yet.
 
 export const CV_FILES = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
 // What the import reads (lib/cv/extract.ts), said where people choose a file.
@@ -28,6 +29,13 @@ export async function readCvImport(file: File): Promise<CvImport> {
   }
   const columns = readabilityChecks(document).some((check) => check.id === "columns" && check.status !== "good");
   return { data, found, file: file.name, columns };
+}
+
+/** Saves an import as the main CV, keeping the design of the one there is. True once it's saved. */
+export async function saveImportAsMain(result: CvImport, existing?: CvData | null): Promise<boolean> {
+  const data: CvData = { ...(existing ?? starterCv()), basics: result.data.basics, remote: result.data.remote, sections: result.data.sections };
+  const response = await fetch("/api/cv", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ data }) }).catch(() => null);
+  return Boolean(response?.ok);
 }
 
 // The note to show once the editor opens, when the import happened on the CV list.
@@ -73,22 +81,17 @@ export function useOpenOnFileDrag(enabled: boolean, open: () => void) {
 }
 
 /**
- * "Import a CV": choose the file or drop it. While the popup is open a file
- * dropped anywhere on the page counts, not just one dropped on the box.
+ * The box a CV file is dropped into, or chosen from with "Upload a file",
+ * with the file types under it. While it's on screen a file dropped anywhere
+ * on the page counts, not just one dropped on the box. A file that can't be
+ * read shows why under it.
  */
-export function ImportDialog({
-  open,
-  onOpenChange,
-  onImport,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onImport: (result: CvImport) => void;
-}) {
+export function ImportDropZone({ onRead }: { onRead: (result: CvImport) => void }) {
   const [reading, setReading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const typesId = useId();
 
   const take = useRef<(file: File | undefined) => void>(() => {});
   useEffect(() => {
@@ -98,18 +101,16 @@ export function ImportDialog({
       setReading(file.name);
       try {
         const result = await readCvImport(file);
-        onOpenChange(false);
-        onImport(result);
-      } catch (problem) {
-        setError(problem instanceof Error ? problem.message : "Couldn't read that file.");
-      } finally {
         setReading(null);
+        onRead(result);
+      } catch (problem) {
+        setReading(null);
+        setError(problem instanceof Error ? problem.message : "Couldn't read that file.");
       }
     };
   });
 
   useEffect(() => {
-    if (!open) return;
     let idle: ReturnType<typeof setTimeout> | undefined;
     const stop = () => {
       clearTimeout(idle);
@@ -145,70 +146,85 @@ export function ImportDialog({
       window.removeEventListener("dragleave", onLeave);
       window.removeEventListener("drop", onDrop);
     };
-  }, [open]);
+  }, []);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (reading) return;
-        if (next) setError(null);
-        onOpenChange(next);
-      }}
-    >
+    <div className="grid gap-3">
+      <input
+        ref={input}
+        type="file"
+        accept={CV_FILES}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          take.current(file);
+        }}
+      />
+      <button
+        type="button"
+        disabled={Boolean(reading)}
+        onClick={() => input.current?.click()}
+        aria-describedby={typesId}
+        className={cn(
+          "grid min-h-52 w-full place-items-center content-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-wait",
+          dragging ? "border-primary bg-primary/5" : "hover:border-foreground/25 hover:bg-muted/50",
+        )}
+      >
+        {reading ? (
+          <>
+            <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground" aria-hidden />
+            <span className="max-w-full truncate text-sm font-medium" aria-live="polite">
+              Reading {reading}…
+            </span>
+          </>
+        ) : (
+          <>
+            <FileUpIcon className={cn("size-7", dragging ? "text-primary" : "text-muted-foreground")} aria-hidden />
+            {/* Touch screens can't drag a file in, so there it's only the upload. */}
+            <span className="text-base font-semibold pointer-coarse:hidden">{dragging ? "Drop it to import" : "Drag and drop your CV here"}</span>
+            <span className="-my-1 text-xs text-muted-foreground pointer-coarse:hidden">or</span>
+            <span className="inline-flex h-9 items-center rounded-full border bg-background px-4 text-sm font-medium">Upload a file</span>
+          </>
+        )}
+      </button>
+      <p id={typesId} className="-mt-1 text-center text-xs text-muted-foreground">
+        {CV_FILE_TYPES}
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "Import a CV": the drop box in a popup. Its details go into the main CV. */
+export function ImportDialog({
+  open,
+  onOpenChange,
+  onImport,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImport: (result: CvImport) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <div className="grid gap-1.5 pr-8">
           <DialogTitle>Import a CV</DialogTitle>
           <DialogDescription>Its details go into your main CV, for you to check.</DialogDescription>
         </div>
-        <input
-          ref={input}
-          type="file"
-          accept={CV_FILES}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            take.current(file);
+        <ImportDropZone
+          onRead={(result) => {
+            onOpenChange(false);
+            onImport(result);
           }}
         />
-        <button
-          type="button"
-          disabled={Boolean(reading)}
-          onClick={() => input.current?.click()}
-          aria-describedby="cv-import-types"
-          className={cn(
-            "grid min-h-52 w-full place-items-center content-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-wait",
-            dragging ? "border-primary bg-primary/5" : "hover:border-foreground/25 hover:bg-muted/50",
-          )}
-        >
-          {reading ? (
-            <>
-              <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground" aria-hidden />
-              <span className="max-w-full truncate text-sm font-medium" aria-live="polite">
-                Reading {reading}…
-              </span>
-            </>
-          ) : (
-            <>
-              <FileUpIcon className={cn("size-7", dragging ? "text-primary" : "text-muted-foreground")} aria-hidden />
-              {/* Touch screens can't drag a file in, so there it's only the upload. */}
-              <span className="text-base font-semibold pointer-coarse:hidden">{dragging ? "Drop it to import" : "Drag and drop your CV here"}</span>
-              <span className="-my-1 text-xs text-muted-foreground pointer-coarse:hidden">or</span>
-              <span className="inline-flex h-9 items-center rounded-full border bg-background px-4 text-sm font-medium">Upload a file</span>
-            </>
-          )}
-        </button>
-        <p id="cv-import-types" className="-mt-1 text-center text-xs text-muted-foreground">
-          {CV_FILE_TYPES}
-        </p>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
       </DialogContent>
     </Dialog>
   );

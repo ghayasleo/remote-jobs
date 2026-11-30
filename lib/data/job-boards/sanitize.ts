@@ -25,3 +25,12 @@ export function postingText(html: string) {
   const spaced = html.replace(/<\/(p|li|h[1-6]|div)>|<br\s*\/?>/gi, " ");
   return sanitizeHtml(spaced, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, " ").trim();
 }
+
+/** The same text with one line per paragraph, list item or heading, so a list item never runs into the next. */
+export function postingLines(html: string) {
+  const broken = html.replace(/<\/(p|li|h[1-6]|div)>|<br\s*\/?>/gi, "\n");
+  return sanitizeHtml(broken, { allowedTags: [], allowedAttributes: {} })
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n[\s]*/g, "\n")
+    .trim();
+}
