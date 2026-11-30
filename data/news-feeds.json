@@ -1,0 +1,9 @@
+{
+  "note": "Industry sources for /news (scripts/collect-news.mts), each checked on 2026-12-01. Only headlines, short excerpts and links are shown; articles stay on their own sites. Company blogs come from company-feeds.json.",
+  "feeds": [
+    { "name": "TechCrunch", "url": "https://techcrunch.com/tag/layoffs/feed/" },
+    { "name": "The Pragmatic Engineer", "url": "https://newsletter.pragmaticengineer.com/feed" },
+    { "name": "Stack Overflow Blog", "url": "https://stackoverflow.blog/feed/" },
+    { "name": "Remotive", "url": "https://remotive.com/blog/feed" }
+  ]
+}

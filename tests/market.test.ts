@@ -41,6 +41,8 @@ describe("news helpers", () => {
   it("tags headlines by topic", () => {
     expect(newsTags("Acme lays off 10% of staff")).toEqual(["layoffs"]);
     expect(newsTags("Acme raises $50M Series B")).toEqual(["funding"]);
+    expect(newsTags("Acme raised 20 million to grow its remote team")).toContain("funding");
+    expect(newsTags("Why consolidated platforms raise security risk")).toEqual([]);
     expect(newsTags("Acme acquires Beta")).toEqual(["acquisition"]);
     expect(newsTags("Acme ends remote work, orders return to office")).toEqual(["remote"]);
     expect(newsTags("We're hiring engineers")).toEqual(["hiring"]);
@@ -77,8 +79,8 @@ describe("parseFeed", () => {
       <item><title><![CDATA[New <b>post</b>]]></title><link>https://x.dev/b</link><pubDate>Tue, 17 Nov 2026 10:00:00 GMT</pubDate></item>
     </channel></rss>`;
     expect(parseFeed(xml)).toEqual([
-      { title: "New post", url: "https://x.dev/b", date: "2026-11-17T10:00:00.000Z" },
-      { title: "Older & wiser", url: "https://x.dev/a", date: "2026-11-10T10:00:00.000Z" },
+      { title: "New post", url: "https://x.dev/b", date: "2026-11-17T10:00:00.000Z", excerpt: null },
+      { title: "Older & wiser", url: "https://x.dev/a", date: "2026-11-10T10:00:00.000Z", excerpt: null },
     ]);
   });
 
@@ -86,7 +88,7 @@ describe("parseFeed", () => {
     const xml = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title>
       <entry><title>Launch</title><link rel="self" href="https://x.dev/self"/><link rel="alternate" href="https://x.dev/launch"/><updated>2026-11-15T08:00:00Z</updated></entry>
     </feed>`;
-    expect(parseFeed(xml)).toEqual([{ title: "Launch", url: "https://x.dev/launch", date: "2026-11-15T08:00:00.000Z" }]);
+    expect(parseFeed(xml)).toEqual([{ title: "Launch", url: "https://x.dev/launch", date: "2026-11-15T08:00:00.000Z", excerpt: null }]);
   });
 
   it("returns null for something that isn't a feed", () => {
