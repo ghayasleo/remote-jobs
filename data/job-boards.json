@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-25T06:19:44.306Z",
+  "generatedAt": "2026-11-30T19:10:22.499Z",
   "source": "https://codeload.github.com/remoteintech/remote-jobs/tar.gz/main",
   "counts": {
     "greenhouse": 92,
-    "lever": 15,
+    "lever": 16,
     "ashby": 42,
     "workable": 17,
     "recruitee": 5,
@@ -145,6 +145,10 @@
     "chainguard": {
       "provider": "greenhouse",
       "token": "chainguard"
+    },
+    "charity-water": {
+      "provider": "lever",
+      "token": "charitywater"
     },
     "circleci": {
       "provider": "greenhouse",
