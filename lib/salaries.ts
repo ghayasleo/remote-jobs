@@ -1,5 +1,5 @@
 import { formatCount, listAnd, type Faq } from "@/lib/faq";
-import { JOB_CATEGORIES, JOB_CATEGORY_KEYS, jobPath, type JobCategory } from "@/lib/jobs";
+import { JOB_CATEGORIES, JOB_CATEGORY_KEYS, JOB_REGIONS, jobPath, jobRegions, type JobCategory, type JobRegion } from "@/lib/jobs";
 
 // "Remote tech salaries": what remote job postings that publish an annual
 // US-dollar range pay. Only those ranges are comparable; other currencies and
@@ -121,16 +121,51 @@ export function salaryCategories(roles: SalaryRole[]) {
 /** Highest top of range first. */
 export const byPay = (a: SalaryRole, b: SalaryRole) => (b.max ?? b.min ?? 0) - (a.max ?? a.min ?? 0);
 
-/** Range midpoints in $25k steps, for the distribution chart. */
-export function salaryBuckets(roles: SalaryRole[], step = 25_000) {
-  const counts = new Map<number, number>();
-  for (const role of roles) {
-    const from = Math.floor(midpoint(role) / step) * step;
-    counts.set(from, (counts.get(from) ?? 0) + 1);
+export type PayBucket = { from: number; to: number | null; count: number };
+
+/**
+ * Range midpoints in $25k steps for the histogram, with the empty steps kept
+ * so the axis reads like a ruler. The top 2% (a few very high ranges) share
+ * one last open-ended bucket ("$400K and up"), so they don't stretch the axis.
+ */
+export function salaryHistogram(roles: SalaryRole[], step = 25_000): PayBucket[] {
+  const mids = roles.map(midpoint).sort((a, b) => a - b);
+  if (mids.length === 0) return [];
+  const start = Math.floor(mids[0] / step) * step;
+  // The open-ended bucket starts at a round $50k past the 98th percentile.
+  const cap = Math.max(start + step, Math.ceil((quantile(mids, 0.98) + 1) / (step * 2)) * step * 2);
+  const buckets: PayBucket[] = [];
+  for (let from = start; from < cap; from += step) buckets.push({ from, to: from + step, count: 0 });
+  const overflow: PayBucket = { from: cap, to: null, count: 0 };
+  for (const mid of mids) {
+    if (mid >= cap) overflow.count++;
+    else buckets[Math.floor((mid - start) / step)].count++;
   }
-  return [...counts]
-    .sort((a, b) => a[0] - b[0])
-    .map(([from, count]) => ({ label: `${usd(from)}–${usd(from + step)}`, count }));
+  return overflow.count > 0 ? [...buckets, overflow] : buckets;
+}
+
+/** A region's row needs ranges from at least this many companies, so one company's postings never speak for a region. */
+export const MIN_REGION_COMPANIES = 3;
+
+/**
+ * What roles pay by where they're open: "anywhere", or each region a role names
+ * (a role open in the US and Europe counts in both). Regions with too few
+ * ranges, or ranges from too few companies, are left out; best paid first.
+ */
+export function salaryByRegion(roles: SalaryRole[]) {
+  const byRegion = new Map<JobRegion, SalaryRole[]>();
+  for (const role of roles) {
+    for (const region of jobRegions(role.location)) byRegion.set(region, [...(byRegion.get(region) ?? []), role]);
+  }
+  return [...byRegion]
+    .map(([key, list]) => ({
+      key,
+      label: key === "anywhere" ? "Open worldwide" : JOB_REGIONS[key],
+      companies: new Set(list.map((role) => role.company)).size,
+      ...salaryStats(list),
+    }))
+    .filter((region) => region.count >= MIN_SALARY_ROLES && region.companies >= MIN_REGION_COMPANIES)
+    .sort((a, b) => b.medianMid - a.medianMid);
 }
 
 const usdFormat = new Intl.NumberFormat("en", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
