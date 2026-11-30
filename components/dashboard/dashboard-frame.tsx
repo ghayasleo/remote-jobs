@@ -61,7 +61,7 @@ const TABS = [
   { href: "/dashboard/jobs", label: "Saved jobs", icon: BriefcaseIcon },
   { href: "/dashboard/companies", label: "Saved companies", icon: Building2Icon },
   // The CV maker is development only for now (see lib/features.ts).
-  ...(CV_MAKER_ENABLED ? [{ href: "/dashboard/cv", label: "CV", icon: FileTextIcon } as const] : []),
+  ...(CV_MAKER_ENABLED ? [{ href: "/dashboard/cv", label: "CVs", icon: FileTextIcon } as const] : []),
   { href: "/dashboard/alerts", label: "Job alerts", icon: BellIcon },
   { href: "/dashboard/account", label: "Account", icon: UserRoundIcon },
 ] as const;

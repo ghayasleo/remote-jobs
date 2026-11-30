@@ -14,13 +14,13 @@ export async function tailorCvFor(jobKey: string, go: (href: string) => void): P
   }).catch(() => null);
   const body = (await response?.json().catch(() => null)) as { id?: string; error?: string } | null;
   if (response?.ok && body?.id) {
-    go(`/dashboard/cv?id=${body.id}`);
+    go(`/dashboard/cv/${body.id}`);
     return;
   }
   if (response?.status === 409) {
     toast("Make your main CV first", {
       description: "Tailored CVs start from it.",
-      action: { label: "Open the CV maker", onClick: () => go("/dashboard/cv") },
+      action: { label: "Create your CV", onClick: () => go("/dashboard/cv/main") },
     });
     return;
   }

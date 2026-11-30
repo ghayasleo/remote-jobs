@@ -3,7 +3,7 @@ import "server-only";
 import { getJob } from "@/lib/data/jobs";
 import { postingText } from "@/lib/data/job-boards/sanitize";
 import { db } from "@/lib/db";
-import { cleanCvData, starterCv, type CvData, type CvRecord, type CvSummary } from "./model";
+import { cleanCvData, starterCv, type CvData, type CvRecord } from "./model";
 import { tailorCv } from "./tailor";
 
 // A person's CVs in the database: the main one and the ones tailored to saved
@@ -24,17 +24,15 @@ function toRecord(row: Row): CvRecord {
   };
 }
 
-const summary = ({ id, kind, jobKey, title, updatedAt }: CvRecord): CvSummary => ({ id, kind, jobKey, title, updatedAt });
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The main CV (null until it's first saved) and the tailored ones, newest first. */
-export async function listCvs(userId: string): Promise<{ main: CvRecord | null; tailored: CvSummary[] }> {
+export async function listCvs(userId: string): Promise<{ main: CvRecord | null; tailored: CvRecord[] }> {
   const rows = (await db()`
     select id, kind, job_key, title, data, gaps, updated_at from cvs
     where user_id = ${userId} order by updated_at desc`) as Row[];
   const records = rows.map(toRecord);
-  return { main: records.find((record) => record.kind === "main") ?? null, tailored: records.filter((record) => record.kind === "tailored").map(summary) };
+  return { main: records.find((record) => record.kind === "main") ?? null, tailored: records.filter((record) => record.kind === "tailored") };
 }
 
 export async function getCv(userId: string, id: string): Promise<CvRecord | null> {
