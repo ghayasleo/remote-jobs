@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // server once and is never sent back: this only ever shows which company it's
 // for, its model and its last four characters.
 
-type KeyStatus = { provider: Provider; providerLabel: string; model: string; hint: string; addedAt: string; runsThisMonth: number };
+export type KeyStatus = { provider: Provider; providerLabel: string; model: string; hint: string; addedAt: string; runsThisMonth: number };
 type Model = { id: string; label: string };
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
@@ -28,7 +28,7 @@ async function call(method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown,
   return { ok: Boolean(response?.ok), data };
 }
 
-function KeyForm({ onSaved, onCancel }: { onSaved: (key: KeyStatus, models: Model[]) => void; onCancel?: () => void }) {
+export function KeyForm({ onSaved, onCancel }: { onSaved: (key: KeyStatus, models: Model[]) => void; onCancel?: () => void }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

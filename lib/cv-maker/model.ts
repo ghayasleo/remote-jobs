@@ -4,6 +4,7 @@
 // Shared by the browser, the API routes and the account MCP server.
 
 import { z } from "zod";
+import type { CvAnalysis, CvChange } from "./ai-tailor";
 
 // The PDF's typeface, serif or sans-serif. Kept under the old layout names so
 // saved CVs keep their choice.
@@ -105,6 +106,9 @@ export type CvRecord = {
   data: CvData;
   /** For a tailored CV: what the posting asks for that the CV doesn't show. */
   gaps: string[];
+  /** For a CV tailored with AI: how the person fits the role, and what the rewrite changed. */
+  analysis: CvAnalysis | null;
+  changes: CvChange[];
   updatedAt: string;
 };
 

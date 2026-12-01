@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { SuggestionsContext } from "./fields";
 import { CV_FILE_TYPES, ImportDialog, ImportNote, takeImportNote, useOpenOnFileDrag, type CvImport, type ImportNoteData } from "./import-dialog";
 import { PaidPlanNote } from "./paid-plan";
+import { TailoredFit } from "./tailored-fit";
 import { CvPreview } from "./preview";
 import { AddSection, BasicsEditor, DesignControls, RemoteEditor, SectionEditor, type Change } from "./sections";
 
@@ -238,8 +239,14 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     setBusy(true);
     dirty.current = false;
     // The server replaces the copy only once it can make the new one (it's part of the paid plan).
-    await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
+    const outcome = await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
     setBusy(false);
+    if (outcome === "needs-key") {
+      toast("Add your AI key to tailor CVs", {
+        description: "It's on your account page.",
+        action: { label: "Add key", onClick: () => router.push("/dashboard/account") },
+      });
+    }
   };
 
   if (loadError) {
@@ -341,6 +348,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       </header>
 
       {!paid && <PaidPlanNote className="mb-6" />}
+      {tailored && record && <TailoredFit analysis={record.analysis} changes={record.changes} />}
 
       {/* Phones: one at a time. */}
       <div className="mb-6 flex rounded-full border p-1 lg:hidden" role="tablist" aria-label="Show">

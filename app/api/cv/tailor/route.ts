@@ -4,9 +4,13 @@ import { CV_MAKER_ENABLED } from "@/lib/features";
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
+// The model can take a minute or two to think a rewrite through.
+export const maxDuration = 300;
+
 /**
  * Makes (or finds) the CV tailored to one job: { jobKey: "company/id" }, with
- * again: true to make it afresh from the main CV. Paid plan only (402).
+ * again: true to make it afresh from the main CV. Paid plan only (402); runs
+ * on the person's own AI key (428 when there isn't one).
  */
 export async function POST(request: Request) {
   if (!CV_MAKER_ENABLED) return Response.json({ error: "Not found" }, { status: 404 });
