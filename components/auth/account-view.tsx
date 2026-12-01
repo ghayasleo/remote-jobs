@@ -15,6 +15,7 @@ import { signOutAndForget } from "@/lib/sync";
 import { useTrackedJobs } from "@/lib/tracker";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
+import { AiKeyPanel } from "./ai-key-panel";
 import { Avatar } from "./avatar";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -137,6 +138,7 @@ export function AccountView() {
         </section>
 
         <div className="grid content-start gap-4">
+          {CV_MAKER_ENABLED && <AiKeyPanel />}
           {ACCOUNT_MCP_ENABLED && (
             <section className={cn(surface, "p-5 sm:p-6")}>
               <h2 className="flex items-center gap-2 text-lg font-bold">

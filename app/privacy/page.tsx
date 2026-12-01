@@ -75,6 +75,21 @@ export default function PrivacyPage() {
         </LegalSection>
       )}
 
+      {CV_MAKER_ENABLED && (
+        <LegalSection title="Your AI key">
+          <p>
+            Tailoring a CV runs on an API key you add from Anthropic, OpenAI, Google or OpenRouter. We store it encrypted,
+            with a secret that isn&apos;t kept in our database, and we never show it again: only which company it&apos;s
+            for and its last four characters. We use it only when you ask us to tailor a CV.
+          </p>
+          <p>
+            Then your CV and the job posting are sent, with your key, to the company your key is for, and their terms and
+            privacy policy apply to it. We keep how many CVs you tailored and their size, not what was sent. Remove the key,
+            or delete your account, and it&apos;s gone.
+          </p>
+        </LegalSection>
+      )}
+
       <LegalSection title="Cookies">
         <ul>
           <li>
