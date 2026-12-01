@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckIcon, FileCheckIcon, LoaderCircleIcon } from "lucide-react";
+import { KeyForm } from "@/components/auth/ai-key-panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { openSignIn, useProfile } from "@/lib/auth/client";
@@ -70,6 +71,16 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [tailoring, setTailoring] = useState(false);
+  // Tailoring runs on the person's own AI key; without one, it's asked for here and tailoring carries on.
+  const [needsKey, setNeedsKey] = useState(false);
+
+  const tailor = async () => {
+    setNeedsKey(false);
+    setTailoring(true);
+    const outcome = await tailorCvFor(jobKey, (href) => router.push(href));
+    setTailoring(false);
+    if (outcome === "needs-key") setNeedsKey(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -200,7 +211,19 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
         </section>
       )}
       <div className="grid gap-2 border-t pt-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        {needsKey && (
+          <section className="grid gap-1" aria-labelledby="add-key-heading">
+            <h3 id="add-key-heading" className="text-sm font-semibold">
+              Add your AI key
+            </h3>
+            <p className="text-sm text-pretty text-muted-foreground">
+              Tailoring runs on your own key from Anthropic, OpenAI, Google Gemini or OpenRouter. It&apos;s stored encrypted
+              and never shown again.
+            </p>
+            <KeyForm onSaved={tailor} onCancel={() => setNeedsKey(false)} />
+          </section>
+        )}
+        <div className={cn("flex flex-wrap items-center justify-end gap-2", needsKey && "hidden")}>
           <Button asChild variant="ghost" className="h-10 rounded-full px-4">
             <Link href="/dashboard/cv/main">Edit main CV</Link>
           </Button>
@@ -209,22 +232,18 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
               <Link href={`/dashboard/cv/${match.tailoredId}`}>Open your tailored copy</Link>
             </Button>
           ) : (
-            <Button
-              className="h-10 rounded-full px-4"
-              disabled={tailoring}
-              onClick={async () => {
-                setTailoring(true);
-                await tailorCvFor(jobKey, (href) => router.push(href));
-                setTailoring(false);
-              }}
-            >
+            <Button className="h-10 rounded-full px-4" disabled={tailoring} onClick={tailor}>
               {tailoring && <LoaderCircleIcon className="animate-spin" aria-hidden />}
-              Make a tailored copy
+              {tailoring ? "Tailoring…" : "Make a tailored copy"}
             </Button>
           )}
         </div>
-        {!match.tailoredId && (
-          <p className="text-right text-xs text-muted-foreground">It puts what matches first. Add missing skills only where they&apos;re true.</p>
+        {!match.tailoredId && !needsKey && (
+          <p className="text-right text-xs text-muted-foreground" aria-live="polite">
+            {tailoring
+              ? "Rewriting your CV for this role. It can take a minute."
+              : "It rewrites your CV toward this role, using only what's in it."}
+          </p>
         )}
       </div>
     </>

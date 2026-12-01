@@ -4,16 +4,30 @@ import { getJob } from "@/lib/data/jobs";
 import { postingLines } from "@/lib/data/job-boards/sanitize";
 import { compareWithRole } from "@/lib/cv/analyze";
 import { whereNote, yearsNote, type FitNote } from "@/lib/cv/fit";
+import { generateJson } from "@/lib/ai/generate";
+import { aiAccessFor, overHourlyLimit, recordUsage } from "@/lib/ai/keys";
+import { ProviderError } from "@/lib/ai/providers";
 import { db } from "@/lib/db";
 import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 import { cleanCvData, cvPlainText, starterCv, type CvData, type CvRecord } from "./model";
+import { TAILOR_SYSTEM, TailorAnswer, applyRewrite, cleanAnalysis, cleanChanges, tailorPrompt } from "./ai-tailor";
 import { jobText, tailorCv } from "./tailor";
 
 // A person's CVs in the database: the main one and the ones tailored to saved
 // jobs. Shared by the CV API routes and the account MCP server, so both see
 // and change the same thing.
 
-type Row = { id: string; kind: "main" | "tailored"; job_key: string | null; title: string; data: unknown; gaps: unknown; updated_at: Date | string };
+type Row = {
+  id: string;
+  kind: "main" | "tailored";
+  job_key: string | null;
+  title: string;
+  data: unknown;
+  gaps: unknown;
+  analysis: unknown;
+  changes: unknown;
+  updated_at: Date | string;
+};
 
 function toRecord(row: Row): CvRecord {
   return {
@@ -23,6 +37,8 @@ function toRecord(row: Row): CvRecord {
     title: row.title,
     data: cleanCvData(row.data) ?? starterCv(),
     gaps: Array.isArray(row.gaps) ? row.gaps.filter((gap): gap is string => typeof gap === "string") : [],
+    analysis: cleanAnalysis(row.analysis),
+    changes: cleanChanges(row.changes),
     updatedAt: new Date(row.updated_at).toISOString(),
   };
 }
@@ -32,7 +48,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The main CV (null until it's first saved) and the tailored ones, newest first. */
 export async function listCvs(userId: string): Promise<{ main: CvRecord | null; tailored: CvRecord[] }> {
   const rows = (await db()`
-    select id, kind, job_key, title, data, gaps, updated_at from cvs
+    select id, kind, job_key, title, data, gaps, analysis, changes, updated_at from cvs
     where user_id = ${userId} order by updated_at desc`) as Row[];
   const records = rows.map(toRecord);
   return { main: records.find((record) => record.kind === "main") ?? null, tailored: records.filter((record) => record.kind === "tailored") };
@@ -41,7 +57,7 @@ export async function listCvs(userId: string): Promise<{ main: CvRecord | null; 
 export async function getCv(userId: string, id: string): Promise<CvRecord | null> {
   if (!UUID.test(id)) return null;
   const [row] = (await db()`
-    select id, kind, job_key, title, data, gaps, updated_at from cvs where user_id = ${userId} and id = ${id}`) as Row[];
+    select id, kind, job_key, title, data, gaps, analysis, changes, updated_at from cvs where user_id = ${userId} and id = ${id}`) as Row[];
   return row ? toRecord(row) : null;
 }
 
@@ -51,7 +67,7 @@ export async function saveMainCv(userId: string, data: CvData): Promise<CvRecord
     values (${userId}, 'main', 'Main CV', ${JSON.stringify(data)}::jsonb)
     on conflict (user_id) where kind = 'main'
     do update set data = excluded.data, updated_at = now()
-    returning id, kind, job_key, title, data, gaps, updated_at`) as Row[];
+    returning id, kind, job_key, title, data, gaps, analysis, changes, updated_at`) as Row[];
   return toRecord(row);
 }
 
@@ -60,7 +76,7 @@ export async function saveCv(userId: string, id: string, data: CvData): Promise<
   const [row] = (await db()`
     update cvs set data = ${JSON.stringify(data)}::jsonb, updated_at = now()
     where user_id = ${userId} and id = ${id}
-    returning id, kind, job_key, title, data, gaps, updated_at`) as Row[];
+    returning id, kind, job_key, title, data, gaps, analysis, changes, updated_at`) as Row[];
   return row ? toRecord(row) : null;
 }
 
@@ -144,10 +160,16 @@ export type TailorResult =
   | { ok: true; record: CvRecord; created: boolean; matched: string[] }
   | { ok: false; status: number; error: string };
 
+/** 428: tailoring runs on the person's own AI key, and there isn't one yet. */
+export const NEEDS_KEY = "Add your AI key to tailor CVs.";
+
 /**
  * A copy of the main CV tailored to one job ("company/id"). If one already
  * exists for that job it's returned as it is, so edits made to it are never
- * overwritten, unless `again` asks for it to be made afresh. Paid plan only.
+ * overwritten, unless `again` asks for it to be made afresh. Paid plan only,
+ * and it runs on the person's own AI key: the model rewrites the headline,
+ * summary and bullets toward the role and says how the person fits it, and
+ * every line of its answer is checked before it's used (lib/cv-maker/ai-tailor.ts).
  */
 export async function tailorForJob(userId: string, jobKey: string, { again = false } = {}): Promise<TailorResult> {
   if (!validKey(jobKey)) return { ok: false, status: 400, error: "Which job?" };
@@ -155,25 +177,44 @@ export async function tailorForJob(userId: string, jobKey: string, { again = fal
 
   if (!again) {
     const [existing] = (await db()`
-      select id, kind, job_key, title, data, gaps, updated_at from cvs
+      select id, kind, job_key, title, data, gaps, analysis, changes, updated_at from cvs
       where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`) as Row[];
     if (existing) return { ok: true, record: toRecord(existing), created: false, matched: [] };
   }
 
   const { main } = await listCvs(userId);
   if (!main) return { ok: false, status: 409, error: "Make your main CV first; tailored CVs start from it." };
+  const access = await aiAccessFor(userId);
+  if (!access) return { ok: false, status: 428, error: NEEDS_KEY };
+  if (await overHourlyLimit(userId, "tailor")) return { ok: false, status: 429, error: "That's a lot of tailoring in an hour. Try again a little later." };
   const posting = await postingFor(userId, jobKey);
   if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };
-  const tailoring = tailorCv(main.data, { title: posting.title, text: posting.text });
+
+  const cleanPosting = { title: posting.title, companyName: posting.companyName, text: jobText(posting.text) };
+  let answer: TailorAnswer;
+  try {
+    const result = await generateJson(access, { system: TAILOR_SYSTEM, prompt: tailorPrompt(main.data, cleanPosting), schema: TailorAnswer, name: "tailored_cv" });
+    answer = result.data;
+    await recordUsage(userId, { kind: "tailor", provider: access.provider, model: access.model, ...result.usage, ok: true });
+  } catch (error) {
+    await recordUsage(userId, { kind: "tailor", provider: access.provider, model: access.model, ok: false });
+    return { ok: false, status: 502, error: error instanceof ProviderError ? error.message : "Couldn't tailor your CV just now." };
+  }
+
+  // The checked rewrite, then the matching lines and skills moved first, with fresh ids.
+  const rewrite = applyRewrite(main.data, answer);
+  const tailoring = tailorCv(rewrite.data, { title: posting.title, text: posting.text });
+  const analysis = cleanAnalysis({ ...answer.fit, model: access.model });
   const title = `${posting.title} at ${posting.companyName}`.slice(0, 200);
   // Making it again: the old copy goes only now that the new one can be made.
   if (again) await db()`delete from cvs where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`;
 
   const [row] = (await db()`
-    insert into cvs (user_id, kind, job_key, title, data, gaps)
-    values (${userId}, 'tailored', ${jobKey}, ${title}, ${JSON.stringify(tailoring.data)}::jsonb, ${JSON.stringify(tailoring.gaps)}::jsonb)
+    insert into cvs (user_id, kind, job_key, title, data, gaps, analysis, changes)
+    values (${userId}, 'tailored', ${jobKey}, ${title}, ${JSON.stringify(tailoring.data)}::jsonb, ${JSON.stringify(tailoring.gaps)}::jsonb,
+      ${analysis ? JSON.stringify(analysis) : null}::jsonb, ${JSON.stringify(rewrite.changes)}::jsonb)
     on conflict (user_id, job_key) where kind = 'tailored' do nothing
-    returning id, kind, job_key, title, data, gaps, updated_at`) as Row[];
+    returning id, kind, job_key, title, data, gaps, analysis, changes, updated_at`) as Row[];
   if (!row) return tailorForJob(userId, jobKey);
   return { ok: true, record: toRecord(row), created: true, matched: tailoring.matched };
 }

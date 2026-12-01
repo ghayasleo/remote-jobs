@@ -2,12 +2,15 @@
 
 import { toast } from "sonner";
 
+export type TailorOutcome = "done" | "needs-key" | "failed";
+
 /**
  * Makes (or opens) the CV tailored to a job and goes to it, or tells the
  * person why it couldn't (with a way forward). `again` makes it afresh from
- * the main CV, replacing the copy there is.
+ * the main CV, replacing the copy there is. "needs-key" (no AI key yet) is
+ * left to the caller, which asks for one.
  */
-export async function tailorCvFor(jobKey: string, go: (href: string) => void, { again = false } = {}): Promise<boolean> {
+export async function tailorCvFor(jobKey: string, go: (href: string) => void, { again = false } = {}): Promise<TailorOutcome> {
   const response = await fetch("/api/cv/tailor", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -16,15 +19,16 @@ export async function tailorCvFor(jobKey: string, go: (href: string) => void, { 
   const body = (await response?.json().catch(() => null)) as { id?: string; error?: string } | null;
   if (response?.ok && body?.id) {
     go(`/dashboard/cv/${body.id}`);
-    return true;
+    return "done";
   }
+  if (response?.status === 428) return "needs-key";
   if (response?.status === 409) {
     toast("Make your main CV first", {
       description: "Tailored CVs start from it.",
       action: { label: "Create your CV", onClick: () => go("/dashboard/cv/main") },
     });
-    return false;
+    return "failed";
   }
   toast.error(body?.error ?? "Couldn't tailor your CV just now. Please try again.");
-  return false;
+  return "failed";
 }

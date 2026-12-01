@@ -13,7 +13,7 @@ import { PROVIDERS, type Provider } from "./key-format";
 
 export type ModelOption = { id: string; label: string };
 
-export type ProviderErrorKind = "invalid-key" | "no-credit" | "rate-limited" | "model" | "unavailable";
+export type ProviderErrorKind = "invalid-key" | "no-credit" | "rate-limited" | "model" | "bad-answer" | "unavailable";
 
 /** A provider failure as something safe to show: never the provider's own text, which can echo the request. */
 export class ProviderError extends Error {
@@ -29,6 +29,7 @@ export class ProviderError extends Error {
         "no-credit": `Your ${label} account is out of credit. Add some, then try again.`,
         "rate-limited": `${label} is limiting requests on this key right now. Try again in a minute.`,
         model: `This key can't use the model chosen. Pick another one.`,
+        "bad-answer": "The model's answer couldn't be used. Try again, or pick another model on your account page.",
         unavailable: `Couldn't reach ${label} just now. Try again in a minute.`,
       }[kind],
     );
