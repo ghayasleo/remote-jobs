@@ -1,6 +1,6 @@
 import { currentUser, isSameOrigin } from "@/lib/auth/session";
 import { cleanCvData } from "@/lib/cv-maker/model";
-import { deleteCv, getCv, saveCv } from "@/lib/cv-maker/store";
+import { deleteCv, getCv, saveCv, withJobs } from "@/lib/cv-maker/store";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 
@@ -16,7 +16,9 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/cv/[
   const signedIn = await user();
   if (!signedIn) return Response.json({ error: "Not signed in" }, { status: 401, headers: NO_STORE });
   const [record, paid] = await Promise.all([getCv(signedIn.id, (await params).id), hasPaidPlan(signedIn.id)]);
-  return record ? Response.json({ ...record, paid }, { headers: NO_STORE }) : notFound();
+  if (!record) return notFound();
+  const [withJob] = await withJobs([record]);
+  return Response.json({ ...withJob, paid }, { headers: NO_STORE });
 }
 
 export async function PUT(request: Request, { params }: RouteContext<"/api/cv/[id]">) {

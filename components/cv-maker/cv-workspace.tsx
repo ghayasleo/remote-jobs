@@ -18,6 +18,7 @@ import { jobPath } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
 import { SuggestionsContext } from "./fields";
 import { CV_FILE_TYPES, ImportDialog, ImportNote, takeImportNote, useOpenOnFileDrag, type CvImport, type ImportNoteData } from "./import-dialog";
+import { CompanyLogo } from "@/components/company/company-logo";
 import { PaidPlanNote } from "./paid-plan";
 import { TailoredFit } from "./tailored-fit";
 import { CvPreview } from "./preview";
@@ -275,7 +276,8 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
   const tailored = record?.kind === "tailored";
   const empty = isEmptyCv(cv);
   const [company, ...rest] = (record?.jobKey ?? "").split("/");
-  const jobHref = tailored && company && rest.length > 0 ? jobPath({ company, id: rest.join("/"), title: record?.title ?? "" }) : null;
+  const job = tailored ? record?.job : undefined;
+  const jobHref = job?.href ?? (tailored && company && rest.length > 0 ? jobPath({ company, id: rest.join("/"), title: record?.title ?? "" }) : null);
 
   return (
     <SuggestionsContext.Provider value={byTarget}>
@@ -290,25 +292,29 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
           </Link>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em] text-balance">
-              {tailored ? record?.title : "Main CV"}
+              {job ? job.title : tailored ? record?.title : "Main CV"}
             </h1>
             <SaveStatus state={save} />
           </div>
           {tailored && record && (
             <div className="mt-2 max-w-[36rem] text-sm text-pretty">
-              <p className="text-muted-foreground">
-                {record.gaps.length > 0 ? (
-                  <>
-                    The posting also asks for <span className="text-foreground">{record.gaps.join(", ")}</span>. Add them only where they&apos;re true.
-                  </>
-                ) : (
-                  "Your CV already names every skill the posting asks for."
-                )}
-              </p>
+              {job && (
+                <p className="flex items-center gap-2">
+                  <CompanyLogo name={job.companyName} domain={job.domain} size="xs" />
+                  <span className="font-medium">{job.companyName}</span>
+                  {!job.open && <span className="text-muted-foreground">· Job closed</span>}
+                </p>
+              )}
+              {/* Skills the posting names that the CV doesn't, when there's no AI fit saying it better. */}
+              {!record.analysis && record.gaps.length > 0 && (
+                <p className="mt-2 text-muted-foreground">
+                  Not on your CV: <span className="text-foreground">{record.gaps.join(", ")}</span>
+                </p>
+              )}
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 {jobHref && (
                   <Link href={jobHref} className="font-medium text-primary underline-offset-4 hover:underline">
-                    Read the posting
+                    Open the job
                   </Link>
                 )}
                 {paid && (

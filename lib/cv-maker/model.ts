@@ -109,8 +109,12 @@ export type CvRecord = {
   /** For a CV tailored with AI: how the person fits the role, and what the rewrite changed. */
   analysis: CvAnalysis | null;
   changes: CvChange[];
+  /** For a tailored CV, in lists: the job it's for, as it's listed now. */
+  job?: CvJob;
   updatedAt: string;
 };
+
+export type CvJob = { title: string; companyName: string; domain: string | null; location: string; open: boolean; href: string };
 
 /** Where a CV opens: the main one at /dashboard/cv/main, a tailored one by its id. The list of them is /dashboard/cv. */
 export const cvPath = (cv: Pick<CvRecord, "id" | "kind">) => (cv.kind === "main" ? "/dashboard/cv/main" : `/dashboard/cv/${cv.id}`);

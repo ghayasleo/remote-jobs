@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DownloadIcon, EllipsisIcon, LoaderCircleIcon, PlusIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
+import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { surface } from "@/components/ui/surface";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { ImportDialog, saveImportAsMain, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
 import { PaidPlanNote } from "./paid-plan";
 
-type Cvs = { main: CvRecord | null; tailored: CvRecord[]; paid: boolean };
+type Cvs = { main: CvRecord | null; tailored: CvRecord[]; paid: boolean; ai: { providerLabel: string; modelLabel: string } | null };
 
 const edited = (iso: string) => {
   const date = new Date(iso);
@@ -27,9 +28,19 @@ const edited = (iso: string) => {
 };
 
 const postingHref = (cv: CvRecord) => {
+  if (cv.job) return cv.job.href;
   const [company, ...rest] = (cv.jobKey ?? "").split("/");
   return company && rest.length > 0 ? jobPath({ company, id: rest.join("/"), title: cv.title }) : null;
 };
+
+/** "Meets 4 of 6 requirements": from the AI fit, when the copy was tailored with it. */
+function fitLine(cv: CvRecord) {
+  const needs = cv.analysis?.mustHaves ?? [];
+  if (needs.length === 0) return null;
+  const met = needs.filter((need) => need.met === "yes").length;
+  const partly = needs.filter((need) => need.met === "partly").length;
+  return `Meets ${met} of ${needs.length} requirements${partly > 0 ? `, ${partly} partly` : ""}`;
+}
 
 /**
  * One CV in the list. The whole row opens it; the download and the menu sit
@@ -54,16 +65,38 @@ function CvRow({
 }) {
   const empty = isEmptyCv(cv.data);
   const posting = postingHref(cv);
+  const job = cv.job;
+  const fit = fitLine(cv);
   return (
-    <li className="relative flex items-center gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-muted/50 sm:px-5 dark:hover:bg-white/[0.03]">
+    <li
+      className={cn(
+        "relative flex gap-3 px-4 transition-colors duration-150 hover:bg-muted/50 sm:px-5 dark:hover:bg-white/[0.03]",
+        job ? "items-start gap-4 py-4" : "items-center py-3.5",
+      )}
+    >
+      {job && <CompanyLogo name={job.companyName} domain={job.domain} />}
       <div className="min-w-0 flex-1">
         <Link
           href={cvPath(cv)}
-          className="line-clamp-2 font-medium outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+          className={cn(
+            "line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset",
+            job ? "font-semibold" : "font-medium",
+          )}
         >
-          {title}
+          {job ? job.title : title}
         </Link>
-        <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{detail}</p>
+        {job ? (
+          <>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">{[job.companyName, job.location].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm tabular-nums">
+              {fit && <span>{fit}</span>}
+              <span className="text-muted-foreground">{detail}</span>
+              {!job.open && <span className="text-muted-foreground">Job closed</span>}
+            </p>
+          </>
+        ) : (
+          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{detail}</p>
+        )}
       </div>
       <div className="relative flex shrink-0 items-center gap-1">
         <Button
@@ -95,7 +128,7 @@ function CvRow({
             </DropdownMenuItem>
             {posting && (
               <DropdownMenuItem asChild className="rounded-lg px-2 py-2">
-                <Link href={posting}>Read the posting</Link>
+                <Link href={posting}>{job?.open === false ? "The job (closed)" : "Open the job"}</Link>
               </DropdownMenuItem>
             )}
             {onDelete && (
@@ -200,7 +233,7 @@ export function CvLibrary() {
   if (loadError) return <p className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground">{loadError}</p>;
   if (!cvs) return <div className="h-96" aria-busy="true" />;
 
-  const { main, tailored, paid } = cvs;
+  const { main, tailored, paid, ai } = cvs;
   const importButton = (label: string, className: string) => (
     <Button variant="outline" className={className} disabled={saving} onClick={() => setImportOpen(true)}>
       {saving ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
@@ -212,7 +245,17 @@ export function CvLibrary() {
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">Your CVs</h1>
-        {main && paid && importButton("Import CV", "h-10 rounded-full px-4")}
+        <div className="flex flex-wrap items-center gap-2">
+          {paid && (
+            <Button asChild variant="outline" className="h-10 rounded-full px-4">
+              <Link href="/dashboard/cv/ai">
+                AI tailoring
+                <span className="text-muted-foreground">{ai ? ai.providerLabel : "Off"}</span>
+              </Link>
+            </Button>
+          )}
+          {main && paid && importButton("Import CV", "h-10 rounded-full px-4")}
+        </div>
       </header>
 
       {!paid && <PaidPlanNote className="mb-8" hasCvs={Boolean(main)} />}
@@ -273,7 +316,7 @@ export function CvLibrary() {
                 <Link href="/jobs" className="font-medium text-foreground underline-offset-4 hover:underline">
                   Open a job
                 </Link>{" "}
-                and choose Match my CV to make a copy for it.
+                and choose Match my CV to tailor a copy to it.
               </p>
             )}
           </section>

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { PROVIDERS, isProvider, keyHint, type Provider } from "./key-format";
+import { PROVIDERS, isProvider, keyHint, modelLabel, type Provider } from "./key-format";
 import { needsResealing, seal, unseal, type Sealed } from "./vault";
 
 // A person's stored API key and how much the AI tools have been used. The key
@@ -24,6 +24,7 @@ export type KeyStatus = {
   provider: Provider;
   providerLabel: string;
   model: string;
+  modelLabel: string;
   hint: string;
   addedAt: string;
   lastUsedAt: string | null;
@@ -44,6 +45,7 @@ export async function keyStatus(userId: string): Promise<KeyStatus | null> {
     provider: row.provider,
     providerLabel: PROVIDERS[row.provider].label,
     model: row.model,
+    modelLabel: modelLabel(row.model),
     hint: row.hint,
     addedAt: iso(row.created_at),
     lastUsedAt: row.last_used_at ? iso(row.last_used_at) : null,

@@ -3,7 +3,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { ApiError as GoogleApiError, GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
-import { PROVIDERS, type Provider } from "./key-format";
+import { PROVIDERS, modelLabel, type Provider } from "./key-format";
 
 // Talking to the AI company a person's key is for: checking the key and
 // listing the models it can use. Each call takes the key for that one call
@@ -72,11 +72,7 @@ export const openAiClient = (provider: "openai" | "openrouter", key: string, tim
 export const googleClient = (key: string, timeout = TIMEOUT) => new GoogleGenAI({ apiKey: key, vertexai: false, httpOptions: { timeout } });
 
 // Claude models the CV tools are written for (adaptive thinking, structured output), best first.
-const CLAUDE: ModelOption[] = [
-  { id: "claude-opus-5-5", label: "Claude Opus 5.5 (best)" },
-  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
-  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (cheapest)" },
-];
+const CLAUDE: ModelOption[] = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"].map((id) => ({ id, label: modelLabel(id) }));
 
 const version = (id: string) => Number(/(\d+(?:\.\d+)?)/.exec(id)?.[1] ?? 0);
 const small = (id: string) => /\b(mini|nano|lite|flash-lite)\b|-mini|-nano|-lite/i.test(id);
