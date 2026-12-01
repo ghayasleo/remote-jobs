@@ -10,6 +10,7 @@ import { getCompany } from "@/lib/data/companies";
 import { getJob } from "@/lib/data/jobs";
 import { db } from "@/lib/db";
 import { jobPath } from "@/lib/jobs";
+import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { TRACK_STATUSES, TRACK_STATUS_KEYS, cleanTrackedJob, trackKey, withStatus, type TrackStatus, type TrackedJob } from "@/lib/tracker-model";
 import { siteOrigin } from "./data";
@@ -350,6 +351,7 @@ export function registerAccountTools(server: McpServer) {
         const { userId, url } = account(ctx);
         const clean = cleanCvData(data);
         if (!clean) return failure("That isn't valid CV data. Use the shape get_cv returns.");
+        if (!(await hasPaidPlan(userId))) return failure(PAID_ONLY);
         const saved = id ? await saveCv(userId, id, clean) : await saveMainCv(userId, clean);
         if (!saved) return failure("There's no CV with that id.");
         return answer({ saved: true, id: saved.id, suggestions: cvSuggestions(saved.data).length, url: url(cvPath(saved)) });
