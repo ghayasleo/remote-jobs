@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellIcon, BotIcon, BriefcaseIcon, Building2Icon, ChevronRightIcon, FileTextIcon, LogOutIcon, Trash2Icon, UnplugIcon } from "lucide-react";
+import { BellIcon, BotIcon, BriefcaseIcon, Building2Icon, ChevronRightIcon, FileTextIcon, LogOutIcon, SparklesIcon, Trash2Icon, UnplugIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { surface } from "@/components/ui/surface";
@@ -15,7 +15,6 @@ import { signOutAndForget } from "@/lib/sync";
 import { useTrackedJobs } from "@/lib/tracker";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
-import { AiKeyPanel } from "./ai-key-panel";
 import { Avatar } from "./avatar";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -84,7 +83,12 @@ export function AccountView() {
   const kept = [
     { href: "/dashboard/jobs", icon: BriefcaseIcon, label: "Saved jobs", detail: `${plural(jobs, "job", "jobs")}, with statuses and notes` },
     { href: "/dashboard/companies", icon: Building2Icon, label: "Saved companies", detail: plural(companies, "company", "companies") },
-    ...(CV_MAKER_ENABLED ? [{ href: "/dashboard/cv", icon: FileTextIcon, label: "CVs", detail: "Your main CV and its tailored copies" }] : []),
+    ...(CV_MAKER_ENABLED
+      ? [
+          { href: "/dashboard/cv", icon: FileTextIcon, label: "CVs", detail: "Your main CV and the copies tailored to jobs" },
+          { href: "/dashboard/cv/ai", icon: SparklesIcon, label: "AI tailoring", detail: "Your AI provider, API key and model" },
+        ]
+      : []),
     { href: "/dashboard/alerts", icon: BellIcon, label: "Job alerts", detail: "The searches you get notified about" },
   ];
 
@@ -138,7 +142,6 @@ export function AccountView() {
         </section>
 
         <div className="grid content-start gap-4">
-          {CV_MAKER_ENABLED && <AiKeyPanel />}
           {ACCOUNT_MCP_ENABLED && (
             <section className={cn(surface, "p-5 sm:p-6")}>
               <h2 className="flex items-center gap-2 text-lg font-bold">

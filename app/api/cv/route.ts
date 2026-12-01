@@ -1,19 +1,24 @@
 import { currentUser, isSameOrigin } from "@/lib/auth/session";
 import { cleanCvData } from "@/lib/cv-maker/model";
-import { listCvs, saveMainCv } from "@/lib/cv-maker/store";
+import { keyStatus } from "@/lib/ai/keys";
+import { listCvs, saveMainCv, withJobs } from "@/lib/cv-maker/store";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 
 const NO_STORE = { "cache-control": "private, no-store" };
 const notFound = () => Response.json({ error: "Not found" }, { status: 404 });
 
-/** The signed-in person's main CV and their tailored ones, and whether they can change them (the paid plan). */
+/**
+ * The signed-in person's main CV and their tailored ones (each with its job),
+ * whether they can change them (the paid plan), and which AI tailors them.
+ */
 export async function GET() {
   if (!CV_MAKER_ENABLED) return notFound();
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401, headers: NO_STORE });
-  const [cvs, paid] = await Promise.all([listCvs(user.id), hasPaidPlan(user.id)]);
-  return Response.json({ ...cvs, paid }, { headers: NO_STORE });
+  const [cvs, paid, key] = await Promise.all([listCvs(user.id), hasPaidPlan(user.id), keyStatus(user.id)]);
+  const ai = key ? { providerLabel: key.providerLabel, modelLabel: key.modelLabel } : null;
+  return Response.json({ main: cvs.main, tailored: await withJobs(cvs.tailored), paid, ai }, { headers: NO_STORE });
 }
 
 /** Saves the main CV. Paid plan only (402). */

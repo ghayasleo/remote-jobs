@@ -22,18 +22,19 @@ async function signedIn(request: Request, { write }: { write: boolean }) {
   return { user };
 }
 
-/** The key's status; with ?models=1, also the models it can use (asked of the provider, with the key). */
+/** The key's status and whether one can be added; with ?models=1, also the models it can use (asked of the provider, with the key). */
 export async function GET(request: Request) {
   const { user, error } = await signedIn(request, { write: false });
   if (error) return error;
-  const status = await keyStatus(user.id);
-  if (!status || new URL(request.url).searchParams.get("models") !== "1") return json({ key: status, ready: vaultReady() });
+  const [status, paid] = await Promise.all([keyStatus(user.id), hasPaidPlan(user.id)]);
+  const base = { key: status, ready: vaultReady(), paid };
+  if (!status || new URL(request.url).searchParams.get("models") !== "1") return json(base);
   const access = await aiAccessFor(user.id);
-  if (!access) return json({ key: status, ready: vaultReady(), models: [] });
+  if (!access) return json({ ...base, models: [] });
   try {
-    return json({ key: status, ready: true, models: await listModels(access.provider, access.key) });
+    return json({ ...base, models: await listModels(access.provider, access.key) });
   } catch (failure) {
-    return json({ key: status, ready: true, models: [], error: failure instanceof ProviderError ? failure.message : "Couldn't list the models." });
+    return json({ ...base, models: [], error: failure instanceof ProviderError ? failure.message : "Couldn't list the models." });
   }
 }
 

@@ -1,6 +1,8 @@
 import "server-only";
 
-import { getJob } from "@/lib/data/jobs";
+import { getCompany } from "@/lib/data/companies";
+import { getJob, getRemoteJobs } from "@/lib/data/jobs";
+import { jobPath } from "@/lib/jobs";
 import { postingLines } from "@/lib/data/job-boards/sanitize";
 import { compareWithRole } from "@/lib/cv/analyze";
 import { whereNote, yearsNote, type FitNote } from "@/lib/cv/fit";
@@ -46,6 +48,35 @@ function toRecord(row: Row): CvRecord {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The main CV (null until it's first saved) and the tailored ones, newest first. */
+/** Tailored CVs with the job each is for: its title, company and logo, and whether it's still open. */
+export async function withJobs(records: CvRecord[]): Promise<CvRecord[]> {
+  if (!records.some((record) => record.kind === "tailored" && record.jobKey)) return records;
+  const open = new Map<string, Awaited<ReturnType<typeof getRemoteJobs>>[number]>();
+  for (const job of await getRemoteJobs()) for (const id of [job.id, ...(job.mergedIds ?? [])]) open.set(`${job.company}/${id}`, job);
+  return Promise.all(
+    records.map(async (record) => {
+      if (record.kind !== "tailored" || !record.jobKey) return record;
+      const [slug, ...rest] = record.jobKey.split("/");
+      const listing = open.get(record.jobKey);
+      const company = listing ? null : await getCompany(slug);
+      const companyName = listing?.companyName ?? company?.name ?? slug;
+      // Saved as "<role> at <company>" when it was made.
+      const title = listing?.title ?? (record.title.endsWith(` at ${companyName}`) ? record.title.slice(0, -` at ${companyName}`.length) : record.title);
+      return {
+        ...record,
+        job: {
+          title,
+          companyName,
+          domain: listing?.domain ?? company?.domain ?? null,
+          location: listing?.location ?? "",
+          open: Boolean(listing),
+          href: jobPath({ company: slug, id: rest.join("/"), title }),
+        },
+      };
+    }),
+  );
+}
+
 export async function listCvs(userId: string): Promise<{ main: CvRecord | null; tailored: CvRecord[] }> {
   const rows = (await db()`
     select id, kind, job_key, title, data, gaps, analysis, changes, updated_at from cvs
@@ -87,7 +118,7 @@ export async function deleteCv(userId: string, id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-type Posting = { title: string; companyName: string; text: string; location: string; locations: string[]; companyRegion: string | null };
+type Posting = { title: string; companyName: string; domain: string | null; text: string; location: string; locations: string[]; companyRegion: string | null };
 
 /** A job's posting: the live one while it's open, otherwise what was saved with it. Null if it's gone. */
 async function postingFor(userId: string, jobKey: string): Promise<Posting | null> {
@@ -99,6 +130,7 @@ async function postingFor(userId: string, jobKey: string): Promise<Posting | nul
     return {
       title: job.role.title,
       companyName: job.company.name,
+      domain: job.company.domain,
       text: job.detail ? postingLines(job.detail.html) : "",
       location: job.role.location,
       locations: job.locations,
@@ -107,7 +139,7 @@ async function postingFor(userId: string, jobKey: string): Promise<Posting | nul
   }
   const [saved] = (await db()`select data from tracked_jobs where user_id = ${userId} and job_key = ${jobKey}`) as { data: { title?: string; companyName?: string; location?: string } }[];
   return saved?.data?.title
-    ? { title: saved.data.title, companyName: saved.data.companyName ?? company, text: "", location: saved.data.location ?? "", locations: [], companyRegion: null }
+    ? { title: saved.data.title, companyName: saved.data.companyName ?? company, domain: null, text: "", location: saved.data.location ?? "", locations: [], companyRegion: null }
     : null;
 }
 
@@ -119,6 +151,7 @@ export type MatchResult =
       ok: true;
       title: string;
       companyName: string;
+      domain: string | null;
       /** Skills the posting names that the main CV shows, and the ones it doesn't (the most mentioned, with how many more). */
       found: string[];
       missing: string[];
@@ -141,17 +174,20 @@ export async function matchForJob(userId: string, jobKey: string): Promise<Match
   const posting = await postingFor(userId, jobKey);
   if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };
   const comparison = compareWithRole(cvPlainText(main.data), `${posting.title}\n${jobText(posting.text)}`, { company: posting.companyName });
-  const notes = [whereNote(main.data, posting, posting.companyRegion), yearsNote(main.data, comparison.years)].filter((note) => note !== null);
+  const years = yearsNote(main.data, comparison.years);
+  const notes = [whereNote(main.data, posting, posting.companyRegion), years].filter((note) => note !== null);
   const [copy] = (await db()`select id from cvs where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`) as { id: string }[];
   return {
     ok: true,
     title: posting.title,
     companyName: posting.companyName,
+    domain: posting.domain,
     found: comparison.found.map((skill) => skill.name),
     missing: comparison.missing.slice(0, MISSING_SHOWN).map((skill) => skill.name),
     missingMore: Math.max(0, comparison.missing.length - MISSING_SHOWN),
     notes,
-    requirements: [...comparison.years, ...comparison.constraints],
+    // The years line is already said, against the CV, in the notes.
+    requirements: [...(years ? [] : comparison.years), ...comparison.constraints],
     tailoredId: copy?.id ?? null,
   };
 }
