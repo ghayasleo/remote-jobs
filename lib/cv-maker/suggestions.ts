@@ -24,7 +24,7 @@ const FIRST_PERSON = /\b(i|me|my|myself)\b/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** "Jan 2022", "January 2022", "2022", "01/2022", "2022-01": recognised, so order and format can be checked. */
-function parseDate(value: string): { time: number; format: string } | null {
+export function parseDate(value: string): { time: number; format: string } | null {
   const text = value.trim();
   if (!text) return null;
   const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

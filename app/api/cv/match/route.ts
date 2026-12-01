@@ -15,6 +15,6 @@ export async function GET(request: Request) {
   const jobKey = (new URL(request.url).searchParams.get("job") ?? "").slice(0, 400);
   const result = await matchForJob(user.id, jobKey);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status, headers: NO_STORE });
-  const { title, companyName, found, missing, requirements, tailoredId } = result;
-  return Response.json({ title, companyName, found, missing, requirements, tailoredId }, { headers: NO_STORE });
+  const { title, companyName, found, missing, missingMore, notes, requirements, tailoredId } = result;
+  return Response.json({ title, companyName, found, missing, missingMore, notes, requirements, tailoredId }, { headers: NO_STORE });
 }

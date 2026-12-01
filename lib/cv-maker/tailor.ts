@@ -3,6 +3,7 @@
 // the posting asks for move up, and what the posting wants that the CV
 // doesn't show is listed, for the person to add only where it's true.
 
+import { splitSentences } from "@/lib/cv/analyze";
 import { findSkills } from "@/lib/cv/skills";
 import { cvPlainText, newId, type CvData } from "./model";
 
@@ -47,8 +48,7 @@ const HIRING_BOILERPLATE =
 
 /** The posting without its sentences about the hiring process. */
 export function jobText(text: string): string {
-  return text
-    .split(/(?<=[.!?])\s+|\n+/)
+  return splitSentences(text)
     .filter((sentence) => !HIRING_BOILERPLATE.test(sentence))
     .join("\n");
 }

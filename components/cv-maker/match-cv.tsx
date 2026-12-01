@@ -17,7 +17,17 @@ import { ImportDropZone, saveImportAsMain } from "./import-dialog";
 // tailored to it. It needs an account and the paid plan; without a CV yet, it
 // starts with importing one.
 
-type Match = { title: string; companyName: string; found: string[]; missing: string[]; requirements: string[]; tailoredId: string | null };
+type Note = { tone: "blocker" | "check" | "ok"; text: string };
+type Match = {
+  title: string;
+  companyName: string;
+  found: string[];
+  missing: string[];
+  missingMore: number;
+  notes: Note[];
+  requirements: string[];
+  tailoredId: string | null;
+};
 type State =
   | { kind: "loading" }
   | { kind: "match"; match: Match }
@@ -34,9 +44,9 @@ function Head({ title, description }: { title: string; description?: string }) {
   );
 }
 
-function Skills({ names, have }: { names: string[]; have: boolean }) {
+function Skills({ names, have, more = 0 }: { names: string[]; have: boolean; more?: number }) {
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="flex flex-wrap items-center gap-1.5">
       {names.map((name) => (
         <li
           key={name}
@@ -49,6 +59,7 @@ function Skills({ names, have }: { names: string[]; have: boolean }) {
           {name}
         </li>
       ))}
+      {more > 0 && <li className="px-1 text-sm text-muted-foreground">+{more} more</li>}
     </ul>
   );
 }
@@ -143,7 +154,7 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
   }
 
   const { match } = state;
-  const named = match.found.length + match.missing.length;
+  const named = match.found.length + match.missing.length + match.missingMore;
   return (
     <>
       <Head title="How your CV matches" description={`${match.title} at ${match.companyName}`} />
@@ -152,6 +163,18 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
           ? "The posting doesn't name skills we recognise."
           : `The posting names ${named} ${named === 1 ? "skill" : "skills"} we recognise. Your main CV shows ${match.found.length} of them.`}
       </p>
+      {match.notes.length > 0 && (
+        <ul className="grid gap-1.5">
+          {match.notes.map((note) => (
+            <li
+              key={note.text}
+              className={cn("rounded-xl px-3.5 py-2.5 text-sm", note.tone === "blocker" ? "bg-destructive/10 text-destructive" : "bg-muted")}
+            >
+              {note.text}
+            </li>
+          ))}
+        </ul>
+      )}
       {match.found.length > 0 && (
         <section className="grid gap-2">
           <h3 className="text-sm font-semibold">In your CV</h3>
@@ -161,7 +184,7 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
       {match.missing.length > 0 && (
         <section className="grid gap-2">
           <h3 className="text-sm font-semibold">Not in your CV</h3>
-          <Skills names={match.missing} have={false} />
+          <Skills names={match.missing} have={false} more={match.missingMore} />
         </section>
       )}
       {match.requirements.length > 0 && (

@@ -1,7 +1,7 @@
 // Skills, tools and methods that job postings name, with the other ways people
-// write them. One line each: "Canonical|alias|alias". A leading "!" marks a
-// name that's also an everyday word (Go, Swift, Spark), matched only when
-// written with its capital letter.
+// write them. One line each: "Canonical|alias|alias". A leading "!" on a name
+// or alias marks one that's also an everyday word (Go, Swift, Spark,
+// Networking), matched only when written with that exact case.
 
 const SKILL_LINES = `
 JavaScript|js|ecmascript
@@ -105,7 +105,7 @@ Keras
 Hugging Face|huggingface
 LangChain
 LLMs|llm|large language models
-Machine learning|ml
+Machine learning|!ML
 Deep learning
 NLP|natural language processing
 Computer vision
@@ -163,7 +163,7 @@ ISO 27001
 IAM
 OAuth|oauth2
 SSO
-Networking|tcp/ip
+!Networking|tcp/ip|network protocols|network engineering
 Accessibility|a11y|wcag
 Performance optimization|web performance
 SEO|search engine optimization
@@ -202,7 +202,7 @@ Prototyping
 Wireframing|wireframes
 User research|ux research
 Usability testing
-!Design systems
+!Design systems|!Design Systems|design system
 Interaction design
 Visual design
 UX|user experience
@@ -210,7 +210,7 @@ UI|user interface
 Product management
 Product strategy
 Roadmapping|roadmaps|roadmap
-A/B testing|ab testing|experimentation
+A/B testing|ab testing|a/b test|a/b tests|split testing|experimentation
 Agile
 Scrum
 Kanban
@@ -220,10 +220,10 @@ Confluence
 Stakeholder management
 Project management
 Program management
-Technical writing|documentation
+Technical writing
 API design
 Open source
-Mentoring|mentorship
+Mentoring|mentorship|mentor|mentors|mentored
 People management
 Payments
 Fintech
@@ -235,7 +235,7 @@ Crypto|cryptocurrency
 E-commerce|ecommerce
 Shopify
 WordPress
-Embedded systems|embedded
+Embedded systems|embedded software|embedded development
 Firmware
 FPGA
 !Unity
@@ -264,18 +264,22 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A skill name is a whole "word": not part of a longer word, and not followed
 // by more word characters ("Go" in "Google" or "Gopher" doesn't count).
-function pattern(alias: string, caseSensitive: boolean) {
-  return new RegExp(`(?<![A-Za-z0-9+#.])${escape(alias).replace(/\\ /g, "[\\s-]+")}(?![A-Za-z0-9+#]|\\.[A-Za-z])`, caseSensitive ? "" : "i");
+function pattern(alias: string, caseSensitive: boolean, notBefore?: string) {
+  const exception = notBefore ? `(?![\\s-]+${notBefore}\\b)` : "";
+  return new RegExp(`(?<![A-Za-z0-9+#.])${escape(alias).replace(/\\ /g, "[\\s-]+")}(?![A-Za-z0-9+#]|\\.[A-Za-z])${exception}`, caseSensitive ? "" : "i");
 }
+
+// A name that starts a longer one: "React Native" is its own skill, so a
+// posting asking for it doesn't also ask for React.
+const NOT_BEFORE: Record<string, string> = { React: "[Nn]ative" };
 
 export const SKILLS: Skill[] = SKILL_LINES.trim()
   .split("\n")
   .map((line) => {
-    const caseSensitive = line.startsWith("!");
-    const [name, ...aliases] = line.replace(/^!/, "").split("|");
+    const [name, ...aliases] = line.split("|").map((alias) => ({ text: alias.replace(/^!/, ""), exact: alias.startsWith("!") }));
     return {
-      name,
-      patterns: [pattern(name, caseSensitive), ...aliases.map((alias) => pattern(alias, false))],
+      name: name.text,
+      patterns: [name, ...aliases].map((alias) => pattern(alias.text, alias.exact, NOT_BEFORE[name.text])),
     };
   });
 

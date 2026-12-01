@@ -148,10 +148,23 @@ export function readabilityChecks(cv: CvDocument): Check[] {
 }
 
 const SENTENCES = /[^.!?\n•]+[.!?]?/g;
+// A full stop inside an abbreviation ("U.S.", "Washington D.C.", "e.g.", "Inc.") doesn't end the sentence.
+const ABBREVIATIONS = /\b(?:[A-Za-z]\.){2,}|\b(?:Inc|Ltd|Corp|Co|Sr|Jr|St|vs|etc|approx|incl|No)\./g;
+const DOT = "\u2024";
+const maskAbbreviations = (text: string) => text.replace(ABBREVIATIONS, (match) => match.replaceAll(".", DOT));
+const unmask = (text: string) => text.replaceAll(DOT, ".");
+
+/** A text's sentences and lines, without breaking at an abbreviation. */
+export const splitSentences = (text: string) => maskAbbreviations(text).split(/(?<=[.!?])\s+|\n+/).map(unmask);
 const CONSTRAINT =
   /\b(must|required|requires|only|need to|needs to|have to|eligible|unable|cannot|can't|not able)\b[^.]{0,80}\b(located|based|reside|residen|live|living|time ?zones?|authori[sz]|work permit|visa|sponsor|citizen|clearance|overlap)|\b(based|located|reside|living)\s+in\b|\b(UTC|GMT|EST|EDT|CET|CEST|PST|PDT)\s*[+-]?\s*\d|\bwithin\b[^.]{0,30}\b(time ?zones?|hours of)\b/i;
+// Pay bands by location ("Based in Colorado…: $175,120 - $218,900") name places but aren't a rule about where you live.
+const MONEY = /[$€£]\s?\d|\b\d{2,3}(?:,\d{3})+\b/;
 // From the number to the end of its sentence, so the line never stops mid-word.
 const YEARS = /\b(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|yrs?)\b[^.!?\n•]*/gi;
+// A years line is a requirement when it's about experience or reads "5+ years";
+// "15 years building one of the most…" or "7 years at Seeq" is about the company.
+const EXPERIENCE = /\b(experience|exp|professional|track record)\b/i;
 
 export type RoleComparison = {
   /** Skills the posting names that the CV also mentions, most mentioned in the posting first. */
@@ -170,12 +183,21 @@ const clean = (sentence: string) => {
   return text.length <= 220 ? text : `${text.slice(0, 220).replace(/[\s,;:]+\S*$/, "")}…`;
 };
 
-export function compareWithRole(cvText: string, roleText: string): RoleComparison {
+export function compareWithRole(cvText: string, roleText: string, { company = "" }: { company?: string } = {}): RoleComparison {
   const wanted = findSkills(roleText);
   const have = new Set(findSkills(cvText).map((skill) => skill.name));
-  const sentences = roleText.match(SENTENCES) ?? [];
-  const years = [...new Set([...roleText.matchAll(YEARS)].map((match) => clean(match[0])))].slice(0, 4);
-  const constraints = [...new Set(sentences.filter((sentence) => CONSTRAINT.test(sentence)).map(clean))].slice(0, 4);
+  const masked = maskAbbreviations(roleText);
+  const sentences = masked.match(SENTENCES) ?? [];
+  const aboutCompany = (text: string) => company.length > 1 && text.toLowerCase().includes(company.toLowerCase());
+  const years = [
+    ...new Set(
+      [...masked.matchAll(YEARS)]
+        .map((match) => unmask(match[0]))
+        .filter((line) => (/^\d{1,2}\s*\+/.test(line) || EXPERIENCE.test(line)) && !aboutCompany(line))
+        .map(clean),
+    ),
+  ].slice(0, 4);
+  const constraints = [...new Set(sentences.filter((sentence) => CONSTRAINT.test(sentence) && !MONEY.test(sentence)).map((sentence) => clean(unmask(sentence))))].slice(0, 4);
   return {
     found: wanted.filter((skill) => have.has(skill.name)),
     missing: wanted.filter((skill) => !have.has(skill.name)),
