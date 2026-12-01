@@ -56,7 +56,6 @@ export async function getLlmsText() {
     link("Remote hiring market", "/market", "open remote roles day by day, roles opened and closed, which companies are hiring more, slowing or paused, and who's posting the most"),
     link("State of remote hiring", "/insights", "a job seeker's field guide: how many roles are for juniors, how many are open worldwide, how long roles stay open, which weekdays they're posted and what kind of work they are"),
     link("Remote tech salaries", "/salaries", "what remote job postings with a US-dollar range pay, by kind of work and by region, and the highest-paying roles"),
-    link("News", "/news", "headlines from the listed companies' blogs and the tech press about hiring, layoffs, funding and remote work, linking to each story"),
     ...salaryCategories(salaries.roles).map((category) =>
       link(`Remote ${category.label.toLowerCase()} salaries`, salaryPath(category.key), `median range ${usd(category.medianMin)}–${usd(category.medianMax)}`),
     ),

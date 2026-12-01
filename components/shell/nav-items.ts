@@ -9,7 +9,6 @@ import {
   CompassIcon,
   GlobeIcon,
   InfoIcon,
-  NewspaperIcon,
   SparklesIcon,
   TrendingUpIcon,
   type LucideIcon,
@@ -41,7 +40,6 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/salaries", label: "Remote salaries", icon: BanknoteIcon, description: "What remote roles pay, by kind of work" },
       { href: "/insights", label: "State of remote hiring", icon: BarChart3Icon, description: "Who remote roles are for, and how long they stay open" },
       { href: "/weekly", label: "Weekly reports", icon: CalendarRangeIcon, description: "Every Monday: what opened, closed and paid most" },
-      { href: "/news", label: "News", icon: NewspaperIcon, description: "Hiring, layoffs and funding, from the companies and the press" },
     ],
   },
   {
