@@ -38,7 +38,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/market"), changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/insights"), changeFrequency: "daily", priority: 0.7 },
     { url: absoluteUrl("/salaries"), changeFrequency: "daily", priority: 0.8 },
-    { url: absoluteUrl("/news"), changeFrequency: "hourly", priority: 0.6 },
     ...(reports.length > 0 ? [{ url: absoluteUrl("/weekly"), changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     ...reports.map((report) => ({
       url: absoluteUrl(weeklyPath(report.key)),

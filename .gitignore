@@ -10,6 +10,3 @@ next-env.d.ts
 
 # Copied from node_modules at build time (scripts/copy-pdf-worker.mjs)
 /public/vendor/
-
-# A local run of scripts/collect-news.mts
-/.news

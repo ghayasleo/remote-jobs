@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
       { source: "/saved", destination: "/dashboard/jobs", permanent: true },
       { source: "/account", destination: "/dashboard/account", permanent: true },
       { source: "/alerts", destination: "/dashboard/alerts", permanent: true },
+      // A news page lived here briefly (December 2026); it was mostly company marketing posts.
+      { source: "/news", destination: "/market", permanent: true },
       // Links from the first version of this site ended in ".md".
       {
         source: "/company-profiles/:slug([a-zA-Z0-9-]+)\\.md",
