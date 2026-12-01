@@ -3,12 +3,13 @@ import "server-only";
 import { db } from "@/lib/db";
 
 // Whether someone has the paid plan. The job and company data is free for
-// everyone; the CV tools that work on a person's CV against a role (matching
-// it, tailoring a copy) are paid. Subscriptions are stored by the payment
+// everyone; the CV tools (making and importing CVs, matching one to a role,
+// tailoring a copy) are paid. Reading, downloading and deleting the CVs
+// someone already made stay open to them without it. Subscriptions are stored by the payment
 // provider's webhooks (see db/migrations/0007_subscriptions.sql); there's no
 // checkout yet, so for now only the development login can turn one on.
 
-export const PAID_ONLY = "Matching and tailoring your CV are part of the paid plan.";
+export const PAID_ONLY = "Making, matching and tailoring CVs are part of the paid plan.";
 
 export async function hasPaidPlan(userId: string): Promise<boolean> {
   const rows = await db()`
