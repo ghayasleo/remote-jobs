@@ -1,5 +1,7 @@
 import "server-only";
 
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { get as getBlob, put } from "@vercel/blob";
 import boardsFile from "@/data/job-boards.json";
 import type { Board } from "./job-boards/providers";
@@ -25,21 +27,45 @@ let memo: { snapshot: Snapshot; loadedAt: number } | null = null;
 
 const blobConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
-async function downloadSnapshot(): Promise<Snapshot | null> {
-  if (!blobConfigured()) return null;
+// On a host with a lasting disk (Hostinger), SNAPSHOT_DIR keeps the snapshot
+// in a file outside the app folder, so deploys don't wipe it. Vercel has no
+// lasting disk and uses Blob instead.
+const snapshotFile = () => (process.env.SNAPSHOT_DIR ? join(process.env.SNAPSHOT_DIR, "v1.json") : null);
+
+const isSnapshot = (value: unknown): value is Snapshot =>
+  (value as Snapshot)?.version === 1 && Array.isArray((value as Snapshot).companies);
+
+async function readSnapshotFile(): Promise<Snapshot | null> {
+  const file = snapshotFile();
+  if (!file) return null;
   try {
-    const result = await getBlob(SNAPSHOT_PATH, { access: "public" });
-    if (!result || result.statusCode !== 200) return null;
-    const snapshot = (await new Response(result.stream).json()) as Snapshot;
-    return snapshot?.version === 1 && Array.isArray(snapshot.companies) ? snapshot : null;
+    const snapshot: unknown = JSON.parse(await readFile(file, "utf8"));
+    return isSnapshot(snapshot) ? snapshot : null;
   } catch {
     return null;
   }
 }
 
+async function downloadBlobSnapshot(): Promise<Snapshot | null> {
+  if (!blobConfigured()) return null;
+  try {
+    const result = await getBlob(SNAPSHOT_PATH, { access: "public" });
+    if (!result || result.statusCode !== 200) return null;
+    const snapshot: unknown = await new Response(result.stream).json();
+    return isSnapshot(snapshot) ? snapshot : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored snapshot: the file when SNAPSHOT_DIR is set, else (or until the first file) Blob. */
+async function downloadSnapshot(): Promise<Snapshot | null> {
+  return (await readSnapshotFile()) ?? (await downloadBlobSnapshot());
+}
+
 /**
- * The latest snapshot: read from Blob at most every five minutes per server,
- * or built live when Blob has none yet.
+ * The latest snapshot: read from storage (file or Blob) at most every five
+ * minutes per server, or built live when none is stored yet.
  */
 export async function readSnapshot(): Promise<Snapshot> {
   if (memo && Date.now() - memo.loadedAt < FRESH_MS) return memo.snapshot;
@@ -53,9 +79,18 @@ export async function readSnapshot(): Promise<Snapshot> {
 
 /** Reads every source again and replaces the stored snapshot. Run by the hourly cron. */
 export async function refreshSnapshot(): Promise<SnapshotStats & { builtAt: string }> {
-  if (!blobConfigured()) throw new Error("BLOB_READ_WRITE_TOKEN is not set");
+  const file = snapshotFile();
+  if (!file && !blobConfigured()) throw new Error("Set SNAPSHOT_DIR or BLOB_READ_WRITE_TOKEN");
   const previous = await downloadSnapshot();
   const { snapshot, stats } = await buildSnapshot(BOARDS, previous);
+  if (file) {
+    // Write then rename, so a reader never sees a half-written file.
+    await mkdir(process.env.SNAPSHOT_DIR!, { recursive: true });
+    await writeFile(`${file}.tmp`, JSON.stringify(snapshot));
+    await rename(`${file}.tmp`, file);
+    memo = { snapshot, loadedAt: Date.now() };
+    return { ...stats, builtAt: snapshot.builtAt };
+  }
   await put(SNAPSHOT_PATH, JSON.stringify(snapshot), {
     access: "public",
     addRandomSuffix: false,

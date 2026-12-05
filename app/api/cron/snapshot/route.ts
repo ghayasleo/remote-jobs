@@ -10,7 +10,8 @@ export const maxDuration = 300;
 // job board once, stores the result in Blob, then marks the pages built from
 // the old data as stale. Pages rebuild from the new snapshot on their next
 // visit, so the sitemap, lists and job pages follow the boards within the hour.
-// Vercel sends CRON_SECRET as a bearer token, so nobody else can trigger it.
+// The scheduler (Vercel cron or .github/workflows/crons.yml) sends CRON_SECRET
+// as a bearer token, so nobody else can trigger it.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
