@@ -2,13 +2,17 @@
 
 ## Deploying
 
-Nothing deploys automatically. Git deploys are off in `vercel.json` (`"git": { "deploymentEnabled": false }`), so pushing or merging to any branch, `main` included, never starts a Vercel build.
+Since 2026-12-06 the live site runs on **Hostinger**: the company's Cloud plan (account `u658209105`), site `remotejobs.ghayasuddin.net`. Vercel no longer serves the domain. Nothing deploys automatically: pushing or merging to any branch, `main` included, never deploys.
 
 - Deploy only when the owner asks for a deploy. Merging a pull request is not a request to deploy.
-- Never create preview deployments: no branch deploys, and no `vercel deploy` without `--prod`.
-- Always build on this machine and upload the result. Vercel never builds; its build minutes were the largest cost on the bill.
-- To deploy, run `sh scripts/deploy.sh` on a clean `main` that matches `origin/main`. It pulls the production settings, builds with `vercel build --prod`, and uploads with `vercel deploy --prebuilt --prod`.
-- `vercel build --prod` runs `npm run build`, which applies database migrations to production. To check a change without deploying, use `npx next build`, which doesn't migrate.
-- After a deploy, confirm it with `vercel inspect <url>` (status Ready), then report the URL.
-- Never print `.vercel/.env.production.local`. It holds production secrets.
+- Hostinger can't build this app (Turbopack's CSS worker can't start on its servers), so always build on this machine and upload the result:
+  1. Make an env file (mode 600, outside the repo) with the same variables as the Hostinger site. Never print it.
+  2. Run `sh scripts/build-hostinger.sh <env-file> <work-dir>` on a clean `main` that matches `origin/main`. It builds Next's standalone server, swaps in Linux `sharp` and prints the zip's path.
+  3. Upload the zip with the Hostinger MCP tool `hosting_deploy`: domain `remotejobs.ghayasuddin.net`, type `nodejs`, appType `next`, nodeVersion 24, buildScript `null`, and a `message`.
+  4. Poll `hosting_get-deployment` until it's completed, then check the live site with one request per page and `hosting_nodejs_runtime-logs` for errors.
+- The build doesn't migrate the database. When a change adds a migration, run `node --env-file=.env.local scripts/migrate.mts` first (`.env.local` points at the live database).
+- Environment variables live on the Hostinger site (`hosting_nodejs_replace-environment-variables`, a full replace). `NEXT_PUBLIC_*` values are baked in at build time, so they must be in the build's env file too.
+- The hourly snapshot is a file in `SNAPSHOT_DIR` (`/home/u658209105/remotejobs-data`), outside the app, so deploys keep it.
+- Scheduled jobs run from `.github/workflows/crons.yml` with the `CRON_SECRET` repository secret: the hourly snapshot, IndexNow and the Bluesky post.
+- `ghayasuddin.net` belongs to the owner's personal Hostinger account and is shared with the company account (domain and DNS only), which is why the company plan can serve the subdomain.
 - Changes merged to `main`, including the weekly job-board refresh commit, go live only with the next deploy.
