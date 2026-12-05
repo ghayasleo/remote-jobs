@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Hostinger runs Next's standalone server (.next/standalone/server.js), so
+  // `npm run build:standalone` builds that; Vercel builds stay as they were.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
+
   // 'use cache' + cacheLife instead of route-level revalidate, and links that
   // prefetch each route's shared App Shell for instant navigation.
   cacheComponents: true,
