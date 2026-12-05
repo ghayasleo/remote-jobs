@@ -9,7 +9,7 @@ import { blueskyLinkCard, blueskyPost, pickDailyRoles, planExtraPosts, richText,
 // new roles, with a link card to /new; plus Monday's weekly report, an
 // insight card on Wednesday and Friday, and Saturday's new companies (see
 // planExtraPosts). Posts only when BLUESKY_HANDLE and BLUESKY_APP_PASSWORD
-// are set. Vercel calls this with "Authorization: Bearer $CRON_SECRET".
+// are set. The scheduler calls this with "Authorization: Bearer $CRON_SECRET".
 //
 // ?dry=1 lists what would be posted without logging in or posting;
 // &date=YYYY-MM-DD plays a given day; &image=N returns post N's image.

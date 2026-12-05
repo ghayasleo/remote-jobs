@@ -1,0 +1,43 @@
+# The site's scheduled jobs, for hosts without their own cron (Hostinger).
+# Each run calls one route on the live site with CRON_SECRET as a bearer token.
+# Runs are skipped until the CRON_SECRET repository secret is set, so they
+# don't double up with Vercel's crons (vercel.json) while the site is there.
+name: Crons
+
+on:
+  schedule:
+    - cron: "5 * * * *" # hourly: rebuild the jobs snapshot
+    - cron: "0 7 * * *" # daily: submit new pages to IndexNow
+    - cron: "0 9 * * *" # daily: post to Bluesky
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Route to call
+        type: choice
+        options: [/api/cron/snapshot, /api/indexnow, /api/cron/social]
+
+permissions: {}
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://remotejobs.ghayasuddin.net
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call the route
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set; skipping."
+            exit 0
+          fi
+          case "${{ github.event.schedule }}" in
+            "5 * * * *") route=/api/cron/snapshot ;;
+            "0 7 * * *") route=/api/indexnow ;;
+            "0 9 * * *") route=/api/cron/social ;;
+            *) route="${{ inputs.route }}" ;;
+          esac
+          echo "Calling $route"
+          curl --fail-with-body --silent --show-error --max-time 540 \
+            -H "Authorization: Bearer $CRON_SECRET" "$SITE$route"

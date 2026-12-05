@@ -1,8 +1,15 @@
-// The public address of the site: the production domain on Vercel, localhost
-// in development. Used for metadata, the sitemap and structured data.
-export const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
+// The public address of the site: SITE_URL where the host sets it (Hostinger),
+// the production domain on Vercel, localhost in development. Used for
+// metadata, the sitemap and structured data.
+export const SITE_URL =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
+/** True on the live site, on Vercel or on a host that sets SITE_ENV=production. */
+export const IS_PRODUCTION_SITE =
+  process.env.VERCEL_ENV === "production" || process.env.SITE_ENV === "production";
 
 export const SITE_NAME = "Remote Jobs";
 

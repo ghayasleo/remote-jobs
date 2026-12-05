@@ -97,8 +97,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </TooltipProvider>
         </ThemeProvider>
         <ServiceWorker />
-        <Analytics />
-        <SpeedInsights />
+        {/* Vercel Analytics only exists on Vercel; elsewhere its script would 404. */}
+        {process.env.VERCEL && <Analytics />}
+        {process.env.VERCEL && <SpeedInsights />}
       </body>
     </html>
   );

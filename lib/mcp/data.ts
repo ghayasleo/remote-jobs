@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { JobListing } from "@/lib/jobs";
-import { SITE_URL } from "@/lib/site";
+import { IS_PRODUCTION_SITE, SITE_URL } from "@/lib/site";
 import type { ExploreFile, InsightsFile } from "./tools";
 
 // The MCP server reads the same prerendered files the browser does
@@ -16,7 +16,7 @@ const files = new Map<string, { value: Promise<unknown>; loadedAt: number }>();
 
 /** Production reads its own domain; a local or preview server reads itself. */
 export function siteOrigin(request: Request | undefined) {
-  if (process.env.VERCEL_ENV === "production" || !request) return SITE_URL;
+  if (IS_PRODUCTION_SITE || !request) return SITE_URL;
   return new URL(request.url).origin;
 }
 
