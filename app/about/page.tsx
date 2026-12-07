@@ -144,19 +144,17 @@ export default async function AboutPage() {
 
         <Section title="Your privacy">
           <p>
-            There are no accounts. Saved companies stay in this browser and are never sent anywhere.
-            {ANALYTICS_ENABLED ? (
+            Browsing needs no account, and there are no ads.
+            {ANALYTICS_ENABLED && (
               <>
                 {" "}
-                We count visits with Vercel’s cookie-free analytics and with Google Analytics. In Europe, Google Analytics
-                only sets cookies once you allow it, and anyone can change their answer under{" "}
+                We count visits with Google Analytics and see how pages are used with Microsoft Clarity. In Europe they
+                only set cookies once you allow them, and anyone can change their answer under{" "}
                 <CookieChoicesButton className="font-medium text-primary underline underline-offset-4">
                   cookie choices
                 </CookieChoicesButton>
-                . There are no ads.
+                .
               </>
-            ) : (
-              " We count visits with Vercel’s cookie-free analytics, and that’s it."
             )}
           </p>
         </Section>

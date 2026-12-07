@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3Icon,
   BellIcon,
   BookmarkCheckIcon,
   BriefcaseIcon,
@@ -14,7 +15,7 @@ import {
   UserRoundIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { openSignIn, useProfile } from "@/lib/auth/client";
+import { notifyAuthChanged, openSignIn, useProfile } from "@/lib/auth/client";
 import { useSavedSlugs } from "@/lib/saved";
 import { useTrackedJobs } from "@/lib/tracker";
 import { CV_MAKER_ENABLED } from "@/lib/features";
@@ -64,14 +65,18 @@ const TABS = [
   { href: "/dashboard/account", label: "Account", icon: UserRoundIcon },
 ] as const;
 
+/** Only the site's admins see this tab; the page itself checks the session too. */
+const ADMIN_TAB = { href: "/dashboard/analytics", label: "Site analytics", icon: BarChart3Icon } as const;
+
 /** How long the line and the strip take to reach a tab, in milliseconds. */
 const SLIDE_MS = 300;
 
-function DashboardTabs() {
+function DashboardTabs({ admin }: { admin: boolean }) {
   const pathname = usePathname();
   const list = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLLIElement>(null);
-  const counts: Partial<Record<(typeof TABS)[number]["href"], number>> = {
+  const tabs = admin ? [...TABS, ADMIN_TAB] : TABS;
+  const counts: Partial<Record<(typeof tabs)[number]["href"], number>> = {
     "/dashboard/jobs": useTrackedJobs().length,
     "/dashboard/companies": useSavedSlugs().length,
   };
@@ -137,7 +142,7 @@ function DashboardTabs() {
   useLayoutEffect(() => {
     const current = list.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? null;
     if (current !== target.current || !current) moveTo(current, drawn.current.shown);
-  }, [pathname]);
+  }, [pathname, admin]);
 
   useEffect(() => {
     const tabs = list.current;
@@ -159,7 +164,7 @@ function DashboardTabs() {
         ref={list}
         className="relative z-10 flex scroll-px-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:-mx-3 [&::-webkit-scrollbar]:hidden"
       >
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {tabs.map(({ href, label, icon: Icon }) => {
           const active = href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           const count = counts[href];
           return (
@@ -208,16 +213,28 @@ function DashboardTabs() {
 export function DashboardFrame({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   const profile = useProfile();
+  const unknownRole = profile !== null && profile.admin === undefined;
+
+  // A cookie from before admins were marked in it: asking who's signed in
+  // rewrites it, once, with the flag.
+  useEffect(() => {
+    if (!unknownRole) return;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then(() => notifyAuthChanged())
+      .catch(() => {});
+  }, [unknownRole]);
 
   if (!hydrated) return <div className="h-96" />;
   if (!profile) return <SignedOut />;
 
   return (
-    <>
-      <DashboardTabs />
+    // Everything on the dashboard is someone's own (saved jobs, CVs, their
+    // account), so Clarity's recordings show it masked.
+    <div data-clarity-mask="True">
+      <DashboardTabs admin={profile.admin === true} />
       {/* At least a screen tall, so the page keeps its scrollbar and the footer
           stays put whichever tab is open: switching tabs never shifts the layout. */}
       <div className="min-h-[calc(100dvh-7.5rem)] pt-8">{children}</div>
-    </>
+    </div>
   );
 }

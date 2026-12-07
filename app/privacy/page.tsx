@@ -14,7 +14,7 @@ const CONTACT = "info@ghayasuddin.net";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="27 November 2026">
+    <LegalPage title="Privacy policy" updated="7 December 2026">
       <LegalSection title="The short version">
         <p>
           RemoteJobs is free to browse without an account. Saving jobs and companies, the application tracker and job
@@ -35,12 +35,13 @@ export default function PrivacyPage() {
             Your filter choices are kept in your browser, on your device. We can&apos;t see them.
           </li>
           <li>
-            Vercel Web Analytics and Speed Insights count page views and measure loading speed without cookies and without
-            identifying you.
+            Google Analytics counts visits and what people do here, such as the pages they open, the jobs they save and
+            the Apply buttons they press. Microsoft Clarity records how pages are used (clicks, scrolling and mouse
+            movement) so we can fix what&apos;s confusing; it hides what you type, and your dashboard and account details.
           </li>
           <li>
-            Google Analytics runs only if you accept analytics cookies in the cookie banner. You can change that any time
-            with &ldquo;Cookie choices&rdquo;.
+            In the EEA, the UK and Switzerland they set cookies only if you allow them in the cookie banner; elsewhere
+            they&apos;re on unless you decline. You can change your answer any time with &ldquo;Cookie choices&rdquo;.
           </li>
         </ul>
       </LegalSection>
@@ -98,14 +99,14 @@ export default function PrivacyPage() {
           <li>
             <code>rj_user</code>: your name and photo, so the page can show who&apos;s signed in.
           </li>
-          <li>Your cookie choice, and Google Analytics cookies only if you accept them.</li>
+          <li>Your cookie choice, and the Google Analytics and Microsoft Clarity cookies described above.</li>
         </ul>
       </LegalSection>
 
       <LegalSection title="Who else handles data">
         <p>
-          We use a few services to run the site: Vercel (hosting), Neon (the database, in the United States) and Google
-          (sign-in, and analytics if you accept it). They process data only to provide those services.
+          We use a few services to run the site: Hostinger (hosting), Neon (the database, in the United States), Google
+          (sign-in and Google Analytics) and Microsoft (Clarity). They process data only to provide those services.
         </p>
       </LegalSection>
 

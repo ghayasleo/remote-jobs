@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CONSENT_KEY } from "./google-tags";
+import { ASK_ZONES, CONSENT_KEY } from "./google-tags";
 
 // The visitor's analytics cookie choice, kept in this browser.
 
@@ -11,14 +11,9 @@ type State = { choice: Consent | null; open: boolean };
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
+    clarity?: (...args: unknown[]) => void;
   }
 }
-
-// Time zones in the EEA, UK and Switzerland (plus the rest of Europe, which
-// is harmless): the people we ask before setting analytics cookies. Google
-// applies the matching consent default by IP, so this only decides who sees
-// the question.
-const ASK_ZONES = /^(Europe|Arctic)\/|^Atlantic\/(Azores|Canary|Faroe|Madeira|Reykjavik)$/;
 
 function asksFirst() {
   try {
@@ -70,6 +65,7 @@ export function setConsent(choice: Consent) {
     // Private mode: the choice still applies to this visit.
   }
   window.gtag?.("consent", "update", { analytics_storage: choice });
+  window.clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: choice });
   update({ choice, open: false });
 }
 

@@ -10,7 +10,7 @@ export function Avatar({ profile, className }: { profile: Profile; className?: s
   const box = cn("grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-xs font-bold text-secondary-foreground", className);
   if (!profile.picture || failed) {
     return (
-      <span aria-hidden className={box}>
+      <span aria-hidden data-clarity-mask="True" className={box}>
         {initials(profile.name)}
       </span>
     );
@@ -22,6 +22,7 @@ export function Avatar({ profile, className }: { profile: Profile; className?: s
       src={profile.picture}
       alt=""
       referrerPolicy="no-referrer"
+      data-clarity-mask="True"
       className={box}
       onError={() => setFailed(true)}
     />

@@ -9,12 +9,13 @@ on:
     - cron: "5 * * * *" # hourly: rebuild the jobs snapshot
     - cron: "0 7 * * *" # daily: submit new pages to IndexNow
     - cron: "0 9 * * *" # daily: post to Bluesky
+    - cron: "20 0 * * *" # daily: store yesterday's Clarity numbers
   workflow_dispatch:
     inputs:
       route:
         description: Route to call
         type: choice
-        options: [/api/cron/snapshot, /api/indexnow, /api/cron/social]
+        options: [/api/cron/snapshot, /api/indexnow, /api/cron/social, /api/cron/clarity]
 
 permissions: {}
 
@@ -36,6 +37,7 @@ jobs:
             "5 * * * *") route=/api/cron/snapshot ;;
             "0 7 * * *") route=/api/indexnow ;;
             "0 9 * * *") route=/api/cron/social ;;
+            "20 0 * * *") route=/api/cron/clarity ;;
             *) route="${{ inputs.route }}" ;;
           esac
           echo "Calling $route"

@@ -2,6 +2,7 @@ import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { isAdminEmail } from "./admins";
 import { PROFILE_COOKIE, SESSION_COOKIE, SESSION_MAX_AGE, encodeProfile } from "./profile";
 
 export type SessionUser = { id: string; email: string; name: string | null; picture: string | null };
@@ -31,7 +32,13 @@ export async function startSession(user: SessionUser) {
     .sign(secret());
   const store = await cookies();
   store.set(SESSION_COOKIE, token, cookieOptions(true));
-  store.set(PROFILE_COOKIE, encodeProfile({ name: user.name, picture: user.picture }), cookieOptions(false));
+  await setProfileCookie(user);
+}
+
+/** The readable cookie with the user's name, photo and whether they're an admin. */
+export async function setProfileCookie(user: SessionUser) {
+  const profile = { name: user.name, picture: user.picture, admin: isAdminEmail(user.email) };
+  (await cookies()).set(PROFILE_COOKIE, encodeProfile(profile), cookieOptions(false));
 }
 
 export async function endSession() {

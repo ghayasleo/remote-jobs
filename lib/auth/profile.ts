@@ -8,7 +8,12 @@ export const SESSION_COOKIE = "rj_session";
 /** Sessions last half a year; signing in again renews them. */
 export const SESSION_MAX_AGE = 180 * 24 * 60 * 60;
 
-export type Profile = { name: string | null; picture: string | null };
+/**
+ * `admin` only decides whether the dashboard shows the admin's tabs; every
+ * admin page and API checks the signed session itself. It's missing from
+ * cookies set before 2026-12-07 (read as undefined, so the page can ask).
+ */
+export type Profile = { name: string | null; picture: string | null; admin?: boolean };
 
 /** The cookie value. Plain JSON: Next.js URL-encodes cookie values itself when it sets them. */
 export function encodeProfile(profile: Profile) {
@@ -30,6 +35,7 @@ export function readProfile(cookieHeader: string): Profile | null {
     return {
       name: typeof value.name === "string" ? value.name : null,
       picture: typeof value.picture === "string" ? value.picture : null,
+      ...(typeof value.admin === "boolean" ? { admin: value.admin } : {}),
     };
   } catch {
     return null;

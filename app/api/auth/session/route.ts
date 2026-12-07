@@ -1,13 +1,19 @@
-import { currentUser, endSession, isSameOrigin } from "@/lib/auth/session";
+import { isAdminEmail } from "@/lib/auth/admins";
+import { currentUser, endSession, isSameOrigin, setProfileCookie } from "@/lib/auth/session";
 import { deleteUser } from "@/lib/auth/users";
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
-/** Who's signed in (the account page shows the email, which the readable cookie leaves out). */
+/**
+ * Who's signed in (the account page shows the email, which the readable cookie
+ * leaves out). It also rewrites the readable cookie, so one set before admins
+ * were marked in it picks up the flag.
+ */
 export async function GET() {
   const user = await currentUser();
+  if (user) await setProfileCookie(user);
   return Response.json(
-    { user: user && { name: user.name, email: user.email, picture: user.picture } },
+    { user: user && { name: user.name, email: user.email, picture: user.picture, admin: isAdminEmail(user.email) } },
     { headers: NO_STORE },
   );
 }
