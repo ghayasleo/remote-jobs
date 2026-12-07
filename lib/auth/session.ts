@@ -2,6 +2,7 @@ import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { SITE_URL } from "@/lib/site";
 import { isAdminEmail } from "./admins";
 import { PROFILE_COOKIE, SESSION_COOKIE, SESSION_MAX_AGE, encodeProfile } from "./profile";
 
@@ -67,9 +68,12 @@ export async function currentUser(): Promise<SessionUser | null> {
 
 /**
  * Rejects cross-site requests to the sign-in and account endpoints: browsers
- * send Origin on POST and DELETE, and it must be this site.
+ * send Origin on POST and DELETE, and it must be this site. Behind a proxy
+ * (Hostinger) request.url holds the server's own address (https://0.0.0.0:3000),
+ * so the site's public address (SITE_URL) counts as this site too.
  */
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  return origin !== null && origin === new URL(request.url).origin;
+  if (origin === null) return false;
+  return origin === new URL(request.url).origin || origin === new URL(SITE_URL).origin;
 }

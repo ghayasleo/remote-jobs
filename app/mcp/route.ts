@@ -27,7 +27,8 @@ async function handle(request: Request) {
 export async function GET(request: Request) {
   // Someone opening the address in a browser gets the page that explains it.
   if (request.headers.get("accept")?.includes("text/html")) {
-    return Response.redirect(new URL("/ai", request.url), 307);
+    // A relative Location: behind Hostinger's proxy request.url is the server's own address.
+    return new Response(null, { status: 307, headers: { location: "/ai" } });
   }
   return handle(request);
 }
