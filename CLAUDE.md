@@ -7,9 +7,10 @@ Since 2026-12-06 the live site runs on **Hostinger**: the company's Cloud plan (
 - Deploy only when the owner asks for a deploy. Merging a pull request is not a request to deploy.
 - Hostinger can't build this app (Turbopack's CSS worker can't start on its servers), so always build on this machine and upload the result:
   1. Make an env file (mode 600, outside the repo) with the same variables as the Hostinger site. Never print it.
-  2. Run `sh scripts/build-hostinger.sh <env-file> <work-dir>` on a clean `main` that matches `origin/main`. It builds Next's standalone server, swaps in Linux `sharp` and prints the zip's path.
+  2. Run `sh scripts/build-hostinger.sh <env-file> <work-dir>` on a clean `main` that matches `origin/main`. It reads every job board first (the prerendered pages show the data they're built from; Vercel Blob is no longer updated; if that fails it warns and builds from the stored copy, and then the snapshot cron and a CDN clear are needed after the deploy), builds Next's standalone server, swaps in Linux `sharp` and prints the zip's path.
   3. Upload the zip with the Hostinger MCP tool `hosting_deploy`: domain `remotejobs.ghayasuddin.net`, type `nodejs`, appType `next`, nodeVersion 24, buildScript `null`, and a `message`.
   4. Poll `hosting_get-deployment` until it's completed, then check the live site with one request per page and `hosting_nodejs_runtime-logs` for errors.
+- Hostinger's CDN caches pages for up to an hour (`s-maxage=3600`), and `revalidateTag` doesn't purge it. `hosting_cache_clear` with scope `cdn` does.
 - The build doesn't migrate the database. When a change adds a migration, run `node --env-file=.env.local scripts/migrate.mts` first (`.env.local` points at the live database).
 - Environment variables live on the Hostinger site (`hosting_nodejs_replace-environment-variables`, a full replace). `NEXT_PUBLIC_*` values are baked in at build time, so they must be in the build's env file too.
 - The hourly snapshot is a file in `SNAPSHOT_DIR` (`/home/u658209105/remotejobs-data`), outside the app, so deploys keep it.

@@ -20,9 +20,33 @@ git -C "$REPO" archive main | tar -x -C "$WORK"
 cd "$WORK"
 npm ci --no-audit --no-fund
 
+# The pages prerendered by the build show the data they're built from. The
+# server's snapshot lives on Hostinger (SNAPSHOT_DIR) and Vercel Blob is no
+# longer updated, so read every board now and build from that.
+# A board or GitHub can time out now and then, so it tries three times; if
+# all three fail it builds from the stored snapshot instead and says so.
+mkdir -p "$WORK/.snapshot"
+FRESH=""
+for attempt in 1 2 3; do
+  if npm run --silent snapshot:refresh -- --dry "$WORK/.snapshot/v1.json" > "$WORK/.snapshot/log" 2>&1 \
+    && [ -s "$WORK/.snapshot/v1.json" ]; then
+    FRESH="$WORK/.snapshot"
+    grep -E "remoteRoles|failed:" "$WORK/.snapshot/log"
+    break
+  fi
+  echo "Reading the job boards failed (attempt $attempt of 3):"
+  grep -m1 -E "^Error|Error:" "$WORK/.snapshot/log" || tail -3 "$WORK/.snapshot/log"
+  if [ "$attempt" -lt 3 ]; then sleep 10; fi
+done
+if [ -z "$FRESH" ]; then
+  echo "WARNING: building from the stored snapshot, which may be old. After deploying, run the"
+  echo "Crons workflow with /api/cron/snapshot and clear the CDN (hosting_cache_clear, scope cdn)."
+fi
+
 # Load the env file into the build's environment (Node's --env-file isn't
-# passed on to Next's build workers).
-python3 -I - "$ENV_FILE" <<'EOF'
+# passed on to Next's build workers), with SNAPSHOT_DIR pointing at that fresh
+# snapshot for the build only.
+python3 -I - "$ENV_FILE" "$FRESH" <<'EOF'
 import os, sys
 env = dict(os.environ)
 for line in open(sys.argv[1], encoding="utf-8"):
@@ -35,6 +59,8 @@ for line in open(sys.argv[1], encoding="utf-8"):
         value = value[1:-1].replace("\\n", "\n")
     env[key.strip()] = value
 env["NODE_ENV"] = "production"
+if sys.argv[2]:
+    env["SNAPSHOT_DIR"] = sys.argv[2]
 os.execvpe("npm", ["npm", "run", "build:standalone"], env)
 EOF
 
@@ -53,5 +79,5 @@ rm -rf .sharp-linux
 rm -rf .next/server .next/cache
 ZIP="$WORK.zip"
 rm -f "$ZIP"
-zip -qr -y "$ZIP" . -x 'node_modules/*' -x '.env*' -x '*.DS_Store'
+zip -qr -y "$ZIP" . -x 'node_modules/*' -x '.env*' -x '.snapshot/*' -x '*.DS_Store'
 echo "$ZIP"
