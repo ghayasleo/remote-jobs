@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "lucide-react";
 import { ScreenHeading } from "@/components/dashboard/screen-heading";
 import { BarList } from "@/components/site-analytics/bar-list";
+import { NotCountedNote } from "@/components/site-analytics/not-counted-note";
 import { StatTiles } from "@/components/site-analytics/stat-tiles";
 import { TrendChart } from "@/components/site-analytics/trend-chart";
 import { currentAdmin } from "@/lib/auth/admin";
@@ -242,6 +243,7 @@ async function SiteAnalytics({ searchParams }: { searchParams: PageProps<"/dashb
           {dayLabel(current.start)} – {dayLabel(current.end)}, compared with the {RANGE_LABELS[range]} before
         </span>
       </nav>
+      <NotCountedNote />
 
       <div className="grid gap-12">
         <section>

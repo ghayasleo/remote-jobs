@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ASK_ZONES, CONSENT_KEY } from "./google-tags";
+import { ASK_ZONES, CONSENT_KEY, NOT_COUNTED_KEY } from "./google-tags";
 
 // The visitor's analytics cookie choice, kept in this browser.
 
@@ -73,3 +73,28 @@ export function setConsent(choice: Consent) {
 export function openConsent() {
   update({ ...current(), open: true });
 }
+
+/** Whether this browser is left out of analytics (one the admin uses). */
+export function isNotCounted() {
+  try {
+    return localStorage.getItem(NOT_COUNTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Leaves this browser out of Google Analytics and Clarity from now on (the
+ * tag script skips everything when the flag is set). Returns true when tags
+ * were already running on this page, so the caller can reload without them.
+ */
+export function stopCounting(): boolean {
+  if (isNotCounted()) return false;
+  try {
+    localStorage.setItem(NOT_COUNTED_KEY, "1");
+  } catch {
+    return false;
+  }
+  return typeof window.gtag === "function" || typeof window.clarity === "function";
+}
+

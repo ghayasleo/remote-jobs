@@ -7,6 +7,8 @@ import { BellIcon, BookmarkCheckIcon, FileTextIcon, ShieldCheckIcon } from "luci
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { loadGoogleIdentity, onOpenSignIn, signInWithCredential } from "@/lib/auth/client";
+import { readProfile } from "@/lib/auth/profile";
+import { stopCounting } from "@/lib/consent";
 import { track } from "@/lib/analytics/track";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 
@@ -37,6 +39,12 @@ function GoogleButton({ onDone }: { onDone: () => void }) {
           callback: async ({ credential }: { credential: string }) => {
             const result = await signInWithCredential(credential);
             if (result.ok) {
+              // The admin's browser stops counting in analytics; the tags
+              // already running on this page go with a reload.
+              if (readProfile(document.cookie)?.admin && stopCounting()) {
+                window.location.reload();
+                return;
+              }
               track("login", { method: "Google" });
               toast.success("You're signed in");
               onDone();
