@@ -7,6 +7,7 @@ import { BellIcon, BookmarkCheckIcon, FileTextIcon, ShieldCheckIcon } from "luci
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { loadGoogleIdentity, onOpenSignIn, signInWithCredential } from "@/lib/auth/client";
+import { track } from "@/lib/analytics/track";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -36,6 +37,7 @@ function GoogleButton({ onDone }: { onDone: () => void }) {
           callback: async ({ credential }: { credential: string }) => {
             const result = await signInWithCredential(credential);
             if (result.ok) {
+              track("login", { method: "Google" });
               toast.success("You're signed in");
               onDone();
             } else {

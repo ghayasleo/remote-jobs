@@ -19,8 +19,15 @@ describe("profile cookie", () => {
   });
 
   it("ignores fields of the wrong type", () => {
-    const header = `${PROFILE_COOKIE}=${encodeURIComponent(JSON.stringify({ name: 3, picture: null }))}`;
+    const header = `${PROFILE_COOKIE}=${encodeURIComponent(JSON.stringify({ name: 3, picture: null, admin: "yes" }))}`;
     expect(readProfile(header)).toEqual({ name: null, picture: null });
+  });
+
+  it("carries whether the person is an admin, and leaves it out on older cookies", () => {
+    const admin = `${PROFILE_COOKIE}=${encodeURIComponent(encodeProfile({ name: "Ada", picture: null, admin: true }))}`;
+    expect(readProfile(admin)?.admin).toBe(true);
+    const old = `${PROFILE_COOKIE}=${encodeURIComponent(JSON.stringify({ name: "Ada", picture: null }))}`;
+    expect(readProfile(old)).not.toHaveProperty("admin");
   });
 });
 

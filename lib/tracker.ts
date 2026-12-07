@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { track } from "@/lib/analytics/track";
 import {
   NOTE_MAX,
   TRACKER_MAX,
@@ -114,7 +115,9 @@ export function saveJob(job: SavableJob, status: TrackStatus = "saved"): boolean
     appliedAt: null,
     updatedAt: time,
   };
-  return write([...others, status === "saved" ? fresh : withStatus(fresh, status, time)]);
+  const saved = write([...others, status === "saved" ? fresh : withStatus(fresh, status, time)]);
+  if (saved) track("save_job", { company: job.company, job_id: job.id, status });
+  return saved;
 }
 
 export function removeJob(key: string) {
@@ -129,13 +132,17 @@ export function restoreJob(job: TrackedJob) {
 
 /** Moves a job to another status, at the top of that column. */
 export function setStatus(key: string, status: TrackStatus) {
-  update(key, (job) => ({ ...withStatus(job, status, now()), order: -Date.now() }));
+  update(key, (job) => {
+    if (job.status !== status) track("application_status", { company: job.company, job_id: job.id, status });
+    return { ...withStatus(job, status, now()), order: -Date.now() };
+  });
 }
 
 /** Puts a job at a given place on the board (after a drag), in the same or another column. */
 export function moveJob(key: string, status: TrackStatus, order: number) {
   update(key, (job) => {
     const time = now();
+    if (job.status !== status) track("application_status", { company: job.company, job_id: job.id, status });
     return { ...(job.status === status ? { ...job, updatedAt: time } : withStatus(job, status, time)), order };
   });
 }

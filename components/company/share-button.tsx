@@ -3,6 +3,7 @@
 import { Share2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 
 export function ShareButton({ name, withLabel = false, className }: { name: string; withLabel?: boolean; className?: string }) {
@@ -12,6 +13,7 @@ export function ShareButton({ name, withLabel = false, className }: { name: stri
     if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
       try {
         await navigator.share(data);
+        track("share", { method: "share_sheet" });
       } catch {
         // Closing the share sheet isn't an error worth reporting.
       }
@@ -19,6 +21,7 @@ export function ShareButton({ name, withLabel = false, className }: { name: stri
     }
     try {
       await navigator.clipboard.writeText(url);
+      track("share", { method: "copy_link" });
       toast.success("Link copied");
     } catch {
       toast.error("Couldn’t copy the link. Copy it from the address bar instead.");

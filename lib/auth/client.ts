@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { readProfile, type Profile } from "./profile";
+import { track } from "@/lib/analytics/track";
 
 // Who's signed in, read from the readable profile cookie: no request needed.
 const AUTH_EVENT = "rj:auth";
@@ -41,6 +42,7 @@ export function onOpenSignIn(listener: (reason: string | undefined) => void) {
 
 export async function signOut({ deleteAccount = false } = {}) {
   const response = await fetch(`/api/auth/session${deleteAccount ? "?account=delete" : ""}`, { method: "DELETE" });
+  track("logout");
   window.google?.accounts.id.disableAutoSelect();
   notifyAuthChanged();
   return response.ok;

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { setConsent, useConsent } from "@/lib/consent";
 
 /**
- * Asks before Google Analytics sets cookies. Not a modal: the page stays
+ * Asks before Google Analytics and Microsoft Clarity set cookies. Not a modal: the page stays
  * usable, and both answers are equally easy.
  */
 export function ConsentBanner() {
@@ -19,8 +19,8 @@ export function ConsentBanner() {
         Can we count your visit?
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-        We use Google Analytics cookies to learn which pages help people find work. No ads, and your data is never
-        sold.
+        We use Google Analytics and Microsoft Clarity cookies to learn which pages help people find work. No ads, and
+        your data is never sold.
         {choice && <> Right now you’ve {choice === "granted" ? "allowed" : "declined"} them.</>}
       </p>
       <div className="mt-3 flex gap-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { track } from "@/lib/analytics/track";
 
 // Saved companies live in this browser (localStorage), newest first. Every
 // component reading them stays in sync, across tabs too. When signed in,
@@ -95,6 +96,7 @@ export function toggleSaved(slug: string): boolean {
   const current = read();
   const next = current.includes(slug) ? current.filter((saved) => saved !== slug) : [slug, ...current];
   if (!writeSaved(next, [slug])) return current.includes(slug);
+  if (next.includes(slug)) track("save_company", { company: slug });
   return next.includes(slug);
 }
 

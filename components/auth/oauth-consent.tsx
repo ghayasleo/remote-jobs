@@ -86,7 +86,7 @@ export function OAuthConsent() {
           <Button variant="ghost" className="h-11 rounded-full px-5" disabled={busy} onClick={() => answer(false)}>
             Deny
           </Button>
-          <p className="w-full text-xs text-muted-foreground">Signed in as {profile.name ?? "you"}.</p>
+          <p data-clarity-mask="True" className="w-full text-xs text-muted-foreground">Signed in as {profile.name ?? "you"}.</p>
         </div>
       ) : (
         <Button className="mt-6 h-11 rounded-full px-6" onClick={() => openSignIn("Sign in to let this app use your RemoteJobs account.")}>

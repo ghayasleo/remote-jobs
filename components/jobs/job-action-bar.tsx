@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRightIcon } from "lucide-react";
+import { ApplyLink } from "@/components/jobs/apply-link";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
 import { ShareButton } from "@/components/company/share-button";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,11 @@ export function JobActionBar({ job, applyUrl }: { job: SavableJob; applyUrl: str
         <SaveJobButton job={job} />
         <ShareButton name={`${job.title} at ${job.companyName}`} />
         <Button asChild className="ml-auto h-11 rounded-full px-6 text-[0.9375rem]">
-          <a href={applyUrl} target="_blank" rel="noopener noreferrer">
+          <ApplyLink href={applyUrl} company={job.company} jobId={job.id}>
             Apply
             <ArrowUpRightIcon aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          </ApplyLink>
         </Button>
       </div>
     </div>

@@ -90,7 +90,7 @@ export function AccountMenu({ className }: { className?: string }) {
           <DrawerHeader className="flex-row items-center gap-3 px-5 pt-5 pb-3">
             <Avatar profile={profile} className="size-11 text-sm" />
             <div className="min-w-0 text-left">
-              <DrawerTitle className="truncate text-lg font-semibold">{name}</DrawerTitle>
+              <DrawerTitle data-clarity-mask="True" className="truncate text-lg font-semibold">{name}</DrawerTitle>
               <DrawerDescription>Signed in with Google</DrawerDescription>
             </div>
           </DrawerHeader>
@@ -126,7 +126,7 @@ export function AccountMenu({ className }: { className?: string }) {
         <Avatar profile={profile} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5">
-        <DropdownMenuLabel className="truncate px-2 py-1.5">{name}</DropdownMenuLabel>
+        <DropdownMenuLabel data-clarity-mask="True" className="truncate px-2 py-1.5">{name}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {LINKS.map(({ href, label, icon: Icon }) => (
           <DropdownMenuItem key={href} asChild className="rounded-xl px-2 py-2">

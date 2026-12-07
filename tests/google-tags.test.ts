@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONSENT_KEY, TAGS_DELAY_MS, googleTagsScript, parseGaId, parseGtmId } from "@/lib/google-tags";
+import { CONSENT_KEY, TAGS_DELAY_MS, googleTagsScript, parseClarityId, parseGaId, parseGtmId } from "@/lib/google-tags";
 
 describe("tag IDs", () => {
   it("accepts real-looking IDs and normalizes case", () => {
@@ -13,6 +13,8 @@ describe("tag IDs", () => {
     expect(parseGtmId("G-ABC123DEF4")).toBeNull();
     expect(parseGaId("UA-12345-1")).toBeNull();
     expect(parseGaId("G-ABC');alert(1);//")).toBeNull();
+    expect(parseClarityId(" ZOWO24UBXE ")).toBe("zowo24ubxe");
+    expect(parseClarityId("abc');alert(1)//")).toBeNull();
   });
 });
 
@@ -48,5 +50,16 @@ describe("googleTagsScript", () => {
     expect(gtmOnly).toContain("gtm.js?id=GTM-AB12CD3");
     expect(gtmOnly).not.toContain("gtag/js");
     expect(gtmOnly).not.toContain("gtag('config'");
+  });
+
+  it("loads Clarity after the consent defaults, with the same choice", () => {
+    const withClarity = googleTagsScript({ gtmId: "GTM-AB12CD3", gaId: null, clarityId: "zowo24ubxe" });
+    expect(() => new Function(withClarity)).not.toThrow();
+    const consent = withClarity.indexOf("clarity('consentv2'");
+    const start = withClarity.indexOf("function start(){");
+    expect(consent).toBeGreaterThan(-1);
+    expect(consent).toBeLessThan(start);
+    expect(withClarity.indexOf("clarity.ms/tag/zowo24ubxe")).toBeGreaterThan(start);
+    expect(script).not.toContain("clarity");
   });
 });

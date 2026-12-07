@@ -10,6 +10,7 @@ import { CompanyLogo } from "@/components/company/company-logo";
 import { CompanySkeleton } from "@/components/company/company-skeleton";
 import { ShareButton } from "@/components/company/share-button";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
+import { ApplyLink } from "@/components/jobs/apply-link";
 import { JobActionBar } from "@/components/jobs/job-action-bar";
 import { JobRow, RemoteBadge } from "@/components/jobs/job-row";
 import { RelativeTime } from "@/components/relative-time";
@@ -189,11 +190,11 @@ async function JobView({ params }: Pick<Props, "params">) {
         )}
         <div className="mt-5 hidden gap-2 md:flex">
           <Button asChild size="lg" className="h-11 rounded-full px-6">
-            <a href={role.url} target="_blank" rel="noopener noreferrer">
+            <ApplyLink href={role.url} company={company.slug} jobId={role.id}>
               Apply on {company.name}’s site
               <ArrowUpRightIcon aria-hidden />
               <span className="sr-only">(opens in a new tab)</span>
-            </a>
+            </ApplyLink>
           </Button>
           <SaveJobButton job={savable} withLabel />
           {CV_MAKER_ENABLED && <MatchCvButton jobKey={`${company.slug}/${role.id}`} />}

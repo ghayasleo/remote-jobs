@@ -6,6 +6,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { HomeData } from "@/lib/data/home";
 import { formatCount } from "@/lib/faq";
+import { track } from "@/lib/analytics/track";
 import { JOB_CATEGORIES, type JobCategory } from "@/lib/jobs";
 import { countryForTimeZone } from "@/lib/time-zone-country";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,7 @@ export function JobFinder({ finder, totalJobs, centered = false }: { finder: Hom
       aria-label="Find remote jobs"
       onSubmit={(event) => {
         event.preventDefault();
+        track("job_search", { category: kind || "all", country: country?.slug });
         router.push(href());
       }}
     >

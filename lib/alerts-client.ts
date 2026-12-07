@@ -4,6 +4,7 @@
 // /api/alerts calls. The subscription endpoint identifies this device.
 
 import { SERVICE_WORKER_URL } from "@/lib/service-worker";
+import { track } from "@/lib/analytics/track";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -60,7 +61,9 @@ export async function createAlert(query: string, label: string, frequency: Devic
   const subscription =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) }));
-  return post({ action: "create", subscription: subscription.toJSON(), query, label, frequency });
+  const alerts = await post({ action: "create", subscription: subscription.toJSON(), query, label, frequency });
+  track("create_alert", { frequency });
+  return alerts;
 }
 
 export async function listAlerts() {
