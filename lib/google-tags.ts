@@ -5,6 +5,8 @@
 // no ads. Google applies its defaults by IP (Consent Mode v2); Clarity gets
 // the same answer from the visitor's time zone (ASK_ZONES).
 
+import { PROFILE_COOKIE } from "./auth/profile";
+
 const valid = (value: string | undefined, pattern: RegExp) => {
   const id = value?.trim().toUpperCase();
   return id && pattern.test(id) ? id : null;
@@ -26,6 +28,13 @@ export const ANALYTICS_ENABLED = Boolean(GTM_ID || GA_ID || CLARITY_ID);
 
 export const CONSENT_KEY = "analytics-consent";
 
+/**
+ * Set in a browser the site's admin has used: no analytics or Clarity tag
+ * loads there, so the admin's own visits, searches and clicks aren't counted.
+ * It stays after signing out, so that browser stays uncounted.
+ */
+export const NOT_COUNTED_KEY = "analytics-not-counted";
+
 /** Where analytics cookies wait for a yes: the EEA, the UK and Switzerland. */
 export const CONSENT_REGIONS = [
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
@@ -46,9 +55,19 @@ export const TAGS_DELAY_MS = 6000;
  * straight away, then loads Tag Manager, GA4 and/or Clarity on the visitor's
  * first interaction (or after TAGS_DELAY_MS), so ~180 KB of tag code never
  * competes with the first paint or the first tap. Clarity's queue exists from
- * the start, so events sent before it loads aren't lost. IDs are validated
- * above, so they're safe to embed.
+ * the start, so events sent before it loads aren't lost. Nothing loads in a
+ * browser the admin uses (NOT_COUNTED_KEY). IDs are validated above, so
+ * they're safe to embed.
  */
+// The admin flag in the readable profile cookie (lib/auth/profile.ts), which
+// Next.js URL-encodes once (older cookies twice).
+const ADMIN_CHECK = [
+  `try{if(localStorage.getItem(${JSON.stringify(NOT_COUNTED_KEY)})==='1')return;`,
+  `var u=document.cookie.match(/(?:^|; )${PROFILE_COOKIE}=([^;]*)/);`,
+  "if(u){var p=decodeURIComponent(u[1]);if(p.charAt(0)==='%')p=decodeURIComponent(p);",
+  `if(JSON.parse(p).admin===true){localStorage.setItem(${JSON.stringify(NOT_COUNTED_KEY)},'1');return;}}}catch(e){}`,
+].join("");
+
 export function googleTagsScript({
   gtmId,
   gaId,
@@ -59,6 +78,8 @@ export function googleTagsScript({
   clarityId?: string | null;
 }) {
   const lines = [
+    // In the admin's browser nothing below runs: no consent calls, no tags.
+    ADMIN_CHECK,
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
     "window.gtag=gtag;",

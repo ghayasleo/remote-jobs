@@ -63,3 +63,37 @@ describe("googleTagsScript", () => {
     expect(script).not.toContain("clarity");
   });
 });
+
+describe("the admin's browser", () => {
+  // Runs the tag script against a fake page and reports what it set up.
+  async function run(cookie: string, stored: Record<string, string> = {}) {
+    const { runInNewContext } = await import("node:vm");
+    const { NOT_COUNTED_KEY } = await import("@/lib/google-tags");
+    const storage = new Map(Object.entries(stored));
+    const page: Record<string, unknown> = {
+      document: { cookie, createElement: () => ({}), head: { appendChild: () => {} } },
+      localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
+      addEventListener: () => {},
+      setTimeout: () => {},
+      Intl,
+    };
+    page.window = page;
+    runInNewContext(googleTagsScript({ gtmId: "GTM-AB12CD3", gaId: null, clarityId: "zowo24ubxe" }), page);
+    return { tagsSetUp: "dataLayer" in page || "clarity" in page, flag: storage.get(NOT_COUNTED_KEY) ?? null };
+  }
+  const profile = (value: object) => `theme=dark; rj_user=${encodeURIComponent(JSON.stringify(value))}`;
+
+  it("loads nothing for the admin, and remembers the browser", async () => {
+    expect(await run(profile({ name: "Admin", picture: null, admin: true }))).toEqual({ tagsSetUp: false, flag: "1" });
+  });
+
+  it("keeps a browser the admin used uncounted after signing out", async () => {
+    const { NOT_COUNTED_KEY } = await import("@/lib/google-tags");
+    expect(await run("theme=dark", { [NOT_COUNTED_KEY]: "1" })).toEqual({ tagsSetUp: false, flag: "1" });
+  });
+
+  it("counts everyone else", async () => {
+    expect(await run(profile({ name: "Ada", picture: null, admin: false }))).toEqual({ tagsSetUp: true, flag: null });
+    expect(await run("")).toEqual({ tagsSetUp: true, flag: null });
+  });
+});
