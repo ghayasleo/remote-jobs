@@ -54,6 +54,7 @@ function CvRow({
   locked,
   onDownload,
   onDelete,
+  deleteLabel = "Delete copy",
 }: {
   cv: CvRecord;
   title: string;
@@ -62,6 +63,7 @@ function CvRow({
   locked: boolean;
   onDownload: () => void;
   onDelete?: () => void;
+  deleteLabel?: string;
 }) {
   const empty = isEmptyCv(cv.data);
   const posting = postingHref(cv);
@@ -135,7 +137,7 @@ function CvRow({
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="rounded-lg px-2 py-2" variant="destructive" onSelect={onDelete}>
-                  Delete copy
+                  {deleteLabel}
                 </DropdownMenuItem>
               </>
             )}
@@ -230,6 +232,27 @@ export function CvLibrary() {
     setCvs((list) => list && { ...list, tailored: list.tailored.filter((item) => item.id !== cv.id) });
   };
 
+  const deleteAll = async () => {
+    const copies = cvs?.tailored.length ?? 0;
+    const ok = await confirmAction({
+      title: "Delete all your CVs?",
+      description:
+        copies > 0
+          ? `Your main CV and ${copies === 1 ? "its tailored copy" : `all ${copies} tailored copies`} are deleted from your account right away. This can't be undone.`
+          : "Your main CV is deleted from your account right away. This can't be undone.",
+      confirmLabel: "Delete all CVs",
+      destructive: true,
+    });
+    if (!ok) return;
+    const response = await fetch("/api/cv", { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) {
+      toast.error("Couldn't delete your CVs just now. Please try again.");
+      return;
+    }
+    setCvs((list) => list && { ...list, main: null, tailored: [] });
+    toast.success("Your CVs are deleted");
+  };
+
   if (loadError) return <p className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground">{loadError}</p>;
   if (!cvs) return <div className="h-96" aria-busy="true" />;
 
@@ -285,6 +308,8 @@ export function CvLibrary() {
               preparing={preparing === main.id}
               locked={preparing !== null}
               onDownload={() => download(main)}
+              onDelete={deleteAll}
+              deleteLabel="Delete all CVs"
             />
           </ul>
 

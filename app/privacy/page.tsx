@@ -14,11 +14,14 @@ const CONTACT = "info@ghayasuddin.net";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="7 December 2026">
+    <LegalPage title="Privacy policy" updated="13 December 2026">
       <LegalSection title="The short version">
         <p>
           RemoteJobs is free to browse without an account. Saving jobs and companies, the application tracker and job
           alerts need you to sign in with Google, and we keep only what those features need. We don&apos;t sell your data or show ads.
+        </p>
+        <p>
+          If you use the CV tools, your CVs stay in your account, only you see them, and you can delete them at any time.
         </p>
       </LegalSection>
 
@@ -66,30 +69,53 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      {CV_MAKER_ENABLED && (
-        <LegalSection title="Your CVs">
-          <p>
-            The CVs you make or import are saved to your account. When you import a file, it&apos;s read in your browser
-            and only the details that go into your CV are saved; the file itself isn&apos;t uploaded. The PDF is made in
-            your browser too. Delete your account and your CVs go with it.
-          </p>
-        </LegalSection>
-      )}
+      <LegalSection title="Your CVs">
+        {!CV_MAKER_ENABLED && <p>The CV tools aren&apos;t open yet. When they are, this is how they handle your CVs.</p>}
+        <p>
+          <strong>Where they&apos;re stored.</strong> In your account, in our database: Neon, on Amazon&apos;s servers in
+          the eastern United States. When you import a file, it&apos;s read in your browser and only the details that go
+          into your CV are saved; the file itself isn&apos;t uploaded. PDFs are made in your browser too.
+        </p>
+        <p>
+          <strong>Who can see them.</strong> Only you. They&apos;re never shown to employers or other users, never sold,
+          and never used to train AI. Neon and Hostinger store and run them for us and process them only to do that. We
+          open a CV only if you ask us for help with it, and our server logs don&apos;t contain CVs.
+        </p>
+        <p>
+          <strong>How long they&apos;re kept.</strong> Until you delete them. On{" "}
+          <Link href="/dashboard/cv">Your CVs</Link>, delete a tailored copy, or all your CVs at once; deleting your
+          account deletes them too. Deleted CVs are gone from the database right away, and from its short recovery
+          history within a day.
+        </p>
+      </LegalSection>
 
-      {CV_MAKER_ENABLED && (
-        <LegalSection title="Your AI key">
-          <p>
-            Tailoring a CV runs on an API key you add from Anthropic, OpenAI, Google or OpenRouter. We store it encrypted,
-            with a secret that isn&apos;t kept in our database, and we never show it again: only which company it&apos;s
-            for and its last four characters. We use it only when you ask us to tailor a CV.
-          </p>
-          <p>
-            Then your CV and the job posting are sent, with your key, to the company your key is for, and their terms and
-            privacy policy apply to it. We keep how many CVs you tailored and their size, not what was sent. Remove the key,
-            or delete your account, and it&apos;s gone.
-          </p>
-        </LegalSection>
-      )}
+      <LegalSection title="Your AI key">
+        <p>
+          Tailoring a CV with AI runs on an API key you add from Anthropic, OpenAI, Google or OpenRouter.
+        </p>
+        <p>
+          <strong>How it&apos;s stored.</strong> Encrypted (AES-256), with a secret that isn&apos;t kept in our database,
+          so a copy of the database alone can&apos;t reveal it. We never show it again: only which company it&apos;s for
+          and its last four characters.
+        </p>
+        <p>
+          <strong>When it&apos;s used.</strong> Only when you ask us to tailor a CV. Our server decrypts it for that one
+          request and sends your CV and the job posting, from our server, to the company your key is for. What they do
+          with it is up to their terms:{" "}
+          <a href="https://www.anthropic.com/legal/commercial-terms">Anthropic</a>,{" "}
+          <a href="https://openai.com/enterprise-privacy/">OpenAI</a>,{" "}
+          <a href="https://ai.google.dev/gemini-api/terms">Google</a> and{" "}
+          <a href="https://openrouter.ai/privacy">OpenRouter</a>.
+        </p>
+        <p>
+          <strong>What we keep.</strong> The tailored copy, saved to your account like your other CVs, and how many
+          tokens each request used, with which model. Not the request itself, and never the key in our logs.
+        </p>
+        <p>
+          <strong>Removing it.</strong> Remove the key on the <Link href="/dashboard/cv/ai">AI tailoring</Link> page, or
+          delete your account, and it&apos;s deleted right away.
+        </p>
+      </LegalSection>
 
       <LegalSection title="Cookies">
         <ul>
@@ -106,7 +132,8 @@ export default function PrivacyPage() {
       <LegalSection title="Who else handles data">
         <p>
           We use a few services to run the site: Hostinger (hosting), Neon (the database, in the United States), Google
-          (sign-in and Google Analytics) and Microsoft (Clarity). They process data only to provide those services.
+          (sign-in and Google Analytics) and Microsoft (Clarity). They process data only to provide those services. When
+          you tailor a CV with AI, it also goes to the company your AI key is for, as described above.
         </p>
       </LegalSection>
 
