@@ -1,6 +1,7 @@
 import type { CvData } from "@/lib/cv-maker/model";
 import { parseDate } from "@/lib/cv-maker/suggestions";
-import { COUNTRY_LIST, JOB_REGIONS, countryMatch, jobLocations, jobRegions, locationCountries, type JobListing } from "@/lib/jobs";
+import { hiresIn, named } from "@/lib/eligibility";
+import { COUNTRY_LIST, countryMatch, locationCountries, type JobListing } from "@/lib/jobs";
 
 // How a role lines up with the person, not just their skills: whether they
 // can apply from where their CV says they live, and how their years of work
@@ -15,17 +16,6 @@ type Where = Pick<JobListing, "location" | "locations">;
 export function cvCountry(cv: CvData) {
   const names = locationCountries(cv.basics.location);
   return names.length === 1 ? (COUNTRY_LIST.find((country) => country.name === names[0]) ?? null) : null;
-}
-
-// "the United States", "the Netherlands", but "Pakistan".
-const named = (country: string) => (/^(United |Netherlands$|Philippines$|Czech Republic$|Dominican Republic$)/.test(country) ? `the ${country}` : country);
-
-/** Where a role hires, in words: the countries it names, or else its regions. Null when its location says neither. */
-function hiresIn(job: Where): string | null {
-  const countries = [...new Set(jobLocations(job).flatMap(locationCountries))];
-  if (countries.length > 0) return new Intl.ListFormat("en", { type: "disjunction" }).format(countries.slice(0, 3).map(named));
-  const regions = [...new Set(jobLocations(job).flatMap(jobRegions))].filter((region) => region !== "anywhere");
-  return regions.length > 0 ? new Intl.ListFormat("en", { type: "disjunction" }).format(regions.map((region) => JOB_REGIONS[region])) : null;
 }
 
 export function whereNote(cv: CvData, job: Where, companyRegion?: string | null): FitNote | null {

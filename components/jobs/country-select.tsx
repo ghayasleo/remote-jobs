@@ -40,11 +40,14 @@ export function CountrySelect({
   value,
   onChange,
   placeholder,
+  locatedText = (name) => `Showing roles open to people in ${name}`,
   className,
 }: {
   value: string;
   onChange: (slug: string) => void;
   placeholder: string;
+  /** What the toast says once "Use my current location" finds a country. */
+  locatedText?: (name: string) => string;
   className?: string;
 }) {
   const [locating, setLocating] = useState(false);
@@ -67,7 +70,7 @@ export function CountrySelect({
       const found = (await response.json()) as Located;
       if (found.supported) {
         onChange(found.slug);
-        toast.success(`Showing roles open to people in ${found.name}`);
+        toast.success(locatedText(found.name));
       } else {
         toast(`${found.name ?? "Your country"} isn’t on the list yet`, {
           description: "Pick the closest country, or choose Anywhere under “Where you can work from”.",
