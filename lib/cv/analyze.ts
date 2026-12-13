@@ -156,8 +156,20 @@ const unmask = (text: string) => text.replaceAll(DOT, ".");
 
 /** A text's sentences and lines, without breaking at an abbreviation. */
 export const splitSentences = (text: string) => maskAbbreviations(text).split(/(?<=[.!?])\s+|\n+/).map(unmask);
-const CONSTRAINT =
-  /\b(must|required|requires|only|need to|needs to|have to|eligible|unable|cannot|can't|not able)\b[^.]{0,80}\b(located|based|reside|residen|live|living|time ?zones?|authori[sz]|work permit|visa|sponsor|citizen|clearance|overlap)|\b(based|located|reside|living)\s+in\b|\b(UTC|GMT|EST|EDT|CET|CEST|PST|PDT)\s*[+-]?\s*\d|\bwithin\b[^.]{0,30}\b(time ?zones?|hours of)\b/i;
+// "usage-based", "Bay Area-based": a hyphen before "based" makes it a description, not a place you must be.
+const CONSTRAINT = new RegExp(
+  [
+    "\\b(must|required|requires|only|need to|needs to|have to|eligible|unable|cannot|can't|not able)\\b[^.]{0,80}\\b(located|(?<!-)based|reside|residen|live|living|time ?zones?|authori[sz]|work permit|visa|sponsor|citizen|clearance|overlap)",
+    "(?<!-)\\b(based|located|reside|living)\\s+in\\b",
+    "\\b(UTC|GMT|EST|EDT|CET|CEST|PST|PDT)\\s*[+-]?\\s*\\d",
+    "\\bwithin\\b[^.]{0,30}\\b(time ?zones?|hours of)\\b",
+    // "This role is remote within the United States", "open to candidates in Canada", "we can only hire in…"
+    "\\b(role|position|job|you)\\b[^.]{0,30}\\bremote\\s+(within|in|from)\\b",
+    "\\bopen to (candidates|applicants|people|residents)\\b[^.]{0,40}\\b(in|from|based|located|living)\\b",
+    "\\b(can|able to|only)\\s+(hire|employ)\\b|\\b(only|currently)\\s+hiring\\s+(in|from)\\b",
+  ].join("|"),
+  "i",
+);
 // Pay bands by location ("Based in Colorado…: $175,120 - $218,900") name places but aren't a rule about where you live.
 const MONEY = /[$€£]\s?\d|\b\d{2,3}(?:,\d{3})+\b/;
 // From the number to the end of its sentence, so the line never stops mid-word.
@@ -183,11 +195,17 @@ const clean = (sentence: string) => {
   return text.length <= 220 ? text : `${text.slice(0, 220).replace(/[\s,;:]+\S*$/, "")}…`;
 };
 
+/** A posting's sentences about where you must live, time zones, or work authorisation (pay bands left out). */
+export function postingRules(roleText: string, limit = 4): string[] {
+  const sentences = maskAbbreviations(roleText).match(SENTENCES) ?? [];
+  const rules = sentences.filter((sentence) => CONSTRAINT.test(sentence) && !MONEY.test(sentence)).map((sentence) => clean(unmask(sentence)));
+  return [...new Set(rules)].slice(0, limit);
+}
+
 export function compareWithRole(cvText: string, roleText: string, { company = "" }: { company?: string } = {}): RoleComparison {
   const wanted = findSkills(roleText);
   const have = new Set(findSkills(cvText).map((skill) => skill.name));
   const masked = maskAbbreviations(roleText);
-  const sentences = masked.match(SENTENCES) ?? [];
   const aboutCompany = (text: string) => company.length > 1 && text.toLowerCase().includes(company.toLowerCase());
   const years = [
     ...new Set(
@@ -197,11 +215,10 @@ export function compareWithRole(cvText: string, roleText: string, { company = ""
         .map(clean),
     ),
   ].slice(0, 4);
-  const constraints = [...new Set(sentences.filter((sentence) => CONSTRAINT.test(sentence) && !MONEY.test(sentence)).map((sentence) => clean(unmask(sentence))))].slice(0, 4);
   return {
     found: wanted.filter((skill) => have.has(skill.name)),
     missing: wanted.filter((skill) => !have.has(skill.name)),
     years,
-    constraints,
+    constraints: postingRules(roleText),
   };
 }

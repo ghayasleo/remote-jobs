@@ -11,13 +11,16 @@ import { CompanySkeleton } from "@/components/company/company-skeleton";
 import { ShareButton } from "@/components/company/share-button";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
 import { ApplyLink } from "@/components/jobs/apply-link";
+import { CanIApply } from "@/components/jobs/can-i-apply";
 import { JobActionBar } from "@/components/jobs/job-action-bar";
 import { JobRow, RemoteBadge } from "@/components/jobs/job-row";
 import { RelativeTime } from "@/components/relative-time";
 import { BackButton } from "@/components/shell/navigation";
 import { Button } from "@/components/ui/button";
+import { postingRules } from "@/lib/cv/analyze";
+import { jobText } from "@/lib/cv-maker/tailor";
 import type { Role } from "@/lib/data/job-boards";
-import { postingText } from "@/lib/data/job-boards/sanitize";
+import { postingLines, postingText } from "@/lib/data/job-boards/sanitize";
 import { getJob, getRemoteJobs, roleListing } from "@/lib/data/jobs";
 import { JOB_CATEGORIES, jobCategory, jobPath, jobSlug, roleFacts, withoutRemote } from "@/lib/jobs";
 import { clip, jobPostingJsonLd } from "@/lib/seo";
@@ -128,6 +131,8 @@ async function JobView({ params }: Pick<Props, "params">) {
   const hours = statedInPosting ?? roleHours(job.locations.length ? job.locations : [role.location], role.title);
   const savable = { company: company.slug, companyName: company.name, domain: company.domain, id: role.id, title: role.title, location: role.location };
   const pay = detail?.payText ?? role.salary;
+  // The ad's sentences about where you must live or may work, for "Can you apply from where you live?".
+  const rules = detail ? postingRules(jobText(postingLines(detail.html)), 8) : [];
   const others = toListings(company, job.others);
   const similar = similarRoles(
     { company: company.slug, id: role.id, title: role.title, category: jobCategory(role.title, role.team), postedAt: role.postedAt },
@@ -201,6 +206,17 @@ async function JobView({ params }: Pick<Props, "params">) {
           <ShareButton name={`${role.title} at ${company.name}`} withLabel />
         </div>
       </header>
+
+      <CanIApply
+        job={{
+          title: role.title,
+          location: role.location,
+          locations: job.locations,
+          companyName: company.name,
+          companyRegion: company.region || null,
+          rules,
+        }}
+      />
 
       <section aria-labelledby="description" className="mt-8">
         <h2 id="description" className="text-lg font-bold tracking-tight">

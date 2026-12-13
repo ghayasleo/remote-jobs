@@ -469,7 +469,7 @@ const COUNTRY_TABLE = [
   C("Ecuador", /\becuador\b/i, "latin-america"),
   C("Guatemala", /\bguatemala\b/i, "latin-america"),
   C("Dominican Republic", /\bdominican republic\b/i, "latin-america"),
-  C("United Kingdom", /\b(uk|u\.k\.|united[- ]kingdom|england|britain|scotland|(?<!south )wales)\b/i, "europe"),
+  C("United Kingdom", /\b(uk|u\.k\.?|united[- ]kingdom|england|britain|scotland|(?<!south )wales)\b/i, "europe"),
   C("Ireland", /\bireland\b/i, "europe"),
   C("Germany", /\b(germany|deutschland)\b/i, "europe"),
   C("France", /\bfrance\b/i, "europe"),

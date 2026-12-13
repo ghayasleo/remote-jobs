@@ -7,6 +7,7 @@ import { AlertButton } from "@/components/alerts/alert-button";
 import { ChoiceMenu } from "@/components/choice-menu";
 import { CopyFeedButton } from "@/components/copy-feed-button";
 import { CountrySelect } from "@/components/jobs/country-select";
+import { setHomeCountry } from "@/lib/home-country";
 import { ActiveFilters, FilterChip, FilterSheet } from "@/components/explore/filters";
 import { ListSkeleton } from "@/components/explore/results";
 import { SearchField } from "@/components/explore/search-field";
@@ -119,7 +120,15 @@ export function JobsFeed({ preview, total, companies }: { preview: JobListing[];
             >
               <JobFilterPanel params={params} setParams={setParams} />
             </FilterSheet>
-            <CountrySelect value={params.country} onChange={(country) => setParams({ country })} placeholder="Where I live" />
+            <CountrySelect
+              value={params.country}
+              onChange={(country) => {
+                setParams({ country });
+                // Job pages answer "can you apply from here?" for the same country.
+                if (country) setHomeCountry(country);
+              }}
+              placeholder="Where I live"
+            />
             <FilterChip pressed={params.pay} onPressedChange={(pay) => setParams({ pay })}>
               Pay listed
             </FilterChip>
