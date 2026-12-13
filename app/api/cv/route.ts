@@ -1,7 +1,7 @@
 import { currentUser, isSameOrigin } from "@/lib/auth/session";
 import { cleanCvData } from "@/lib/cv-maker/model";
 import { keyStatus } from "@/lib/ai/keys";
-import { listCvs, saveMainCv, withJobs } from "@/lib/cv-maker/store";
+import { deleteAllCvs, listCvs, saveMainCv, withJobs } from "@/lib/cv-maker/store";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 
@@ -19,6 +19,15 @@ export async function GET() {
   const [cvs, paid, key] = await Promise.all([listCvs(user.id), hasPaidPlan(user.id), keyStatus(user.id)]);
   const ai = key ? { providerLabel: key.providerLabel, modelLabel: key.modelLabel } : null;
   return Response.json({ main: cvs.main, tailored: await withJobs(cvs.tailored), paid, ai }, { headers: NO_STORE });
+}
+
+/** Deletes every CV the person has. Open without the paid plan: people can always remove what's theirs. */
+export async function DELETE(request: Request) {
+  if (!CV_MAKER_ENABLED) return notFound();
+  if (!isSameOrigin(request)) return Response.json({ error: "Cross-site request" }, { status: 403 });
+  const user = await currentUser();
+  if (!user) return Response.json({ error: "Not signed in" }, { status: 401, headers: NO_STORE });
+  return Response.json({ deleted: await deleteAllCvs(user.id) }, { headers: NO_STORE });
 }
 
 /** Saves the main CV. Paid plan only (402). */

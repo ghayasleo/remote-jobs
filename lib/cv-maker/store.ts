@@ -112,6 +112,12 @@ export async function saveCv(userId: string, id: string, data: CvData): Promise<
 }
 
 /** Deletes a tailored CV. The main one can't be deleted this way. */
+/** Deletes every CV the person has, the main one and the tailored copies. How many went. */
+export async function deleteAllCvs(userId: string): Promise<number> {
+  const rows = await db()`delete from cvs where user_id = ${userId} returning id`;
+  return rows.length;
+}
+
 export async function deleteCv(userId: string, id: string): Promise<boolean> {
   if (!UUID.test(id)) return false;
   const rows = await db()`delete from cvs where user_id = ${userId} and id = ${id} and kind = 'tailored' returning id`;
