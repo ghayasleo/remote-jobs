@@ -14,7 +14,7 @@ const CONTACT = "info@ghayasuddin.net";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="13 December 2026">
+    <LegalPage title="Privacy policy" updated="14 December 2026">
       <LegalSection title="The short version">
         <p>
           RemoteJobs is free to browse without an account. Saving jobs and companies, the application tracker and job
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Who can see them.</strong> Only you. They&apos;re never shown to employers or other users, never sold,
-          and never used to train AI. Neon and Hostinger store and run them for us and process them only to do that. We
+          and we never use them to train AI. Neon and Hostinger store and run them for us and process them only to do that. We
           open a CV only if you ask us for help with it, and our server logs don&apos;t contain CVs.
         </p>
         <p>
@@ -89,19 +89,15 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Your AI key">
+      <LegalSection title="AI tailoring">
         <p>
-          Tailoring a CV with AI runs on an API key you add from Anthropic, OpenAI, Google or OpenRouter.
+          Tailoring rewrites a CV for one job with AI. It runs on Claude Sonnet 5.5 through our own Anthropic account,
+          unless you add your own API key from Anthropic, OpenAI, Google or OpenRouter; then it runs on yours.
         </p>
         <p>
-          <strong>How it&apos;s stored.</strong> Encrypted (AES-256), with a secret that isn&apos;t kept in our database,
-          so a copy of the database alone can&apos;t reveal it. We never show it again: only which company it&apos;s for
-          and its last four characters.
-        </p>
-        <p>
-          <strong>When it&apos;s used.</strong> Only when you ask us to tailor a CV. Our server decrypts it for that one
-          request and sends your CV and the job posting, from our server, to the company your key is for. What they do
-          with it is up to their terms:{" "}
+          <strong>What&apos;s sent, and when.</strong> Only when you ask to tailor a CV: your CV without your name
+          and contact details (email, phone and links), and the job posting. They go from our server
+          to Anthropic, or to the company your own key is for. What that company does with them is up to its terms:{" "}
           <a href="https://www.anthropic.com/legal/commercial-terms">Anthropic</a>,{" "}
           <a href="https://openai.com/enterprise-privacy/">OpenAI</a>,{" "}
           <a href="https://ai.google.dev/gemini-api/terms">Google</a> and{" "}
@@ -109,11 +105,14 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>What we keep.</strong> The tailored copy, saved to your account like your other CVs, and how many
-          tokens each request used, with which model. Not the request itself, and never the key in our logs.
+          tokens each request used, with which model, to count your included CVs. Not the request itself.
         </p>
         <p>
-          <strong>Removing it.</strong> Remove the key on the <Link href="/dashboard/cv/ai">AI tailoring</Link> page, or
-          delete your account, and it&apos;s deleted right away.
+          <strong>Your own key.</strong> Encrypted (AES-256), with a secret that isn&apos;t kept in our database, so a
+          copy of the database alone can&apos;t reveal it. We never show it again, only which company it&apos;s for and
+          its last four characters, and it&apos;s never in our logs. Our server decrypts it only for the request you
+          asked for. Remove it on the <Link href="/dashboard/cv/ai">AI tailoring</Link> page, or delete your account, and
+          it&apos;s deleted right away.
         </p>
       </LegalSection>
 
@@ -133,7 +132,7 @@ export default function PrivacyPage() {
         <p>
           We use a few services to run the site: Hostinger (hosting), Neon (the database, in the United States), Google
           (sign-in and Google Analytics) and Microsoft (Clarity). They process data only to provide those services. When
-          you tailor a CV with AI, it also goes to the company your AI key is for, as described above.
+          you tailor a CV with AI, it also goes to Anthropic, or to the company your own AI key is for, as described above.
         </p>
       </LegalSection>
 

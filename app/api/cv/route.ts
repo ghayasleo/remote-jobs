@@ -1,6 +1,6 @@
 import { currentUser, isSameOrigin } from "@/lib/auth/session";
 import { cleanCvData } from "@/lib/cv-maker/model";
-import { keyStatus } from "@/lib/ai/keys";
+import { aiStatusFor } from "@/lib/ai/credits";
 import { deleteAllCvs, listCvs, saveMainCv, withJobs } from "@/lib/cv-maker/store";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
@@ -16,8 +16,7 @@ export async function GET() {
   if (!CV_MAKER_ENABLED) return notFound();
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401, headers: NO_STORE });
-  const [cvs, paid, key] = await Promise.all([listCvs(user.id), hasPaidPlan(user.id), keyStatus(user.id)]);
-  const ai = key ? { providerLabel: key.providerLabel, modelLabel: key.modelLabel } : null;
+  const [cvs, paid, ai] = await Promise.all([listCvs(user.id), hasPaidPlan(user.id), aiStatusFor(user.id)]);
   return Response.json({ main: cvs.main, tailored: await withJobs(cvs.tailored), paid, ai }, { headers: NO_STORE });
 }
 

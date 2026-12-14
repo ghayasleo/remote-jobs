@@ -73,11 +73,12 @@ export async function removeKey(userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export type AiAccess = { source: "own-key"; provider: Provider; model: string; key: string };
+/** What one AI request runs on: the person's own key, or the site's key for the plan's included CVs (lib/ai/credits.ts). */
+export type AiAccess = { source: "own-key" | "credits"; provider: Provider; model: string; key: string };
 
 /**
- * What the AI tools run on for this person: their own key for now (later, AI
- * credits could be another source). The key is decrypted here, for the one
+ * The person's own key, when they've added one (otherwise tailoring can run on
+ * the plan's included CVs: lib/ai/credits.ts). The key is decrypted here, for the one
  * request that uses it, and sealed again if the server's secret has changed.
  */
 export async function aiAccessFor(userId: string): Promise<AiAccess | null> {
@@ -113,9 +114,17 @@ export async function overHourlyLimit(userId: string, kind: UsageKind): Promise<
 
 export async function recordUsage(
   userId: string,
-  usage: { kind: UsageKind; provider?: Provider; model?: string; inputTokens?: number; outputTokens?: number; ok: boolean },
+  usage: {
+    kind: UsageKind;
+    source?: AiAccess["source"];
+    provider?: Provider;
+    model?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+    ok: boolean;
+  },
 ) {
   await db()`
-    insert into ai_usage (user_id, kind, provider, model, input_tokens, output_tokens, ok)
-    values (${userId}, ${usage.kind}, ${usage.provider ?? null}, ${usage.model ?? null}, ${usage.inputTokens ?? null}, ${usage.outputTokens ?? null}, ${usage.ok})`;
+    insert into ai_usage (user_id, kind, source, provider, model, input_tokens, output_tokens, ok)
+    values (${userId}, ${usage.kind}, ${usage.source ?? "own-key"}, ${usage.provider ?? null}, ${usage.model ?? null}, ${usage.inputTokens ?? null}, ${usage.outputTokens ?? null}, ${usage.ok})`;
 }

@@ -1,5 +1,5 @@
 import { currentUser } from "@/lib/auth/session";
-import { keyStatus } from "@/lib/ai/keys";
+import { aiStatusFor } from "@/lib/ai/credits";
 import { matchForJob } from "@/lib/cv-maker/store";
 import { CV_MAKER_ENABLED } from "@/lib/features";
 
@@ -17,8 +17,7 @@ export async function GET(request: Request) {
   const result = await matchForJob(user.id, jobKey);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status, headers: NO_STORE });
   const { title, companyName, domain, found, missing, missingMore, notes, requirements, tailoredId } = result;
-  // Which AI would tailor it, so the popup can say so (or offer to set one up).
-  const key = await keyStatus(user.id);
-  const ai = key ? { providerLabel: key.providerLabel, modelLabel: key.modelLabel } : null;
+  // What would tailor it (the person's key, or the plan's included CVs), so the popup can say so or offer a way forward.
+  const ai = await aiStatusFor(user.id);
   return Response.json({ title, companyName, domain, found, missing, missingMore, notes, requirements, tailoredId, ai }, { headers: NO_STORE });
 }

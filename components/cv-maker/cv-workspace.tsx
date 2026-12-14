@@ -240,14 +240,8 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     setBusy(true);
     dirty.current = false;
     // The server replaces the copy only once it can make the new one (it's part of the paid plan).
-    const outcome = await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
+    await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
     setBusy(false);
-    if (outcome === "needs-key") {
-      toast("Add your AI key to tailor CVs", {
-        description: "It's on your account page.",
-        action: { label: "Add key", onClick: () => router.push("/dashboard/account") },
-      });
-    }
   };
 
   if (loadError) {

@@ -7,6 +7,8 @@ import { postingLines } from "@/lib/data/job-boards/sanitize";
 import { compareWithRole } from "@/lib/cv/analyze";
 import { whereNote, yearsNote, type FitNote } from "@/lib/cv/fit";
 import { generateJson } from "@/lib/ai/generate";
+import { creditsAccess } from "@/lib/ai/credits";
+import { creditsProblem } from "@/lib/ai/credits-model";
 import { aiAccessFor, overHourlyLimit, recordUsage } from "@/lib/ai/keys";
 import { ProviderError } from "@/lib/ai/providers";
 import { db } from "@/lib/db";
@@ -202,14 +204,15 @@ export type TailorResult =
   | { ok: true; record: CvRecord; created: boolean; matched: string[] }
   | { ok: false; status: number; error: string };
 
-/** 428: tailoring runs on the person's own AI key, and there isn't one yet. */
+/** 428: there's no AI to tailor with: no key of the person's own, and no included CVs (off, used up or paused). */
 export const NEEDS_KEY = "Add your AI key to tailor CVs.";
 
 /**
  * A copy of the main CV tailored to one job ("company/id"). If one already
  * exists for that job it's returned as it is, so edits made to it are never
- * overwritten, unless `again` asks for it to be made afresh. Paid plan only,
- * and it runs on the person's own AI key: the model rewrites the headline,
+ * overwritten, unless `again` asks for it to be made afresh. Paid plan only.
+ * It runs on the person's own AI key if they've added one, otherwise on one of
+ * the plan's included tailored CVs (lib/ai/credits.ts): the model rewrites the headline,
  * summary and bullets toward the role and says how the person fits it, and
  * every line of its answer is checked before it's used (lib/cv-maker/ai-tailor.ts).
  */
@@ -226,8 +229,12 @@ export async function tailorForJob(userId: string, jobKey: string, { again = fal
 
   const { main } = await listCvs(userId);
   if (!main) return { ok: false, status: 409, error: "Make your main CV first; tailored CVs start from it." };
-  const access = await aiAccessFor(userId);
-  if (!access) return { ok: false, status: 428, error: NEEDS_KEY };
+  let access = await aiAccessFor(userId);
+  if (!access) {
+    const credits = await creditsAccess(userId);
+    if (!credits.ok) return { ok: false, status: 428, error: creditsProblem(credits.status) ?? NEEDS_KEY };
+    access = credits.access;
+  }
   if (await overHourlyLimit(userId, "tailor")) return { ok: false, status: 429, error: "That's a lot of tailoring in an hour. Try again a little later." };
   const posting = await postingFor(userId, jobKey);
   if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };
@@ -237,10 +244,12 @@ export async function tailorForJob(userId: string, jobKey: string, { again = fal
   try {
     const result = await generateJson(access, { system: TAILOR_SYSTEM, prompt: tailorPrompt(main.data, cleanPosting), schema: TailorAnswer, name: "tailored_cv" });
     answer = result.data;
-    await recordUsage(userId, { kind: "tailor", provider: access.provider, model: access.model, ...result.usage, ok: true });
+    await recordUsage(userId, { kind: "tailor", source: access.source, provider: access.provider, model: access.model, ...result.usage, ok: true });
   } catch (error) {
-    await recordUsage(userId, { kind: "tailor", provider: access.provider, model: access.model, ok: false });
-    return { ok: false, status: 502, error: error instanceof ProviderError ? error.message : "Couldn't tailor your CV just now." };
+    await recordUsage(userId, { kind: "tailor", source: access.source, provider: access.provider, model: access.model, ok: false });
+    // A problem with the person's own key is theirs to fix; one with the site's key isn't, so it isn't named.
+    const message = error instanceof ProviderError && access.source === "own-key" ? error.message : "Couldn't tailor your CV just now. Please try again later.";
+    return { ok: false, status: 502, error: message };
   }
 
   // The checked rewrite, then the matching lines and skills moved first, with fresh ids.
