@@ -156,6 +156,23 @@ export function emptyExperience(): ExperienceSection["items"][number] {
 }
 
 /** Where a new CV starts: the sections almost every CV needs, in the usual order. */
+/** A comma-separated list, split only at commas outside brackets: "Shopify (Liquid, Apps), Redis" is two things. */
+export function listItems(text: string): string[] {
+  const items: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of text) {
+    if (char === "(" || char === "[") depth++;
+    else if ((char === ")" || char === "]") && depth > 0) depth--;
+    if (char === "," && depth === 0) {
+      items.push(current);
+      current = "";
+    } else current += char;
+  }
+  items.push(current);
+  return items.map((item) => item.trim()).filter(Boolean);
+}
+
 export function starterCv(name = "", email = ""): CvData {
   return {
     version: 1,

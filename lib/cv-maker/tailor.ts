@@ -5,7 +5,9 @@
 
 import { splitSentences } from "@/lib/cv/analyze";
 import { findSkills } from "@/lib/cv/skills";
-import { cvPlainText, newId, type CvData } from "./model";
+import { cvPlainText, listItems, newId, type CvData } from "./model";
+
+export { listItems };
 
 export type Tailoring = {
   data: CvData;
@@ -14,23 +16,6 @@ export type Tailoring = {
   /** Skills the posting names that the CV doesn't show, most mentioned first. */
   gaps: string[];
 };
-
-/** A comma-separated list, split only at commas outside brackets: "Shopify (Liquid, Apps), Redis" is two things. */
-export function listItems(text: string): string[] {
-  const items: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (const char of text) {
-    if (char === "(" || char === "[") depth++;
-    else if ((char === ")" || char === "]") && depth > 0) depth--;
-    if (char === "," && depth === 0) {
-      items.push(current);
-      current = "";
-    } else current += char;
-  }
-  items.push(current);
-  return items.map((item) => item.trim()).filter(Boolean);
-}
 
 /** Sorts by score, highest first, keeping the original order for ties. */
 function byScore<T>(items: T[], score: (item: T) => number): T[] {

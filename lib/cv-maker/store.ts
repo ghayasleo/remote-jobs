@@ -255,7 +255,7 @@ export async function tailorForJob(userId: string, jobKey: string, { again = fal
   // The checked rewrite, then the matching lines and skills moved first, with fresh ids.
   const rewrite = applyRewrite(main.data, answer);
   const tailoring = tailorCv(rewrite.data, { title: posting.title, text: posting.text });
-  const analysis = cleanAnalysis({ ...answer.fit, model: access.model });
+  const analysis = cleanAnalysis({ ...answer.fit, model: access.model, rejected: rewrite.rejected });
   const title = `${posting.title} at ${posting.companyName}`.slice(0, 200);
   // Making it again: the old copy goes only now that the new one can be made.
   if (again) await db()`delete from cvs where user_id = ${userId} and kind = 'tailored' and job_key = ${jobKey}`;

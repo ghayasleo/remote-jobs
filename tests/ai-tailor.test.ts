@@ -83,10 +83,35 @@ describe("applying an AI rewrite", () => {
 
   it("reorders skills, but never adds or drops one", () => {
     const reordered = applyRewrite(cv(), answer({ skillGroups: [{ id: "g1", skills: ["Next.js", "React", "Tailwind CSS"] }] }));
-    expect(reordered.changes).toEqual([{ where: "Skills: Frameworks", before: "React, Next.js, Tailwind CSS", after: "Next.js, React, Tailwind CSS" }]);
+    expect(reordered.changes).toEqual([{ where: "Skills: Frameworks", before: "React, Next.js, Tailwind CSS", after: "Next.js, React, Tailwind CSS", kind: "skills" }]);
     const added = applyRewrite(cv(), answer({ skillGroups: [{ id: "g1", skills: ["Next.js", "React", "Tailwind CSS", "Vue"] }] }));
     expect(added.changes).toEqual([]);
     expect(added.rejected).toBe(1);
+  });
+
+  it("never lets a rewrite claim more responsibility than the line did", () => {
+    const inflated = applyRewrite(cv(), answer({ bullets: [{ id: "b2", text: "Led 4 engineers through code review and pairing." }] }));
+    expect(inflated.changes).toEqual([]);
+    expect(inflated.rejected).toBe(1);
+    const managed = applyRewrite(cv(), answer({ bullets: [{ id: "b1", text: "Managed the move of product pages to React Server Components, cutting median load from 3.1s to 1.8s." }] }));
+    expect(managed.rejected).toBe(1);
+    // Rewording that claims nothing new still stands.
+    const plain = applyRewrite(cv(), answer({ bullets: [{ id: "b2", text: "Mentored 4 engineers with code review and pairing." }] }));
+    expect(plain.changes).toHaveLength(1);
+  });
+
+  it("lets the headline use a claim the CV already makes elsewhere", () => {
+    const data = cv();
+    const experience = data.sections[0];
+    if (experience.type === "experience") experience.items[0].bullets[1].text = "Led 4 engineers through code review and pairing.";
+    const { changes, rejected } = applyRewrite(data, answer({ headline: "Frontend Engineer who led a team of 4" }));
+    expect(rejected).toBe(0);
+    expect(changes[0]).toMatchObject({ kind: "headline" });
+  });
+
+  it("keeps how many rewrites were thrown away with the fit", () => {
+    expect(cleanAnalysis({ summary: "s", mustHaves: [], eligibility: [], model: "claude-sonnet-5-5", rejected: 2 })?.rejected).toBe(2);
+    expect(cleanAnalysis({ summary: "s", mustHaves: [], eligibility: [], model: "claude-sonnet-5-5" })?.rejected).toBe(0);
   });
 
   it("checks the headline and summary the same way", () => {

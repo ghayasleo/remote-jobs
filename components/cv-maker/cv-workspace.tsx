@@ -348,7 +348,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       </header>
 
       {!paid && <PaidPlanNote className="mb-6" />}
-      {tailored && record && <TailoredFit analysis={record.analysis} changes={record.changes} />}
+      {tailored && record && cv && <TailoredFit analysis={record.analysis} changes={record.changes} cv={cv} onEdit={change} />}
 
       {/* Phones: one at a time. */}
       <div className="mb-6 flex rounded-full border p-1 lg:hidden" role="tablist" aria-label="Show">
