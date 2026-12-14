@@ -34,23 +34,28 @@ export type CvAnalysis = {
   eligibility: { requirement: string; status: "ok" | "check" | "blocker"; note: string }[];
   /** Which model wrote it, as the person chose it ("claude-opus-5-5"). */
   model: string;
+  /** How many of the model's rewrites were thrown away for adding something the CV doesn't have. */
+  rejected: number;
 };
 
-/** One thing the rewrite changed, for "What changed". */
-export type CvChange = { where: string; before: string; after: string };
+/** One thing the rewrite changed, for "What the AI changed". Copies made before `kind` existed don't have it. */
+export type CvChange = { where: string; before: string; after: string; kind?: ChangeKind };
+export type ChangeKind = "headline" | "summary" | "bullet" | "skills";
+const CHANGE_KINDS = new Set<string>(["headline", "summary", "bullet", "skills"]);
 
 const short = (text: unknown, max: number) => (typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** An analysis read back from the database, cut to size; null when there isn't a usable one. */
 export function cleanAnalysis(raw: unknown): CvAnalysis | null {
-  const parsed = TailorAnswer.shape.fit.extend({ model: z.string() }).safeParse(raw);
+  const parsed = TailorAnswer.shape.fit.extend({ model: z.string(), rejected: z.number().int().min(0).optional() }).safeParse(raw);
   if (!parsed.success) return null;
-  const { summary, mustHaves, eligibility: rules, model } = parsed.data;
+  const { summary, mustHaves, eligibility: rules, model, rejected = 0 } = parsed.data;
   return {
     summary: short(summary, 600),
     mustHaves: mustHaves.slice(0, 10).map((item) => ({ requirement: short(item.requirement, 200), met: item.met, evidence: short(item.evidence, 300) })),
     eligibility: rules.slice(0, 6).map((item) => ({ requirement: short(item.requirement, 200), status: item.status, note: short(item.note, 300) })),
     model: short(model, 120),
+    rejected: Math.min(rejected, 999),
   };
 }
 
@@ -59,7 +64,12 @@ export function cleanChanges(raw: unknown): CvChange[] {
   return raw
     .filter((item): item is CvChange => typeof item?.where === "string" && typeof item?.before === "string" && typeof item?.after === "string")
     .slice(0, 120)
-    .map((item) => ({ where: short(item.where, 160), before: item.before.slice(0, 1200), after: item.after.slice(0, 1200) }));
+    .map((item) => ({
+      where: short(item.where, 160),
+      before: item.before.slice(0, 1200),
+      after: item.after.slice(0, 1200),
+      ...(typeof item.kind === "string" && CHANGE_KINDS.has(item.kind) ? { kind: item.kind } : {}),
+    }));
 }
 
 export const TAILOR_SYSTEM = `You tailor a person's CV to one job posting, and say plainly how well they fit it.
@@ -115,6 +125,22 @@ const numbersIn = (text: string) => new Set((text.match(/\d[\d,.]*/g) ?? []).map
 const skillsIn = (text: string) => new Set(findSkills(text).map((skill) => skill.name));
 const subset = <T>(part: Set<T>, whole: Set<T>) => [...part].every((item) => whole.has(item));
 const normal = (text: string) => text.replace(/\s+/g, " ").trim();
+// Words that claim more responsibility than the person may have had: a rewrite
+// can use one only if the line it rewrites (for the headline and summary, the
+// CV) already says something like it. "Helped with" never becomes "led".
+const CLAIMS: [inRewrite: RegExp, alreadyThere: RegExp][] = [
+  [/\b(led|leading)\b/i, /\b(led|lead|leads|leading|leader|leadership)\b/i],
+  [/\b(managed|managing)\b/i, /\bmanag\w*/i],
+  [/\b(owned|owning)\b/i, /\b(own|owns|owned|owning|owner|ownership)\b/i],
+  [/\bheaded\b/i, /\bhead(s|ed|ing)?\b/i],
+  [/\b(directed|directing)\b/i, /\bdirect(s|ed|ing|or|ors)?\b/i],
+  [/\b(oversaw|oversees|overseeing)\b/i, /\bovers(aw|ee|ees|eeing|ight)\b/i],
+  [/\b(supervised|supervising)\b/i, /\bsupervis\w*/i],
+  [/\bspearhead\w*/i, /\bspearhead\w*/i],
+  [/\barchitected\b/i, /\barchitect\w*/i],
+];
+const inflates = (rewrite: string, source: string) => CLAIMS.some(([claim, already]) => claim.test(rewrite) && !already.test(source));
+
 const sameItems = (a: string[], b: string[]) => {
   const key = (items: string[]) => items.map((item) => normal(item).toLowerCase()).sort().join("\n");
   return a.length === b.length && key(a) === key(b);
@@ -127,30 +153,31 @@ const sameItems = (a: string[], b: string[]) => {
  */
 export function applyRewrite(main: CvData, answer: TailorAnswer): { data: CvData; changes: CvChange[]; rejected: number } {
   const data = structuredClone(main);
-  const allSkills = skillsIn(cvPlainText(main));
-  const allNumbers = numbersIn(cvPlainText(main));
+  const allText = cvPlainText(main);
+  const allSkills = skillsIn(allText);
+  const allNumbers = numbersIn(allText);
   const changes: CvChange[] = [];
   let rejected = 0;
 
-  // A rewrite stands only if its numbers were already there and its skills are already in the CV.
-  const accept = (before: string, after: string, max: number, numbers: Set<string>) => {
+  // A rewrite stands only if its numbers were already there, its skills are already in the CV, and it claims no more responsibility than `source` does.
+  const accept = (before: string, after: string, max: number, numbers: Set<string>, source = before) => {
     const next = after.trim();
     if (!next || normal(next) === normal(before)) return null;
-    if (next.length > max || !subset(numbersIn(next), numbers) || !subset(skillsIn(next), allSkills)) {
+    if (next.length > max || !subset(numbersIn(next), numbers) || !subset(skillsIn(next), allSkills) || inflates(next, source)) {
       rejected++;
       return null;
     }
     return next;
   };
 
-  const headline = accept(main.basics.headline, answer.headline, 140, allNumbers);
+  const headline = accept(main.basics.headline, answer.headline, 140, allNumbers, allText);
   if (headline) {
-    changes.push({ where: "Headline", before: main.basics.headline, after: headline });
+    changes.push({ where: "Headline", before: main.basics.headline, after: headline, kind: "headline" });
     data.basics.headline = headline;
   }
-  const summary = accept(main.basics.summary, answer.summary, 1200, allNumbers);
+  const summary = accept(main.basics.summary, answer.summary, 1200, allNumbers, allText);
   if (summary) {
-    changes.push({ where: "Summary", before: main.basics.summary, after: summary });
+    changes.push({ where: "Summary", before: main.basics.summary, after: summary, kind: "summary" });
     data.basics.summary = summary;
   }
 
@@ -166,7 +193,7 @@ export function applyRewrite(main: CvData, answer: TailorAnswer): { data: CvData
           // A bullet's own numbers only: a figure from another role can't move into this one.
           const next = accept(bullet.text, proposed, 600, numbersIn(bullet.text));
           if (!next) continue;
-          changes.push({ where, before: bullet.text, after: next });
+          changes.push({ where, before: bullet.text, after: next, kind: "bullet" });
           bullet.text = next;
         }
       }
@@ -181,7 +208,7 @@ export function applyRewrite(main: CvData, answer: TailorAnswer): { data: CvData
           continue;
         }
         const next = proposed.map(normal).join(", ");
-        changes.push({ where: group.label ? `Skills: ${group.label}` : "Skills", before: group.skills, after: next });
+        changes.push({ where: group.label ? `Skills: ${group.label}` : "Skills", before: group.skills, after: next, kind: "skills" });
         group.skills = next;
       }
     }
