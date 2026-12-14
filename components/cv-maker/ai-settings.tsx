@@ -8,17 +8,20 @@ import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
 import { surface } from "@/components/ui/surface";
 import { confirmAction } from "@/lib/confirm";
+import { renewDay } from "@/lib/ai/credits-model";
 import { PROVIDERS, PROVIDER_KEYS, readKey, type Provider } from "@/lib/ai/key-format";
 import { cn } from "@/lib/utils";
 import { PaidPlanNote } from "./paid-plan";
 
-// AI tailoring's settings: which AI provider rewrites tailored CVs, with
-// whose key, and which model. The key is only ever sent here, to the server;
-// nothing sends it back.
+// AI tailoring's settings. By default tailoring uses the plan's included
+// tailored CVs (on the site's own AI key); adding your own key is optional,
+// and then it runs on that instead. The key is only ever sent here, to the
+// server; nothing sends it back.
 
 type KeyStatus = { provider: Provider; providerLabel: string; model: string; modelLabel: string; hint: string; addedAt: string; runsThisMonth: number };
 type Model = { id: string; label: string };
-type Loaded = { key: KeyStatus | null; ready: boolean; paid: boolean };
+type Credits = { included: number; used: number; left: number; renewsAt: string; paused: boolean; modelLabel: string };
+type Loaded = { key: KeyStatus | null; ready: boolean; paid: boolean; credits: Credits | null };
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
@@ -130,6 +133,28 @@ function AddKey({ onSaved, onCancel }: { onSaved: (key: KeyStatus, models: Model
   );
 }
 
+/** The plan's included tailored CVs this month. */
+function IncludedCvs({ credits, ownKey }: { credits: Credits; ownKey: boolean }) {
+  const day = renewDay(credits.renewsAt);
+  return (
+    <section aria-labelledby="included-heading" className={cn(surface, "grid gap-2 p-5 sm:p-6")}>
+      <h2 id="included-heading" className="font-semibold">
+        Included with your plan
+      </h2>
+      <p className="text-2xl font-bold tracking-tight tabular-nums">
+        {credits.left} of {credits.included} tailored CVs left
+      </p>
+      <p className="text-sm text-pretty text-muted-foreground">
+        {ownKey
+          ? "Your own key is used instead, so these stay untouched."
+          : credits.paused
+            ? `Paused until ${day}. Your own key works meanwhile.`
+            : `This month, with ${credits.modelLabel}. More on ${day}.`}
+      </p>
+    </section>
+  );
+}
+
 function CurrentKey({ status, models, busy, onModel, onReplace, onRemove }: {
   status: KeyStatus;
   models: Model[];
@@ -186,13 +211,14 @@ export function AiSettings({ next }: { next: string | null }) {
   const [replacing, setReplacing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const { data } = await call("GET");
       if (cancelled) return;
-      setLoaded({ key: data?.key ?? null, ready: data?.ready ?? false, paid: data?.paid ?? false });
+      setLoaded({ key: data?.key ?? null, ready: data?.ready ?? false, paid: data?.paid ?? false, credits: data?.credits ?? null });
       // The models are asked of the provider, so they come after.
       if (data?.key) {
         const withModels = await call("GET", undefined, "?models=1");
@@ -205,7 +231,7 @@ export function AiSettings({ next }: { next: string | null }) {
   }, []);
 
   if (!loaded) return <div className="h-96" aria-busy="true" />;
-  const { key, ready, paid } = loaded;
+  const { key, ready, paid, credits } = loaded;
   const provider = key ? PROVIDERS[key.provider].label : "your AI provider";
 
   const setKey = (next: KeyStatus | null) => setLoaded((current) => current && { ...current, key: next });
@@ -221,7 +247,9 @@ export function AiSettings({ next }: { next: string | null }) {
   const remove = async () => {
     const ok = await confirmAction({
       title: "Remove your API key?",
-      description: "AI tailoring stops until you add a key again. CVs you've already tailored stay as they are.",
+      description: credits
+        ? "Tailoring goes back to your plan's included CVs. CVs you've already tailored stay as they are."
+        : "AI tailoring stops until you add a key again. CVs you've already tailored stay as they are.",
       confirmLabel: "Remove key",
       destructive: true,
     });
@@ -248,26 +276,42 @@ export function AiSettings({ next }: { next: string | null }) {
         </Link>
         <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">AI tailoring</h1>
         <p className="mt-2 max-w-[36rem] text-pretty text-foreground/85">
-          Rewrites your CV for a specific job with an AI model. It runs on your own API key, so your AI provider bills you
-          directly.
+          {credits
+            ? "Rewrites your CV for a specific job with an AI model. Your plan includes tailored CVs every month, so you don't need an API key."
+            : "Rewrites your CV for a specific job with an AI model. It runs on your own API key, so your AI provider bills you directly."}
         </p>
       </header>
+
+      {paid && credits && <IncludedCvs credits={credits} ownKey={Boolean(key)} />}
 
       {!paid ? (
         <PaidPlanNote hasCvs={false} />
       ) : !ready ? (
-        <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">AI tailoring isn&apos;t available yet.</p>
+        credits ? null : <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">AI tailoring isn&apos;t available yet.</p>
+      ) : credits && !key && !adding ? (
+        <section aria-labelledby="own-key-heading" className="grid gap-2">
+          <h2 id="own-key-heading" className="font-semibold">
+            Your own API key
+          </h2>
+          <p className="max-w-[36rem] text-sm text-pretty text-muted-foreground">
+            Optional. Tailoring then runs on your key, billed by your AI provider, and doesn&apos;t use your included CVs.
+          </p>
+          <Button variant="outline" className="mt-1 h-10 w-fit rounded-full px-4" onClick={() => setAdding(true)}>
+            Add your own key
+          </Button>
+        </section>
       ) : (
         <section aria-label="Provider and key" className={cn(surface, "p-5 sm:p-6")}>
           {key && !replacing ? (
             <CurrentKey status={key} models={models} busy={busy} onModel={changeModel} onReplace={() => setReplacing(true)} onRemove={remove} />
           ) : (
             <AddKey
-              onCancel={key ? () => setReplacing(false) : undefined}
+              onCancel={key ? () => setReplacing(false) : credits ? () => setAdding(false) : undefined}
               onSaved={(saved, options) => {
                 setKey(saved);
                 setModels(options);
                 setReplacing(false);
+                setAdding(false);
                 setJustSaved(true);
               }}
             />
@@ -286,9 +330,13 @@ export function AiSettings({ next }: { next: string | null }) {
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
         <dt className="font-semibold">Cost</dt>
-        <dd className="text-muted-foreground">Billed to your account by {provider}, usually a few cents per CV.</dd>
+        <dd className="text-muted-foreground">
+          {credits && !key ? "Included in your plan." : `Billed to your account by ${provider}, usually a few cents per CV.`}
+        </dd>
         <dt className="font-semibold">What&apos;s sent</dt>
-        <dd className="text-muted-foreground">Your CV and the job posting, only when you tailor a CV. Never your name, email or phone.</dd>
+        <dd className="text-muted-foreground">
+          Your CV and the job posting, only when you tailor a CV, to {key ? provider : credits ? "Anthropic" : provider}. Never your name, email, phone or links.
+        </dd>
         <dt className="font-semibold">Your key</dt>
         <dd className="text-muted-foreground">Encrypted on our servers and used only for tailoring. Remove it any time.</dd>
       </dl>

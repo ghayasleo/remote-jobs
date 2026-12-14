@@ -9,6 +9,7 @@ import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { surface } from "@/components/ui/surface";
+import { aiStatusLabel, type AiStatus } from "@/lib/ai/credits-model";
 import { confirmAction } from "@/lib/confirm";
 import { compileLatex } from "@/lib/cv-maker/compile";
 import { cvFileName, downloadFile, openInOverleaf } from "@/lib/cv-maker/download";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { ImportDialog, saveImportAsMain, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
 import { PaidPlanNote } from "./paid-plan";
 
-type Cvs = { main: CvRecord | null; tailored: CvRecord[]; paid: boolean; ai: { providerLabel: string; modelLabel: string } | null };
+type Cvs = { main: CvRecord | null; tailored: CvRecord[]; paid: boolean; ai: AiStatus };
 
 const edited = (iso: string) => {
   const date = new Date(iso);
@@ -273,7 +274,7 @@ export function CvLibrary() {
             <Button asChild variant="outline" className="h-10 rounded-full px-4">
               <Link href="/dashboard/cv/ai">
                 AI tailoring
-                <span className="text-muted-foreground">{ai ? ai.providerLabel : "Off"}</span>
+                <span className="text-muted-foreground tabular-nums">{aiStatusLabel(ai)}</span>
               </Link>
             </Button>
           )}

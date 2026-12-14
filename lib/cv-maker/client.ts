@@ -7,8 +7,9 @@ export type TailorOutcome = "done" | "needs-key" | "failed";
 /**
  * Makes (or opens) the CV tailored to a job and goes to it, or tells the
  * person why it couldn't (with a way forward). `again` makes it afresh from
- * the main CV, replacing the copy there is. "needs-key" (no AI key yet) is
- * left to the caller, which asks for one.
+ * the main CV, replacing the copy there is. "needs-key": there's nothing to
+ * tailor with (no key of their own, and no included CVs left); the toast says
+ * why and leads to the AI tailoring page.
  */
 export async function tailorCvFor(jobKey: string, go: (href: string) => void, { again = false } = {}): Promise<TailorOutcome> {
   const response = await fetch("/api/cv/tailor", {
@@ -21,7 +22,10 @@ export async function tailorCvFor(jobKey: string, go: (href: string) => void, { 
     go(`/dashboard/cv/${body.id}`);
     return "done";
   }
-  if (response?.status === 428) return "needs-key";
+  if (response?.status === 428) {
+    toast(body?.error ?? "Add your AI key to tailor CVs.", { action: { label: "AI tailoring", onClick: () => go("/dashboard/cv/ai") } });
+    return "needs-key";
+  }
   if (response?.status === 409) {
     toast("Make your main CV first", {
       description: "Tailored CVs start from it.",

@@ -8,17 +8,18 @@ import { CompanyLogo } from "@/components/company/company-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { openSignIn, useProfile } from "@/lib/auth/client";
+import { canTailor, creditsProblem, type AiStatus } from "@/lib/ai/credits-model";
 import { tailorCvFor } from "@/lib/cv-maker/client";
 import { cn } from "@/lib/utils";
 import { ImportDropZone, saveImportAsMain } from "./import-dialog";
 
 // Match my CV: the one CV tool on a job. It shows how the person's main CV
-// lines up with the role, then tailors a copy to it with AI tailoring (the
-// person's own provider and key, set up on its own page). It needs an
-// account and the paid plan; without a CV yet, it starts with importing one.
+// lines up with the role, then tailors a copy to it with AI: one of the plan's
+// included tailored CVs, or the person's own key if they've added one (on its
+// own page). It needs an account and the paid plan; without a CV yet, it
+// starts with importing one.
 
 type Note = { tone: "blocker" | "check" | "ok"; text: string };
-type Ai = { providerLabel: string; modelLabel: string };
 type Match = {
   title: string;
   companyName: string;
@@ -29,7 +30,7 @@ type Match = {
   notes: Note[];
   requirements: string[];
   tailoredId: string | null;
-  ai: Ai | null;
+  ai: AiStatus;
 };
 type State =
   | { kind: "loading" }
@@ -84,7 +85,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** The actions under a match: open the tailored copy, tailor one, or set up AI tailoring first. */
+/** The actions under a match: open the tailored copy, tailor one, or say why it can't (and where to go). */
 function Actions({ jobKey, match }: { jobKey: string; match: Match }) {
   const router = useRouter();
   const [ai, setAi] = useState(match.ai);
@@ -94,13 +95,19 @@ function Actions({ jobKey, match }: { jobKey: string; match: Match }) {
     setTailoring(true);
     const outcome = await tailorCvFor(jobKey, (href) => router.push(href));
     setTailoring(false);
-    // The key went away since the popup opened.
+    // The key went away, or the included CVs ran out, since the popup opened.
     if (outcome === "needs-key") setAi(null);
   };
 
   const editMain = (
     <Button asChild variant="ghost" className="h-10 rounded-full px-4">
       <Link href="/dashboard/cv/main">Edit main CV</Link>
+    </Button>
+  );
+
+  const ownKeyLink = (label: string) => (
+    <Button asChild className="h-10 rounded-full px-4">
+      <Link href={`/dashboard/cv/ai?next=${encodeURIComponent(`/jobs/${jobKey}`)}`}>{label}</Link>
     </Button>
   );
 
@@ -113,21 +120,25 @@ function Actions({ jobKey, match }: { jobKey: string; match: Match }) {
         <Link href={`/dashboard/cv/${match.tailoredId}`}>Open tailored CV</Link>
       </Button>
     );
-  } else if (ai) {
-    note = tailoring ? "Takes about a minute." : `With ${ai.modelLabel}, on your ${ai.providerLabel} key.`;
+  } else if (ai && canTailor(ai)) {
+    note = tailoring
+      ? "Takes about a minute."
+      : ai.source === "own-key"
+        ? `With ${ai.modelLabel}, on your ${ai.providerLabel} key.`
+        : `Uses 1 of your ${ai.left} tailored ${ai.left === 1 ? "CV" : "CVs"} left this month.`;
     primary = (
       <Button className="h-10 rounded-full px-4" disabled={tailoring} onClick={tailor}>
         {tailoring && <LoaderCircleIcon className="animate-spin" aria-hidden />}
         {tailoring ? "Tailoring…" : "Tailor my CV"}
       </Button>
     );
+  } else if (ai) {
+    // The included CVs are used up, or paused for the month.
+    note = creditsProblem(ai);
+    primary = ownKeyLink("Use your own key");
   } else {
     note = "Tailoring rewrites your CV for this job with AI, using your own API key.";
-    primary = (
-      <Button asChild className="h-10 rounded-full px-4">
-        <Link href={`/dashboard/cv/ai?next=${encodeURIComponent(`/jobs/${jobKey}`)}`}>Set up AI tailoring</Link>
-      </Button>
-    );
+    primary = ownKeyLink("Set up AI tailoring");
   }
 
   return (
