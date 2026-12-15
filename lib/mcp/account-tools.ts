@@ -10,7 +10,6 @@ import { getCompany } from "@/lib/data/companies";
 import { getJob } from "@/lib/data/jobs";
 import { db } from "@/lib/db";
 import { jobPath } from "@/lib/jobs";
-import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { TRACK_STATUSES, TRACK_STATUS_KEYS, cleanTrackedJob, trackKey, withStatus, type TrackStatus, type TrackedJob } from "@/lib/tracker-model";
 import { siteOrigin } from "./data";
@@ -351,7 +350,6 @@ export function registerAccountTools(server: McpServer) {
         const { userId, url } = account(ctx);
         const clean = cleanCvData(data);
         if (!clean) return failure("That isn't valid CV data. Use the shape get_cv returns.");
-        if (!(await hasPaidPlan(userId))) return failure(PAID_ONLY);
         const saved = id ? await saveCv(userId, id, clean) : await saveMainCv(userId, clean);
         if (!saved) return failure("There's no CV with that id.");
         return answer({ saved: true, id: saved.id, suggestions: cvSuggestions(saved.data).length, url: url(cvPath(saved)) });
@@ -363,7 +361,7 @@ export function registerAccountTools(server: McpServer) {
     {
       title: "Tailor the CV to a job",
       description:
-        "Makes a copy of the main CV tailored to a job: bullets and skills that match the posting move up, and skills the posting asks for that the CV doesn't show come back as gaps (to add only where true). Returns the existing one if already made. Part of the paid plan: without it, this says so.",
+        "Makes a copy of the main CV tailored to a job: bullets and skills that match the posting move up, and skills the posting asks for that the CV doesn't show come back as gaps (to add only where true). Returns the existing one if already made. Every account gets one free tailored CV; more need the paid plan, and without it this says so.",
       inputSchema: z.object(jobRef),
       annotations: { title: "Tailor the CV to a job", ...WRITE },
     },

@@ -21,7 +21,7 @@ import { PaidPlanNote } from "./paid-plan";
 type KeyStatus = { provider: Provider; providerLabel: string; model: string; modelLabel: string; hint: string; addedAt: string; runsThisMonth: number };
 type Model = { id: string; label: string };
 type Credits = { included: number; used: number; left: number; renewsAt: string; paused: boolean; modelLabel: string };
-type Loaded = { key: KeyStatus | null; ready: boolean; paid: boolean; credits: Credits | null };
+type Loaded = { key: KeyStatus | null; ready: boolean; paid: boolean; credits: Credits | null; free: Credits | null };
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
@@ -155,6 +155,27 @@ function IncludedCvs({ credits, ownKey }: { credits: Credits; ownKey: boolean })
   );
 }
 
+function FreeCv({ free }: { free: Credits }) {
+  const day = renewDay(free.renewsAt);
+  return (
+    <section aria-labelledby="free-heading" className={cn(surface, "grid gap-2 p-5 sm:p-6")}>
+      <h2 id="free-heading" className="font-semibold">
+        Free with your account
+      </h2>
+      <p className="text-2xl font-bold tracking-tight tabular-nums">
+        {free.left > 0 ? `${free.left} free tailored ${free.left === 1 ? "CV" : "CVs"} left` : "Free tailored CV used"}
+      </p>
+      <p className="text-sm text-pretty text-muted-foreground">
+        {free.left === 0
+          ? "It stays in your CVs to edit and download."
+          : free.paused
+            ? `Free tailoring is paused until ${day}.`
+            : `With ${free.modelLabel}. Open Match my CV on a job to use it.`}
+      </p>
+    </section>
+  );
+}
+
 function CurrentKey({ status, models, busy, onModel, onReplace, onRemove }: {
   status: KeyStatus;
   models: Model[];
@@ -218,7 +239,7 @@ export function AiSettings({ next }: { next: string | null }) {
     (async () => {
       const { data } = await call("GET");
       if (cancelled) return;
-      setLoaded({ key: data?.key ?? null, ready: data?.ready ?? false, paid: data?.paid ?? false, credits: data?.credits ?? null });
+      setLoaded({ key: data?.key ?? null, ready: data?.ready ?? false, paid: data?.paid ?? false, credits: data?.credits ?? null, free: data?.free ?? null });
       // The models are asked of the provider, so they come after.
       if (data?.key) {
         const withModels = await call("GET", undefined, "?models=1");
@@ -231,7 +252,7 @@ export function AiSettings({ next }: { next: string | null }) {
   }, []);
 
   if (!loaded) return <div className="h-96" aria-busy="true" />;
-  const { key, ready, paid, credits } = loaded;
+  const { key, ready, paid, credits, free } = loaded;
   const provider = key ? PROVIDERS[key.provider].label : "your AI provider";
 
   const setKey = (next: KeyStatus | null) => setLoaded((current) => current && { ...current, key: next });
@@ -277,7 +298,9 @@ export function AiSettings({ next }: { next: string | null }) {
         <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">AI tailoring</h1>
         <p className="mt-2 max-w-[36rem] text-pretty text-foreground/85">
           {!paid
-            ? "Rewrites your CV for a specific job with an AI model."
+            ? free
+              ? "Rewrites your CV for a specific job with an AI model. Every account gets one tailored CV free."
+              : "Rewrites your CV for a specific job with an AI model."
             : credits
               ? "Rewrites your CV for a specific job with an AI model. Your plan includes tailored CVs every month, so you don't need an API key."
               : "Rewrites your CV for a specific job with an AI model. It runs on your own API key, so your AI provider bills you directly."}
@@ -285,9 +308,10 @@ export function AiSettings({ next }: { next: string | null }) {
       </header>
 
       {paid && credits && <IncludedCvs credits={credits} ownKey={Boolean(key)} />}
+      {!paid && free && <FreeCv free={free} />}
 
       {!paid ? (
-        <PaidPlanNote hasCvs={false} />
+        <PaidPlanNote />
       ) : !ready ? (
         credits ? null : <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">AI tailoring isn&apos;t available yet.</p>
       ) : credits && !key && !adding ? (

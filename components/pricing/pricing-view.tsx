@@ -7,26 +7,23 @@ import { PROVIDERS } from "@/lib/ai/key-format";
 import { track } from "@/lib/analytics/track";
 import { setHomeCountry, useHomeCountry } from "@/lib/home-country";
 import { countryFromSlug } from "@/lib/jobs";
-import { PLANS, TAILORED_PER_MONTH, hasLowerPrice, lowerPriceRegionList, priceFor, type PlanId } from "@/lib/pricing";
+import { FREE_TAILORED, PLANS, TAILORED_PER_MONTH, hasLowerPrice, lowerPriceRegionList, priceFor, type PlanId } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 const providers = Object.values(PROVIDERS).map((provider) => provider.label);
 const providerList = `${providers.slice(0, -1).join(", ")} or ${providers.at(-1)}`;
 
-const TOOLS = ["Make, import and download CVs", "Match my CV on any job"];
-
 const DETAILS: Record<PlanId, { summary: string; points: string[] }> = {
   "ai-included": {
     summary: `${TAILORED_PER_MONTH} tailored CVs a month. No API key needed.`,
     points: [
-      ...TOOLS,
       `Tailoring by ${CREDITS_MODEL_LABEL}`,
       `Add your own AI key any time for more. It doesn’t use your ${TAILORED_PER_MONTH}.`,
     ],
   },
   "own-key": {
     summary: "Tailoring runs on your own API key, so your AI provider bills you, usually a few cents a CV.",
-    points: [...TOOLS, "No monthly limit on tailored CVs", `A key from ${providerList}`],
+    points: ["No monthly limit on tailored CVs", `A key from ${providerList}`],
   },
 };
 
@@ -79,6 +76,11 @@ export function PricingView() {
       </div>
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
+        <dt className="font-semibold">Free</dt>
+        <dd className="text-pretty text-muted-foreground">
+          With an account: make, import and download CVs, Match my CV on any job, and {FREE_TAILORED} tailored CV with{" "}
+          {CREDITS_MODEL_LABEL}.
+        </dd>
         <dt className="font-semibold">A tailored CV</dt>
         <dd className="text-pretty text-muted-foreground">
           Your CV rewritten for one job. Matching your CV to a job, undoing a change and editing by hand don’t count, and

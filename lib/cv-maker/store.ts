@@ -7,12 +7,12 @@ import { postingLines } from "@/lib/data/job-boards/sanitize";
 import { compareWithRole } from "@/lib/cv/analyze";
 import { whereNote, yearsNote, type FitNote } from "@/lib/cv/fit";
 import { generateJson } from "@/lib/ai/generate";
-import { creditsAccess } from "@/lib/ai/credits";
+import { tailoringAccess } from "@/lib/ai/credits";
 import { creditsProblem } from "@/lib/ai/credits-model";
-import { aiAccessFor, overHourlyLimit, recordUsage } from "@/lib/ai/keys";
+import { overHourlyLimit, recordUsage } from "@/lib/ai/keys";
 import { ProviderError } from "@/lib/ai/providers";
 import { db } from "@/lib/db";
-import { PAID_ONLY, hasPaidPlan } from "@/lib/plan";
+import { PAID_ONLY } from "@/lib/plan";
 import { cleanCvData, cvPlainText, starterCv, type CvData, type CvRecord } from "./model";
 import { TAILOR_SYSTEM, TailorAnswer, applyRewrite, cleanAnalysis, cleanChanges, tailorPrompt } from "./ai-tailor";
 import { jobText, tailorCv } from "./tailor";
@@ -173,10 +173,9 @@ export type MatchResult =
     }
   | { ok: false; status: number; error: string };
 
-/** How the main CV lines up with one job ("company/id"). Paid plan only. */
+/** How the main CV lines up with one job ("company/id"). Free with an account: it runs no AI. */
 export async function matchForJob(userId: string, jobKey: string): Promise<MatchResult> {
   if (!validKey(jobKey)) return { ok: false, status: 400, error: "Which job?" };
-  if (!(await hasPaidPlan(userId))) return { ok: false, status: 402, error: PAID_ONLY };
   const { main } = await listCvs(userId);
   if (!main) return { ok: false, status: 409, error: "Add your CV first: make it in the CV maker or import the one you have." };
   const posting = await postingFor(userId, jobKey);
@@ -204,21 +203,25 @@ export type TailorResult =
   | { ok: true; record: CvRecord; created: boolean; matched: string[] }
   | { ok: false; status: number; error: string };
 
-/** 428: there's no AI to tailor with: no key of the person's own, and no included CVs (off, used up or paused). */
+/**
+ * 428: there's no AI to tailor with: no key of the person's own, and no
+ * included or free tailored CV (off, used up or paused). 402 instead when
+ * there's no plan and no free tailoring at all.
+ */
 export const NEEDS_KEY = "Add your AI key to tailor CVs.";
 
 /**
  * A copy of the main CV tailored to one job ("company/id"). If one already
  * exists for that job it's returned as it is, so edits made to it are never
- * overwritten, unless `again` asks for it to be made afresh. Paid plan only.
- * It runs on the person's own AI key if they've added one, otherwise on one of
- * the plan's included tailored CVs (lib/ai/credits.ts): the model rewrites the headline,
+ * overwritten, unless `again` asks for it to be made afresh. On a plan it runs
+ * on the person's own AI key if they've added one, otherwise on one of the
+ * plan's included tailored CVs; without a plan, on the free tailored CV every
+ * account gets (lib/ai/credits.ts). The model rewrites the headline,
  * summary and bullets toward the role and says how the person fits it, and
  * every line of its answer is checked before it's used (lib/cv-maker/ai-tailor.ts).
  */
 export async function tailorForJob(userId: string, jobKey: string, { again = false } = {}): Promise<TailorResult> {
   if (!validKey(jobKey)) return { ok: false, status: 400, error: "Which job?" };
-  if (!(await hasPaidPlan(userId))) return { ok: false, status: 402, error: PAID_ONLY };
 
   if (!again) {
     const [existing] = (await db()`
@@ -229,12 +232,12 @@ export async function tailorForJob(userId: string, jobKey: string, { again = fal
 
   const { main } = await listCvs(userId);
   if (!main) return { ok: false, status: 409, error: "Make your main CV first; tailored CVs start from it." };
-  let access = await aiAccessFor(userId);
-  if (!access) {
-    const credits = await creditsAccess(userId);
-    if (!credits.ok) return { ok: false, status: 428, error: creditsProblem(credits.status) ?? NEEDS_KEY };
-    access = credits.access;
+  const ai = await tailoringAccess(userId);
+  if (!ai.ok) {
+    if (!ai.status && !ai.paid) return { ok: false, status: 402, error: PAID_ONLY };
+    return { ok: false, status: 428, error: creditsProblem(ai.status) ?? NEEDS_KEY };
   }
+  const { access } = ai;
   if (await overHourlyLimit(userId, "tailor")) return { ok: false, status: 429, error: "That's a lot of tailoring in an hour. Try again a little later." };
   const posting = await postingFor(userId, jobKey);
   if (!posting) return { ok: false, status: 404, error: "That job isn't on RemoteJobs any more." };

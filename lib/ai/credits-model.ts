@@ -22,10 +22,13 @@ export function positiveSetting(value: string | undefined, fallback: number) {
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-/** What tailors the person's CVs: their own key, the plan's included CVs, or nothing yet. */
+/**
+ * What tailors the person's CVs: their own key, the plan's included CVs, the
+ * free tailored CV every account gets (once, not monthly), or nothing yet.
+ */
 export type AiStatus =
   | { source: "own-key"; providerLabel: string; modelLabel: string }
-  | { source: "credits"; modelLabel: string; included: number; left: number; renewsAt: string; paused: boolean }
+  | { source: "credits" | "free"; modelLabel: string; included: number; left: number; renewsAt: string; paused: boolean }
   | null;
 
 export const canTailor = (status: AiStatus) => status !== null && (status.source === "own-key" || (!status.paused && status.left > 0));
@@ -33,10 +36,15 @@ export const canTailor = (status: AiStatus) => status !== null && (status.source
 const longDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 export const renewDay = (iso: string) => longDay.format(new Date(iso));
 
-/** Why the included CVs can't be used right now, or null when they can. */
+/** Why the included or free CVs can't be used right now, or null when they can. */
 export function creditsProblem(status: AiStatus): string | null {
-  if (status?.source !== "credits") return null;
+  if (!status || status.source === "own-key") return null;
   const day = renewDay(status.renewsAt);
+  if (status.source === "free") {
+    if (status.left === 0) return "You’ve used your free tailored CV. The paid plans include more.";
+    if (status.paused) return `Free tailoring is paused until ${day}.`;
+    return null;
+  }
   if (status.paused) return `Tailoring with the included CVs is paused until ${day}. Your own AI key works meanwhile.`;
   if (status.left === 0) return `You’ve used your ${status.included} tailored CVs this month. More on ${day}, or use your own AI key.`;
   return null;
@@ -46,6 +54,7 @@ export function creditsProblem(status: AiStatus): string | null {
 export function aiStatusLabel(status: AiStatus) {
   if (!status) return "Off";
   if (status.source === "own-key") return status.providerLabel;
+  if (status.source === "free" && status.left === 0) return "Free one used";
   if (status.paused) return "Paused";
-  return `${status.left} left`;
+  return status.source === "free" ? `${status.left} free` : `${status.left} left`;
 }

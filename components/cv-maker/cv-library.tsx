@@ -18,9 +18,8 @@ import { cvPath, isEmptyCv, type CvRecord } from "@/lib/cv-maker/model";
 import { jobPath } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
 import { ImportDialog, saveImportAsMain, stashImportNote, useOpenOnFileDrag, type CvImport } from "./import-dialog";
-import { PaidPlanNote } from "./paid-plan";
 
-type Cvs = { main: CvRecord | null; tailored: CvRecord[]; paid: boolean; ai: AiStatus };
+type Cvs = { main: CvRecord | null; tailored: CvRecord[]; ai: AiStatus };
 
 const edited = (iso: string) => {
   const date = new Date(iso);
@@ -185,7 +184,7 @@ export function CvLibrary() {
     };
   }, [router]);
 
-  useOpenOnFileDrag(Boolean(cvs?.paid) && !saving, () => setImportOpen(true));
+  useOpenOnFileDrag(Boolean(cvs) && !saving, () => setImportOpen(true));
 
   // The import goes into the main CV (made now if there isn't one), then the editor opens for checking.
   const importIntoMain = async (result: CvImport) => {
@@ -257,7 +256,7 @@ export function CvLibrary() {
   if (loadError) return <p className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground">{loadError}</p>;
   if (!cvs) return <div className="h-96" aria-busy="true" />;
 
-  const { main, tailored, paid, ai } = cvs;
+  const { main, tailored, ai } = cvs;
   const importButton = (label: string, className: string) => (
     <Button variant="outline" className={className} disabled={saving} onClick={() => setImportOpen(true)}>
       {saving ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
@@ -270,20 +269,17 @@ export function CvLibrary() {
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">Your CVs</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {paid && (
-            <Button asChild variant="outline" className="h-10 rounded-full px-4">
-              <Link href="/dashboard/cv/ai">
-                AI tailoring
-                <span className="text-muted-foreground tabular-nums">{aiStatusLabel(ai)}</span>
-              </Link>
-            </Button>
-          )}
-          {main && paid && importButton("Import CV", "h-10 rounded-full px-4")}
+          <Button asChild variant="outline" className="h-10 rounded-full px-4">
+            <Link href="/dashboard/cv/ai">
+              AI tailoring
+              <span className="text-muted-foreground tabular-nums">{aiStatusLabel(ai)}</span>
+            </Link>
+          </Button>
+          {main && importButton("Import CV", "h-10 rounded-full px-4")}
         </div>
       </header>
 
-      {!paid && <PaidPlanNote className="mb-8" hasCvs={Boolean(main)} />}
-      {!main && !paid ? null : !main ? (
+      {!main ? (
         <div className="grid justify-items-center gap-6 rounded-3xl border border-dashed px-6 py-16 text-center sm:py-24">
           <div className="grid gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-balance">You don&apos;t have a CV yet</h2>

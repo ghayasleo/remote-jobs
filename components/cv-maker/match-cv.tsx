@@ -14,10 +14,10 @@ import { cn } from "@/lib/utils";
 import { ImportDropZone, saveImportAsMain } from "./import-dialog";
 
 // Match my CV: the one CV tool on a job. It shows how the person's main CV
-// lines up with the role, then tailors a copy to it with AI: one of the plan's
-// included tailored CVs, or the person's own key if they've added one (on its
-// own page). It needs an account and the paid plan; without a CV yet, it
-// starts with importing one.
+// lines up with the role, then tailors a copy to it with AI: the free tailored
+// CV every account gets, one of the plan's included ones, or the person's own
+// key if they've added one (on its own page). It needs an account; without a
+// CV yet, it starts with importing one.
 
 type Note = { tone: "blocker" | "check" | "ok"; text: string };
 type Match = {
@@ -35,7 +35,6 @@ type Match = {
 type State =
   | { kind: "loading" }
   | { kind: "match"; match: Match }
-  | { kind: "paid" }
   | { kind: "no-cv" }
   | { kind: "error"; message: string };
 
@@ -125,11 +124,21 @@ function Actions({ jobKey, match }: { jobKey: string; match: Match }) {
       ? "Takes about a minute."
       : ai.source === "own-key"
         ? `With ${ai.modelLabel}, on your ${ai.providerLabel} key.`
-        : `Uses 1 of your ${ai.left} tailored ${ai.left === 1 ? "CV" : "CVs"} left this month.`;
+        : ai.source === "free"
+          ? "Uses your free tailored CV."
+          : `Uses 1 of your ${ai.left} tailored ${ai.left === 1 ? "CV" : "CVs"} left this month.`;
     primary = (
       <Button className="h-10 rounded-full px-4" disabled={tailoring} onClick={tailor}>
         {tailoring && <LoaderCircleIcon className="animate-spin" aria-hidden />}
         {tailoring ? "Tailoring…" : "Tailor my CV"}
+      </Button>
+    );
+  } else if (ai?.source === "free") {
+    // The free one is used, or free tailoring is paused for the month.
+    note = creditsProblem(ai);
+    primary = (
+      <Button asChild className="h-10 rounded-full px-4">
+        <Link href="/pricing">See prices</Link>
       </Button>
     );
   } else if (ai) {
@@ -157,7 +166,7 @@ function Actions({ jobKey, match }: { jobKey: string; match: Match }) {
 }
 
 /** What the popup shows. Mounted only while it's open, so each opening asks afresh. */
-function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void }) {
+function MatchBody({ jobKey }: { jobKey: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -168,7 +177,6 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
         const body = (await response.json().catch(() => null)) as (Match & { error?: string }) | null;
         if (cancelled) return;
         if (response.ok && body) setState({ kind: "match", match: body });
-        else if (response.status === 402) setState({ kind: "paid" });
         else if (response.status === 409) setState({ kind: "no-cv" });
         else setState({ kind: "error", message: body?.error ?? "Couldn't match your CV just now." });
       })
@@ -189,26 +197,6 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
         <div className="grid min-h-48 place-items-center" aria-busy="true">
           <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground" aria-hidden />
         </div>
-      </Frame>
-    );
-  }
-
-  if (state.kind === "paid") {
-    return (
-      <Frame
-        title="Match my CV"
-        footer={
-          <Button variant="outline" className="ml-auto flex h-10 rounded-full px-4" onClick={onClose}>
-            Close
-          </Button>
-        }
-      >
-        <p className="text-pretty text-muted-foreground">
-          Matching and tailoring CVs are part of the paid plan, which isn&apos;t open yet.{" "}
-          <Link href="/pricing" className="font-medium text-primary underline-offset-4 hover:underline">
-            See prices
-          </Link>
-        </p>
       </Frame>
     );
   }
@@ -303,7 +291,7 @@ export function MatchCvDialog({ jobKey, open, onOpenChange }: { jobKey: string; 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88dvh] max-w-xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
-        {open && <MatchBody jobKey={jobKey} onClose={() => onOpenChange(false)} />}
+        {open && <MatchBody jobKey={jobKey} />}
       </DialogContent>
     </Dialog>
   );

@@ -6,6 +6,9 @@ import { CV_MAKER_ENABLED } from "@/lib/features";
 
 export const metadata: Metadata = { title: "AI tailoring" };
 
+// A private settings page drawn in the browser: no need for Next to check it can be shown instantly.
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** Which AI provider, key and model tailor the person's CVs. ?next= is the job to go back to once it's on. */
