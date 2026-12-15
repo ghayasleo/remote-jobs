@@ -17,7 +17,7 @@ export default function PricingPage() {
       <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">Prices</h1>
       <p className="mt-2 max-w-[38rem] text-pretty text-foreground/85">
         Jobs, companies, salaries and the check for whether you can apply from your country are free. So are the CV
-        tools and one tailored CV, with an account. The plans add more tailoring, and differ in what does it.
+        tools and one tailored CV, with an account. The plans add more tailoring and matching jobs, and differ in what does the tailoring.
       </p>
       <p className="mt-2 text-sm text-muted-foreground">Paid plans aren&apos;t open yet.</p>
       <div className="mt-8">

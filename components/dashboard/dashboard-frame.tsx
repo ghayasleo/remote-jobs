@@ -12,6 +12,7 @@ import {
   Building2Icon,
   KanbanSquareIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   UserRoundIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ const TABS = [
   { href: "/dashboard/companies", label: "Saved companies", icon: Building2Icon },
   // The CV maker is development only for now (see lib/features.ts).
   ...(CV_MAKER_ENABLED ? [{ href: "/dashboard/cv", label: "CVs", icon: FileTextIcon } as const] : []),
+  ...(CV_MAKER_ENABLED ? [{ href: "/dashboard/matches", label: "Matches", icon: ListChecksIcon } as const] : []),
   { href: "/dashboard/alerts", label: "Job alerts", icon: BellIcon },
   { href: "/dashboard/account", label: "Account", icon: UserRoundIcon },
 ] as const;
