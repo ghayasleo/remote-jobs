@@ -203,7 +203,12 @@ function MatchBody({ jobKey, onClose }: { jobKey: string; onClose: () => void })
           </Button>
         }
       >
-        <p className="text-pretty text-muted-foreground">Matching and tailoring CVs are part of the paid plan, which isn&apos;t open yet.</p>
+        <p className="text-pretty text-muted-foreground">
+          Matching and tailoring CVs are part of the paid plan, which isn&apos;t open yet.{" "}
+          <Link href="/pricing" className="font-medium text-primary underline-offset-4 hover:underline">
+            See prices
+          </Link>
+        </p>
       </Frame>
     );
   }

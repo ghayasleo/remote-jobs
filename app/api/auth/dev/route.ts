@@ -1,6 +1,7 @@
 import { currentUser, isSameOrigin, startSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { setDevPlan } from "@/lib/plan";
+import type { PlanId } from "@/lib/pricing";
 
 // Development only: signs this browser in as a test user, so features that
 // need an account can be tried on localhost without Google. It works only
@@ -10,10 +11,13 @@ import { setDevPlan } from "@/lib/plan";
 // POST signs in the one shared test user (the layout does this by itself).
 // GET /api/auth/dev?fresh=1 signs in a brand-new user instead, to see what
 // someone sees right after signing up; signing out goes back to the shared one.
-// GET /api/auth/dev?plan=paid (or plan=free) turns the paid plan on (or off)
-// for whoever is signed in, since there's no checkout yet (see lib/plan.ts).
+// GET /api/auth/dev?plan=paid gives whoever is signed in the AI included plan,
+// plan=own-key the Own AI key plan, and plan=free neither, since there's no
+// checkout yet (see lib/plan.ts).
 
 const enabled = () => process.env.NODE_ENV === "development" && process.env.DEV_LOGIN === "1";
+
+const DEV_PLANS: Record<string, PlanId | null> = { paid: "ai-included", "own-key": "own-key", free: null };
 
 async function signIn(sub: string, email: string, name: string) {
   const [row] = await db()`
@@ -35,8 +39,9 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const fresh = url.searchParams.get("fresh") === "1";
-  const plan = url.searchParams.get("plan");
-  if (!enabled() || (!fresh && plan !== "paid" && plan !== "free")) return Response.json({ error: "Not found" }, { status: 404 });
+  const plan = url.searchParams.get("plan") ?? "";
+  const choice = Object.hasOwn(DEV_PLANS, plan) ? DEV_PLANS[plan] : undefined;
+  if (!enabled() || (!fresh && choice === undefined)) return Response.json({ error: "Not found" }, { status: 404 });
   const next = url.searchParams.get("next") ?? "";
   const back = new URL(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard/cv", url);
   if (fresh) {
@@ -46,6 +51,6 @@ export async function GET(request: Request) {
   }
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
-  await setDevPlan(user.id, plan === "paid");
+  await setDevPlan(user.id, choice ?? null);
   return Response.redirect(back, 303);
 }

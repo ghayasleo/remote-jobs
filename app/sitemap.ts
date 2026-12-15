@@ -9,6 +9,7 @@ import { getRemoteJobs } from "@/lib/data/jobs";
 import { jobPath } from "@/lib/jobs";
 import { salaryCategories, salaryPath } from "@/lib/salaries";
 import { weeklyPath } from "@/lib/weekly";
+import { CV_MAKER_ENABLED } from "@/lib/features";
 import { absoluteUrl } from "@/lib/site";
 
 const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00Z`) : undefined);
@@ -59,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/ai"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/about"), changeFrequency: "monthly", priority: 0.3 },
     { url: absoluteUrl("/suggest"), changeFrequency: "yearly", priority: 0.3 },
+    ...(CV_MAKER_ENABLED ? [{ url: absoluteUrl("/pricing"), changeFrequency: "monthly" as const, priority: 0.3 }] : []),
     { url: absoluteUrl("/privacy"), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/terms"), changeFrequency: "yearly", priority: 0.2 },
     ...companies.map((company) => ({

@@ -276,9 +276,11 @@ export function AiSettings({ next }: { next: string | null }) {
         </Link>
         <h1 className="text-[clamp(1.75rem,3.5vw,2.25rem)] leading-tight font-extrabold tracking-[-0.03em]">AI tailoring</h1>
         <p className="mt-2 max-w-[36rem] text-pretty text-foreground/85">
-          {credits
-            ? "Rewrites your CV for a specific job with an AI model. Your plan includes tailored CVs every month, so you don't need an API key."
-            : "Rewrites your CV for a specific job with an AI model. It runs on your own API key, so your AI provider bills you directly."}
+          {!paid
+            ? "Rewrites your CV for a specific job with an AI model."
+            : credits
+              ? "Rewrites your CV for a specific job with an AI model. Your plan includes tailored CVs every month, so you don't need an API key."
+              : "Rewrites your CV for a specific job with an AI model. It runs on your own API key, so your AI provider bills you directly."}
         </p>
       </header>
 
@@ -328,18 +330,20 @@ export function AiSettings({ next }: { next: string | null }) {
         </div>
       )}
 
-      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
-        <dt className="font-semibold">Cost</dt>
-        <dd className="text-muted-foreground">
-          {credits && !key ? "Included in your plan." : `Billed to your account by ${provider}, usually a few cents per CV.`}
-        </dd>
-        <dt className="font-semibold">What&apos;s sent</dt>
-        <dd className="text-muted-foreground">
-          Your CV and the job posting, only when you tailor a CV, to {key ? provider : credits ? "Anthropic" : provider}. Never your name, email, phone or links.
-        </dd>
-        <dt className="font-semibold">Your key</dt>
-        <dd className="text-muted-foreground">Encrypted on our servers and used only for tailoring. Remove it any time.</dd>
-      </dl>
+      {paid && (
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
+          <dt className="font-semibold">Cost</dt>
+          <dd className="text-muted-foreground">
+            {credits && !key ? "Included in your plan." : `Billed to your account by ${provider}, usually a few cents per CV.`}
+          </dd>
+          <dt className="font-semibold">What&apos;s sent</dt>
+          <dd className="text-muted-foreground">
+            Your CV and the job posting, only when you tailor a CV, to {key ? provider : credits ? "Anthropic" : provider}. Never your name, email, phone or links.
+          </dd>
+          <dt className="font-semibold">Your key</dt>
+          <dd className="text-muted-foreground">Encrypted on our servers and used only for tailoring. Remove it any time.</dd>
+        </dl>
+      )}
     </div>
   );
 }
