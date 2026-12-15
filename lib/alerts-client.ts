@@ -52,15 +52,20 @@ async function post(body: Record<string, unknown>) {
   return json.alerts ?? [];
 }
 
-/** Asks for permission if needed, subscribes this device, and saves the alert. */
-export async function createAlert(query: string, label: string, frequency: DeviceAlert["frequency"]) {
+/** Asks for permission if needed and subscribes this device to notifications. */
+export async function subscribeDevice(): Promise<PushSubscription> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Notifications are blocked for this site. Allow them in your browser's settings to get alerts.");
   const reg = await registration();
   await navigator.serviceWorker.ready;
-  const subscription =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) }));
+  return (
+    (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) }))
+  );
+}
+
+/** Asks for permission if needed, subscribes this device, and saves the alert. */
+export async function createAlert(query: string, label: string, frequency: DeviceAlert["frequency"]) {
+  const subscription = await subscribeDevice();
   const alerts = await post({ action: "create", subscription: subscription.toJSON(), query, label, frequency });
   track("create_alert", { frequency });
   return alerts;

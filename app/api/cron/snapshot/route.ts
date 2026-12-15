@@ -2,6 +2,8 @@ import { revalidateTag } from "next/cache";
 import { sendAlerts } from "@/lib/alerts";
 import { remoteJobsFrom } from "@/lib/data/jobs";
 import { readSnapshot, refreshSnapshot } from "@/lib/data/snapshot";
+import { sendClosedNotices, sendMatchNotifications } from "@/lib/matches/notify";
+import { readRoleProfiles, refreshRoleProfiles } from "@/lib/matches/profiles";
 
 // Reading every job board takes a minute or two.
 export const maxDuration = 300;
@@ -21,7 +23,16 @@ export async function GET(request: Request) {
   revalidateTag("roles", "max");
   // Company profiles change a few times a week; their pages keep their cache otherwise.
   if (stats.companiesChanged) revalidateTag("companies", "max");
+  const snapshot = await readSnapshot();
+  const jobs = remoteJobsFrom(snapshot);
+  const failed = (error: Error) => ({ error: error.message });
   // Job alerts: new roles from the snapshot just built.
-  const alerts = await sendAlerts(remoteJobsFrom(await readSnapshot())).catch((error: Error) => ({ error: error.message }));
-  return Response.json({ ...stats, alerts });
+  const alerts = await sendAlerts(jobs).catch(failed);
+  // Paid extras: read new roles' ads for matching, then tell people about new matches and closed saved jobs.
+  const profiles = await refreshRoleProfiles(jobs).catch(failed);
+  const matches = await readRoleProfiles()
+    .then((map) => sendMatchNotifications(jobs, map))
+    .catch(failed);
+  const closed = await sendClosedNotices(snapshot).catch(failed);
+  return Response.json({ ...stats, alerts, profiles, matches, closed });
 }

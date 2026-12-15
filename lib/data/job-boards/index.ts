@@ -62,6 +62,37 @@ export async function getRoleDetail(board: Board, id: string): Promise<RoleDetai
   cacheLife("days");
   cacheTag("roles", `role:${board.provider}:${board.token}:${id}`);
 
+  return readRoleDetail(board, id);
+}
+
+/**
+ * Several postings' full descriptions from one board, uncached, for reading
+ * many at once (lib/matches/profiles.ts). Boards that carry descriptions in
+ * their list are read once for all of them. Missing ones are left out.
+ */
+export async function readRoleDetails(board: Board, ids: string[]): Promise<Map<string, RoleDetail>> {
+  const found = new Map<string, RoleDetail>();
+  const provider = PROVIDERS[board.provider];
+  if (!provider) return found;
+  if (!provider.detailUrl && provider.detailFromList) {
+    const data = await fetchBoard(provider.apiUrl(board.token), { as: provider.format }).catch(() => null);
+    if (data === null) return found;
+    for (const id of ids) {
+      const detail = provider.normalizeDetail(data, id);
+      const html = detail ? sanitizePosting(detail.html) : "";
+      if (detail && html) found.set(id, { ...detail, html });
+    }
+    return found;
+  }
+  for (const id of ids) {
+    const detail = await readRoleDetail(board, id);
+    if (detail) found.set(id, detail);
+  }
+  return found;
+}
+
+/** One posting's full description, sanitized, uncached. */
+async function readRoleDetail(board: Board, id: string): Promise<RoleDetail | null> {
   const provider = PROVIDERS[board.provider];
   if (!provider) return null;
   try {

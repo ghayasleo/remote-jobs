@@ -13,17 +13,25 @@ import { cn } from "@/lib/utils";
 const providers = Object.values(PROVIDERS).map((provider) => provider.label);
 const providerList = `${providers.slice(0, -1).join(", ")} or ${providers.at(-1)}`;
 
+// What both plans add besides tailoring (lib/matches/).
+const EXTRAS = [
+  "A list of open jobs that fit your CV, with why, updated every hour",
+  "A notification within the hour when a matching job opens",
+  "A notice when a job you saved closes",
+];
+
 const DETAILS: Record<PlanId, { summary: string; points: string[] }> = {
   "ai-included": {
     summary: `${TAILORED_PER_MONTH} tailored CVs a month. No API key needed.`,
     points: [
       `Tailoring by ${CREDITS_MODEL_LABEL}`,
       `Add your own AI key any time for more. It doesn’t use your ${TAILORED_PER_MONTH}.`,
+      ...EXTRAS,
     ],
   },
   "own-key": {
     summary: "Tailoring runs on your own API key, so your AI provider bills you, usually a few cents a CV.",
-    points: ["No monthly limit on tailored CVs", `A key from ${providerList}`],
+    points: ["No monthly limit on tailored CVs", `A key from ${providerList}`, ...EXTRAS],
   },
 };
 
