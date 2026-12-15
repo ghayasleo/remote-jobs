@@ -9,8 +9,9 @@ export const maxDuration = 300;
 
 /**
  * Makes (or finds) the CV tailored to one job: { jobKey: "company/id" }, with
- * again: true to make it afresh from the main CV. Paid plan only (402); runs
- * on the person's own AI key (428 when there isn't one).
+ * again: true to make it afresh from the main CV. Runs on the free tailored CV,
+ * the plan's included ones or the person's own key (lib/ai/credits.ts): 428 when
+ * none can be used, 402 without a plan when there's no free tailoring at all.
  */
 export async function POST(request: Request) {
   if (!CV_MAKER_ENABLED) return Response.json({ error: "Not found" }, { status: 404 });

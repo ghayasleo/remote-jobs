@@ -4,15 +4,15 @@ import { db } from "@/lib/db";
 import type { PlanId } from "@/lib/pricing";
 
 // Which paid plan someone has, if any. The job and company data is free for
-// everyone; the CV tools (making and importing CVs, matching one to a role,
-// tailoring a copy) are paid. Reading, downloading and deleting the CVs
-// someone already made stay open to them without it. There are two plans
-// (lib/pricing.ts): AI included, with a set number of tailored CVs a month on
-// the site's AI, and Own AI key. Subscriptions are stored by the payment
+// everyone, and so are making, importing and matching CVs with an account,
+// along with one free tailored CV (lib/ai/credits.ts). More tailoring is paid:
+// there are two plans (lib/pricing.ts), AI included, with a set number of
+// tailored CVs a month on the site's AI, and Own AI key, where tailoring runs
+// on the person's own key. Subscriptions are stored by the payment
 // provider's webhooks (see db/migrations/0007_subscriptions.sql); there's no
 // checkout yet, so for now only the development login can turn one on.
 
-export const PAID_ONLY = "Making, matching and tailoring CVs are part of the paid plan.";
+export const PAID_ONLY = "AI tailoring is part of the paid plan.";
 
 /** The person's current paid plan, or null. With two at once, AI included wins. */
 export async function planFor(userId: string): Promise<PlanId | null> {

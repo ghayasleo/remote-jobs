@@ -74,7 +74,7 @@ export async function removeKey(userId: string): Promise<boolean> {
 }
 
 /** What one AI request runs on: the person's own key, or the site's key for the plan's included CVs (lib/ai/credits.ts). */
-export type AiAccess = { source: "own-key" | "credits"; provider: Provider; model: string; key: string };
+export type AiAccess = { source: "own-key" | "credits" | "free"; provider: Provider; model: string; key: string };
 
 /**
  * The person's own key, when they've added one (otherwise tailoring can run on

@@ -1,7 +1,8 @@
 import { COUNTRY_CODES } from "@/lib/country-codes";
 
-// The paid plan's prices. Both plans have the same CV tools; they differ in
-// what tailors a CV for a job. "AI included" uses the site's own AI (see
+// The paid plan's prices. Making, importing and matching CVs are free for
+// every account, along with FREE_TAILORED tailored CVs; the plans differ in
+// what tailors a CV for a job after that. "AI included" uses the site's own AI (see
 // lib/ai/credits.ts), a set number of tailored CVs a month. "Own AI key" uses
 // the person's own key, billed by their AI provider. Prices are US dollars a
 // month, lower where the same price takes a much bigger share of a salary.
@@ -15,6 +16,9 @@ export const PLAN_IDS: PlanId[] = ["ai-included", "own-key"];
 
 /** Tailored CVs a month on the AI included plan. */
 export const TAILORED_PER_MONTH = 30;
+
+/** Tailored CVs every account gets free, once, on the site's AI. */
+export const FREE_TAILORED = 1;
 
 export const PLANS: Record<PlanId, { name: string; price: number; lowerPrice: number }> = {
   "ai-included": { name: "AI included", price: 9, lowerPrice: 5 },

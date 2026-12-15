@@ -10,6 +10,14 @@ const credits = (left: number, paused = false): AiStatus => ({
   paused,
 });
 const ownKey: AiStatus = { source: "own-key", providerLabel: "OpenAI", modelLabel: "gpt-5" };
+const free = (left: number, paused = false): AiStatus => ({
+  source: "free",
+  modelLabel: "Claude Sonnet 5.5",
+  included: 1,
+  left,
+  renewsAt: "2027-01-01T00:00:00.000Z",
+  paused,
+});
 
 describe("built-in AI credits", () => {
   it("prices a request at Claude Sonnet 5.5's rates", () => {
@@ -52,5 +60,19 @@ describe("built-in AI credits", () => {
     expect(aiStatusLabel(credits(27, true))).toBe("Paused");
     expect(aiStatusLabel(ownKey)).toBe("OpenAI");
     expect(aiStatusLabel(null)).toBe("Off");
+  });
+
+  it("handles the free tailored CV every account gets", () => {
+    expect(canTailor(free(1))).toBe(true);
+    expect(canTailor(free(0))).toBe(false);
+    expect(canTailor(free(1, true))).toBe(false);
+    expect(creditsProblem(free(1))).toBeNull();
+    expect(creditsProblem(free(0))).toBe("You’ve used your free tailored CV. The paid plans include more.");
+    // Used beats paused: it isn't coming back on the 1st.
+    expect(creditsProblem(free(0, true))).toBe("You’ve used your free tailored CV. The paid plans include more.");
+    expect(creditsProblem(free(1, true))).toBe("Free tailoring is paused until 1 January.");
+    expect(aiStatusLabel(free(1))).toBe("1 free");
+    expect(aiStatusLabel(free(0))).toBe("Free one used");
+    expect(aiStatusLabel(free(1, true))).toBe("Paused");
   });
 });

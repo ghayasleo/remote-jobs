@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 import { SuggestionsContext } from "./fields";
 import { CV_FILE_TYPES, ImportDialog, ImportNote, takeImportNote, useOpenOnFileDrag, type CvImport, type ImportNoteData } from "./import-dialog";
 import { CompanyLogo } from "@/components/company/company-logo";
-import { PaidPlanNote } from "./paid-plan";
 import { TailoredFit } from "./tailored-fit";
 import { CvPreview } from "./preview";
 import { AddSection, BasicsEditor, DesignControls, RemoteEditor, SectionEditor, type Change } from "./sections";
@@ -86,13 +85,11 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [importOpen, setImportOpen] = useState(false);
   const [imported, setImported] = useState<ImportNoteData | null>(null);
-  // Without the paid plan a CV can be read and downloaded but not changed.
-  const [paid, setPaid] = useState(true);
   const dirty = useRef(false);
 
   useEffect(() => onEngineStatus(setEngine), []);
   // Tailored copies don't take imports: they're made from the main CV.
-  useOpenOnFileDrag(Boolean(cv) && paid && record?.kind !== "tailored", () => setImportOpen(true));
+  useOpenOnFileDrag(Boolean(cv) && record?.kind !== "tailored", () => setImportOpen(true));
 
   // Load: a tailored CV by id, or the main CV (a fresh one if none is saved yet).
   useEffect(() => {
@@ -101,16 +98,14 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       const response = await fetch(recordId ? `/api/cv/${recordId}` : "/api/cv");
       if (!response.ok) throw new Error(response.status === 404 ? "This CV doesn't exist, or it isn't yours." : "Couldn't load your CV.");
       if (recordId) {
-        const found = (await response.json()) as CvRecord & { paid: boolean };
+        const found = (await response.json()) as CvRecord;
         if (!cancelled) {
-          setPaid(found.paid);
           setRecord(found);
           setCv(found.data);
         }
       } else {
-        const { main, paid } = (await response.json()) as { main: CvRecord | null; paid: boolean };
+        const { main } = (await response.json()) as { main: CvRecord | null };
         if (!cancelled) {
-          setPaid(paid);
           setRecord(main);
           setCv(main?.data ?? starterCv());
           // An import made on the CV list arrives with its note (see import-dialog.tsx). Taken here
@@ -239,7 +234,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     if (!ok) return;
     setBusy(true);
     dirty.current = false;
-    // The server replaces the copy only once it can make the new one (it's part of the paid plan).
+    // The server replaces the copy only once it can make the new one (it uses a tailoring: free, included or on the person's key).
     await tailorCvFor(record.jobKey, (href) => router.replace(href), { again: true });
     setBusy(false);
   };
@@ -255,17 +250,6 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
     );
   }
   if (!cv) return <div className="h-96" aria-busy="true" />;
-  if (!paid && !record) {
-    return (
-      <div className="grid gap-4">
-        <Link href="/dashboard/cv" className="inline-flex items-center gap-1 justify-self-start text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeftIcon className="size-4" aria-hidden />
-          Your CVs
-        </Link>
-        <PaidPlanNote hasCvs={false} />
-      </div>
-    );
-  }
 
   const tailored = record?.kind === "tailored";
   const empty = isEmptyCv(cv);
@@ -311,17 +295,15 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
                     Open the job
                   </Link>
                 )}
-                {paid && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={remake}
-                    className="inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-                  >
-                    {busy && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />}
-                    Make it again
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={remake}
+                  className="inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                >
+                  {busy && <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />}
+                  Make it again
+                </button>
                 <button
                   type="button"
                   disabled={busy}
@@ -337,7 +319,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!tailored && paid && (
+          {!tailored && (
             <Button variant="outline" className="h-10 rounded-full px-4" onClick={() => setImportOpen(true)}>
               <UploadIcon aria-hidden />
               Import CV
@@ -347,7 +329,6 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
         </div>
       </header>
 
-      {!paid && <PaidPlanNote className="mb-6" />}
       {tailored && record && cv && <TailoredFit analysis={record.analysis} changes={record.changes} cv={cv} onEdit={change} />}
 
       {/* Phones: one at a time. */}
@@ -372,7 +353,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] xl:gap-14">
         <div className={cn("grid min-w-0 grid-cols-1 content-start gap-12", mobileView === "preview" && "max-lg:hidden")}>
           {imported && <ImportNote imported={imported} onClose={() => setImported(null)} />}
-          {!tailored && !imported && empty && paid && (
+          {!tailored && !imported && empty && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4">
               <p className="text-sm">
                 Already have a CV? Import it to fill these in.
@@ -384,19 +365,14 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
               </Button>
             </div>
           )}
-          {/* Read-only without the paid plan: a disabled fieldset turns every field and button in it off. */}
-          <fieldset disabled={!paid} className="contents">
-            <BasicsEditor cv={cv} change={change} />
-            <RemoteEditor cv={cv} change={change} />
-            {cv.sections.map((section, index) => (
-              <SectionEditor key={section.id} section={section} index={index} count={cv.sections.length} change={change} />
-            ))}
-            {paid && (
-              <div className="-mt-6">
-                <AddSection cv={cv} change={change} />
-              </div>
-            )}
-          </fieldset>
+          <BasicsEditor cv={cv} change={change} />
+          <RemoteEditor cv={cv} change={change} />
+          {cv.sections.map((section, index) => (
+            <SectionEditor key={section.id} section={section} index={index} count={cv.sections.length} change={change} />
+          ))}
+          <div className="-mt-6">
+            <AddSection cv={cv} change={change} />
+          </div>
         </div>
         <div className={cn("min-w-0", mobileView === "edit" && "max-lg:hidden")}>
           <div className="lg:sticky lg:top-20">
@@ -407,11 +383,7 @@ export function CvWorkspace({ recordId }: { recordId?: string }) {
               engine={engine}
               pages={empty ? undefined : pages}
               onPages={setPages}
-              controls={
-                <fieldset disabled={!paid} className="contents">
-                  <DesignControls cv={cv} change={change} />
-                </fieldset>
-              }
+              controls={<DesignControls cv={cv} change={change} />}
             />
           </div>
         </div>
