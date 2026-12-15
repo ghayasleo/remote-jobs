@@ -4,6 +4,7 @@ import { CookieChoicesButton } from "@/components/analytics/cookie-choices-butto
 import { Wordmark } from "@/components/brand/logo";
 import { UPSTREAM_REPO_URL } from "@/lib/data/companies";
 import { topicCopy, topicPath, type Topic } from "@/lib/landing";
+import { CV_MAKER_ENABLED } from "@/lib/features";
 import { MAKER } from "@/lib/maker";
 import { BLUESKY_URL, REPOSITORY_URL } from "@/lib/site";
 import { MAIN_ITEMS, MORE_GROUPS } from "./nav-items";
@@ -118,6 +119,11 @@ export function SiteFooter() {
             </a>
           </p>
           <p className="flex items-center gap-5">
+            {CV_MAKER_ENABLED && (
+              <Link href="/pricing" className={linkClass}>
+                Prices
+              </Link>
+            )}
             <Link href="/privacy" className={linkClass}>
               Privacy
             </Link>

@@ -1,26 +1,29 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { planFor } from "@/lib/plan";
+import { TAILORED_PER_MONTH } from "@/lib/pricing";
 import { CREDITS_MODEL, CREDITS_MODEL_LABEL, CREDITS_PROVIDER, positiveSetting, renewsAt, usageCost, type AiStatus } from "./credits-model";
 import { keyStatus, type AiAccess } from "./keys";
 
 // Built-in AI credits: tailoring on the site's own Anthropic key, so nobody
-// needs an API key of their own. Each person on the paid plan gets a number of
-// tailored CVs a month (AI_CREDITS_PER_MONTH). To keep the bill in check, the
-// credits pause for everyone once the month's spending reaches
-// AI_CREDITS_MONTHLY_BUDGET_USD; people's own keys keep working. Without
-// AI_CREDITS_ANTHROPIC_KEY, credits are off and tailoring needs a person's key.
+// needs an API key of their own. Each person on the AI included plan gets
+// TAILORED_PER_MONTH tailored CVs a month (lib/pricing.ts); the Own AI key plan
+// gets none. To keep the bill in check, the credits pause for everyone once
+// the month's spending reaches AI_CREDITS_MONTHLY_BUDGET_USD; people's own
+// keys keep working. Without AI_CREDITS_ANTHROPIC_KEY, credits are off and
+// tailoring needs a person's key.
 
 const siteKey = () => process.env.AI_CREDITS_ANTHROPIC_KEY?.trim() || null;
-const perMonth = () => Math.floor(positiveSetting(process.env.AI_CREDITS_PER_MONTH, 30));
 const monthlyBudget = () => positiveSetting(process.env.AI_CREDITS_MONTHLY_BUDGET_USD, 20);
 
 export type Credits = { included: number; used: number; left: number; renewsAt: string; paused: boolean };
 
-/** The person's included tailored CVs this month, or null when credits are off. */
+/** The person's included tailored CVs this month, or null when credits are off or their plan has none. */
 export async function creditsFor(userId: string): Promise<Credits | null> {
   if (!siteKey()) return null;
-  const [[mine], [site]] = (await Promise.all([
+  const [plan, [mine], [site]] = (await Promise.all([
+    planFor(userId),
     db()`
       select count(*)::int as used from ai_usage
       where user_id = ${userId} and kind = 'tailor' and ok and source = 'credits'
@@ -28,8 +31,9 @@ export async function creditsFor(userId: string): Promise<Credits | null> {
     db()`
       select coalesce(sum(input_tokens), 0)::float8 as input, coalesce(sum(output_tokens), 0)::float8 as output from ai_usage
       where source = 'credits' and created_at >= date_trunc('month', now(), 'UTC')`,
-  ])) as [{ used: number }[], { input: number; output: number }[]];
-  const included = perMonth();
+  ])) as [Awaited<ReturnType<typeof planFor>>, { used: number }[], { input: number; output: number }[]];
+  if (plan !== "ai-included") return null;
+  const included = TAILORED_PER_MONTH;
   return {
     included,
     used: mine.used,
