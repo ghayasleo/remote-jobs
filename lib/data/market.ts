@@ -27,6 +27,8 @@ export async function getCompanyHiring(slug: string) {
     if (kind !== "other") kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
   }
   const values = series.remote[slug] ?? series.dates.map(() => null);
+  // The sparkline starts on the company's first record too.
+  const first = values.findIndex((value) => value !== null);
   return {
     postedLast30: remote.filter((role) => role.postedAt && role.postedAt >= since30).length,
     mix: [...kinds]
@@ -34,7 +36,7 @@ export async function getCompanyHiring(slug: string) {
       .slice(0, 2)
       .map(([kind, count]) => ({ label: JOB_CATEGORIES[kind], count })),
     trend: momentum(series.dates, values),
-    series: carryForward(values),
+    series: first < 0 ? [] : carryForward(values.slice(first)),
     opened30: series.opened30[slug] ?? 0,
     closed30: series.closed30[slug] ?? 0,
     hasOpenings: series.recordedOpenings,

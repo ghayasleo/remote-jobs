@@ -32,17 +32,30 @@ const BOARDS: Record<string, Board> = {
 };
 
 const companies = async () => new Map(["acme", "beta"].map((slug) => [slug, company(slug)]));
+const none = () => [];
 const failing: Fetcher = async () => null;
 const working: Fetcher = async () => greenhouse;
 
 describe("buildSnapshot", () => {
+  it("adds the companies found outside the list after it, once", async () => {
+    const found = { ...company("newco"), unlisted: true };
+    const first = (await buildSnapshot(BOARDS, null, { get: working, loadCompanies: companies, newCompanies: () => [found] })).snapshot;
+    expect(first.companies.map((c) => c.slug)).toEqual(["acme", "beta", "newco"]);
+    // When the list can't be downloaded, the last one stands, without the new companies twice.
+    const broken = async () => {
+      throw new Error("GitHub is down");
+    };
+    const again = (await buildSnapshot(BOARDS, first, { get: working, loadCompanies: broken, newCompanies: () => [found] })).snapshot;
+    expect(again.companies.map((c) => c.slug)).toEqual(["acme", "beta", "newco"]);
+  });
+
   it("reads every board once and keeps the companies", async () => {
     const calls: string[] = [];
     const get: Fetcher = async (url) => {
       calls.push(url);
       return greenhouse;
     };
-    const { snapshot, stats } = await buildSnapshot(BOARDS, null, { get, loadCompanies: companies });
+    const { snapshot, stats } = await buildSnapshot(BOARDS, null, { get, loadCompanies: companies, newCompanies: none });
     expect(calls).toHaveLength(2);
     expect(Object.keys(snapshot.boards).sort()).toEqual(["greenhouse:acme", "greenhouse:beta"]);
     expect(snapshot.companies.map((c) => c.slug)).toEqual(["acme", "beta"]);
@@ -50,7 +63,7 @@ describe("buildSnapshot", () => {
   });
 
   it("keeps a failing board's roles from the last snapshot for a day, then drops them", async () => {
-    const first = (await buildSnapshot(BOARDS, null, { get: working, loadCompanies: companies })).snapshot;
+    const first = (await buildSnapshot(BOARDS, null, { get: working, loadCompanies: companies, newCompanies: none })).snapshot;
     const stale: Snapshot = {
       ...first,
       boards: {
@@ -58,17 +71,17 @@ describe("buildSnapshot", () => {
         [boardKey(BOARDS.beta)]: { ...first.boards[boardKey(BOARDS.beta)], fetchedAt: "2000-01-01T00:00:00.000Z" },
       },
     };
-    const { snapshot, stats } = await buildSnapshot(BOARDS, stale, { get: failing, loadCompanies: companies });
+    const { snapshot, stats } = await buildSnapshot(BOARDS, stale, { get: failing, loadCompanies: companies, newCompanies: none });
     expect(Object.keys(snapshot.boards)).toEqual(["greenhouse:acme"]);
     expect(stats).toMatchObject({ fetched: 0, carried: 1, failed: 1 });
   });
 
   it("keeps the last company list when the download fails, and says nothing changed", async () => {
-    const first = (await buildSnapshot(BOARDS, null, { get: working, loadCompanies: companies })).snapshot;
+    const first = (await buildSnapshot(BOARDS, null, { get: working, loadCompanies: companies, newCompanies: none })).snapshot;
     const broken = async () => {
       throw new Error("GitHub is down");
     };
-    const { snapshot, stats } = await buildSnapshot(BOARDS, first, { get: working, loadCompanies: broken });
+    const { snapshot, stats } = await buildSnapshot(BOARDS, first, { get: working, loadCompanies: broken, newCompanies: none });
     expect(snapshot.companies).toEqual(first.companies);
     expect(stats.companiesChanged).toBe(false);
   });
@@ -77,6 +90,6 @@ describe("buildSnapshot", () => {
     const broken = async () => {
       throw new Error("GitHub is down");
     };
-    await expect(buildSnapshot(BOARDS, null, { get: working, loadCompanies: broken })).rejects.toThrow("GitHub is down");
+    await expect(buildSnapshot(BOARDS, null, { get: working, loadCompanies: broken, newCompanies: none })).rejects.toThrow("GitHub is down");
   });
 });

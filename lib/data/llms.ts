@@ -42,7 +42,7 @@ export async function getLlmsText() {
     "",
     `> A free directory of ${number.format(insights.companies)} remote-friendly tech companies, with the ${number.format(insights.remoteRoles)} remote roles ${number.format(insights.hiringCompanies)} of them are hiring for right now.`,
     "",
-    `Company profiles come from remoteintech/remote-jobs, a community-run list on GitHub (ISC license). Each profile says which regions the company hires from, how remote it is, its size and its tech stack. Open roles are read from each company's public ${providers} job board every hour; people apply on the company's own site. Numbers as of ${insights.updatedAt.slice(0, 10)}.`,
+    `Company profiles come from remoteintech/remote-jobs, a community-run list on GitHub (ISC license). Each profile says which regions the company hires from, how remote it is, its size and its tech stack. Companies not on that list are added once their own job board is found with remote roles open; their profiles have only a name, website and a line from their own site. Open roles are read from each company's public ${providers} job board every hour; people apply on the company's own site. Numbers as of ${insights.updatedAt.slice(0, 10)}.`,
     "",
     "Addresses:",
     `- A company: ${absoluteUrl("/company-profiles/")}{company}`,

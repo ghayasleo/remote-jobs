@@ -16,7 +16,8 @@ export function similarCompanies(
     .filter((other) => other.slug !== company.slug)
     .map((other) => {
       const shared = other.technologies.filter((tech) => stack.has(tech)).length;
-      const sameRegion = other.region === company.region;
+      // "other" is an unstated region (companies found through their job board have no region), not a shared place.
+      const sameRegion = other.region === company.region && company.region !== "other";
       const score =
         shared * 2 +
         (sameRegion ? 1.5 : 0) +

@@ -20,10 +20,11 @@ import { Button } from "@/components/ui/button";
 import { findSlugByAlias, getCompany, getCompanyIndex, upstreamFileUrl } from "@/lib/data/companies";
 import { getCompanyNews } from "@/lib/data/company-news";
 import { getLandingTopics, getSimilarCompanies } from "@/lib/data/explore-data";
-import { getBoard, getOpenRoles } from "@/lib/data/job-boards";
+import { getBoard, getOpenRoles, type Role } from "@/lib/data/job-boards";
 import { getCompanyHiring } from "@/lib/data/market";
 import { label, techLabels } from "@/lib/data/labels";
 import { isRecent } from "@/lib/explore";
+import { jobRegions, locationCountries } from "@/lib/jobs";
 import { companyJsonLd, companySeo } from "@/lib/seo";
 import { OG_BASE, jsonLd } from "@/lib/site";
 
@@ -79,6 +80,8 @@ async function CompanyProfile({ params }: Pick<Props, "params">) {
   ]);
   const regionPage = `/remote/${company.region}`;
   const careersUrl = company.careersUrl ?? company.website;
+  // Not on the list: where its open remote roles are, from the ads, instead of a hiring region.
+  const remoteRolesIn = company.unlisted ? remotePlaces(roles?.roles ?? []) : undefined;
   // "About" goes first, then open roles, then the rest of the profile.
   const about = company.sections.find((section) => section.id === "blurb");
   const sections = company.sections.filter((section) => section !== about);
@@ -93,16 +96,18 @@ async function CompanyProfile({ params }: Pick<Props, "params">) {
           <CompanyLogo name={company.name} domain={company.domain} size="lg" />
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{company.name}</h1>
-            <a
-              href={company.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {company.domain ?? company.website}
-              <ArrowUpRightIcon className="size-3.5" aria-hidden />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
+            {company.website && (
+              <a
+                href={company.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {company.domain ?? company.website}
+                <ArrowUpRightIcon className="size-3.5" aria-hidden />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
           </div>
         </div>
         <div className="hidden shrink-0 gap-2 md:flex">
@@ -125,6 +130,7 @@ async function CompanyProfile({ params }: Pick<Props, "params">) {
           companySize={company.companySize}
           addedAt={company.addedAt}
           regionHref={landing.has(regionPage) ? regionPage : undefined}
+          remoteRolesIn={remoteRolesIn}
         />
       </div>
 
@@ -187,31 +193,59 @@ async function CompanyProfile({ params }: Pick<Props, "params">) {
       </div>
 
       <footer className="mt-12 border-t pt-5 text-sm text-muted-foreground">
-        <p className="max-w-[36rem]">
-          Profile from the community-run{" "}
-          <a
-            href="https://github.com/remoteintech/remote-jobs"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            remoteintech/remote-jobs
-          </a>{" "}
-          list{company.updatedAt && <>, last updated {formatDate(company.updatedAt)}</>}. Spotted something out
-          of date?{" "}
-          <a
-            href={upstreamFileUrl(company.slug)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-primary underline underline-offset-4"
-          >
-            Suggest an edit
-          </a>
-          .
-        </p>
+        {company.unlisted ? (
+          <p className="max-w-[36rem]">
+            Not on the community-run{" "}
+            <a
+              href="https://github.com/remoteintech/remote-jobs"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              remoteintech/remote-jobs
+            </a>{" "}
+            list. Found through its own job board{company.blurb && <>, with the description from its own website</>}.
+          </p>
+        ) : (
+          <p className="max-w-[36rem]">
+            Profile from the community-run{" "}
+            <a
+              href="https://github.com/remoteintech/remote-jobs"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              remoteintech/remote-jobs
+            </a>{" "}
+            list{company.updatedAt && <>, last updated {formatDate(company.updatedAt)}</>}. Spotted something out
+            of date?{" "}
+            <a
+              href={upstreamFileUrl(company.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              Suggest an edit
+            </a>
+            .
+          </p>
+        )}
       </footer>
 
       <CompanyActionBar slug={company.slug} name={company.name} rolesCount={roles?.total ?? 0} careersUrl={careersUrl} />
     </article>
   );
+}
+
+/** "Anywhere, United States and 4 more": the countries the open remote roles name, most named first. */
+function remotePlaces(roles: Role[]) {
+  const counts = new Map<string, number>();
+  for (const role of roles) {
+    if (role.workplace !== "remote") continue;
+    const places = jobRegions(role.location).includes("anywhere") ? ["Anywhere"] : locationCountries(role.location);
+    for (const place of new Set(places)) counts.set(place, (counts.get(place) ?? 0) + 1);
+  }
+  const places = [...counts].sort((a, b) => b[1] - a[1]).map(([place]) => place);
+  if (places.length <= 3) return places.join(", ");
+  return `${places.slice(0, 2).join(", ")} and ${places.length - 2} more`;
 }

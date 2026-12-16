@@ -307,7 +307,7 @@ export default async function InsightsPage() {
         <section className="rounded-3xl border p-6 text-sm leading-relaxed dark:border-white/[0.08]">
           <h2 className="text-base font-bold">How we count</h2>
           <p className="mt-2 max-w-[40rem] text-foreground/85">
-            Companies come from the community-run remoteintech/remote-jobs list. Open roles are read hourly from the public job boards of the
+            Companies come from the community-run remoteintech/remote-jobs list, and others found through their own job boards. Open roles are read hourly from the public job boards of the
             companies that use {providerNames("or")}; a role counts as remote when the board says so or its location does, and a role posted more
             than once, or once per country, counts once. Levels come from the words in each title (“Senior”, “Staff”, “Intern”…); where you can
             apply from comes from the location the board gives. How long roles stay open is measured from the daily records we keep since {since},

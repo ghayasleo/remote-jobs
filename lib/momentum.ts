@@ -31,8 +31,14 @@ export function carryForward(series: (number | null)[]): number[] {
  * day with WINDOW_DAYS earlier (or the first record, if history is shorter).
  * Paused needs three recorded days in a row without roles, since one missing
  * day can just be a board that didn't answer. null until there's enough history.
+ * The history starts on the company's first record: days before it was
+ * tracked (a company or board added later) aren't zeros.
  */
-export function momentum(dates: string[], series: (number | null)[]) {
+export function momentum(allDates: string[], allSeries: (number | null)[]) {
+  const first = allSeries.findIndex((value) => value !== null);
+  if (first < 0) return null;
+  const dates = allDates.slice(first);
+  const series = allSeries.slice(first);
   if (dates.length < 2 || daysBetween(dates[0], dates.at(-1)!) < MIN_HISTORY_DAYS) return null;
   const target = new Date(Date.parse(`${dates.at(-1)}T00:00:00Z`) - WINDOW_DAYS * DAY_MS).toISOString().slice(0, 10);
   let thenIndex = 0;

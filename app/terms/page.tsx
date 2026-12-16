@@ -25,7 +25,7 @@ export default function TermsPage() {
       <LegalSection title="Where the information comes from">
         <p>
           Roles are read from employers&apos; own public job boards and refreshed about every hour. Company profiles come
-          from the community-run remoteintech/remote-jobs list. We work to keep both accurate, but roles close, change
+          from the community-run remoteintech/remote-jobs list, or, for companies not on it, from their own websites. We work to keep both accurate, but roles close, change
           and sometimes have errors. Always check the details on the employer&apos;s own page before you apply.
         </p>
         <p>

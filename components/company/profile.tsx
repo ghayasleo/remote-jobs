@@ -70,6 +70,7 @@ export function CompanyFacts({
   companySize,
   addedAt,
   regionHref,
+  remoteRolesIn,
 }: {
   region: string;
   remotePolicy: string;
@@ -77,11 +78,19 @@ export function CompanyFacts({
   addedAt: string | null;
   /** Landing page for this region, when there is one. */
   regionHref?: string;
+  /**
+   * For a company not on the list: where its open remote roles are, in the
+   * ads' words, said instead of a hiring region it hasn't stated.
+   */
+  remoteRolesIn?: string;
 }) {
+  const unlisted = remoteRolesIn !== undefined;
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-4">
-      <Fact term="Hires in">
-        {regionHref ? (
+      <Fact term={unlisted ? "Remote roles in" : "Hires in"}>
+        {unlisted ? (
+          remoteRolesIn || "Not stated"
+        ) : regionHref ? (
           <Link href={regionHref} className="rounded-full" aria-label="See more companies that hire here">
             <RegionChip region={region} className="mt-0.5 transition-opacity hover:opacity-80" />
           </Link>
@@ -91,7 +100,7 @@ export function CompanyFacts({
       </Fact>
       <Fact term="Remote policy">{label(remotePolicyLabels, remotePolicy) || "Not stated"}</Fact>
       <Fact term="Team size">{companySize ? `${label(companySizeLabels, companySize)} people` : "Not stated"}</Fact>
-      <Fact term="On the list since">{addedAt ? formatDate(addedAt) : "A while"}</Fact>
+      <Fact term={unlisted ? "Found on" : "On the list since"}>{addedAt ? formatDate(addedAt) : "A while"}</Fact>
     </dl>
   );
 }

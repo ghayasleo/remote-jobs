@@ -19,6 +19,9 @@ describe("momentum", () => {
     expect(momentum(DATES, ramp(20, 10))?.label).toBe("slowing");
     expect(momentum(DATES, flat(12))?.label).toBe("steady");
     expect(momentum(DATES, ramp(10, 12))?.label).toBe("steady");
+    // Days before a company was tracked aren't zeros: no record yet means no trend yet.
+    expect(momentum(DATES, DATES.map(() => null))).toBeNull();
+    expect(momentum(DATES, [...DATES.slice(0, -2).map(() => null), 50, 52])).toBeNull();
   });
 
   it("calls a company paused only after three quiet days", () => {

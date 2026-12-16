@@ -69,13 +69,16 @@ export default async function AboutPage() {
         <Section title="Where the data comes from">
           <p>
             Company profiles come from <External href={UPSTREAM_REPO_URL}>remoteintech/remote-jobs</External>, a
-            community-maintained list of {companies.length} remote-friendly tech companies. We pick up changes every
-            day.
+            community-maintained list of remote-friendly tech companies. We pick up changes every day. Companies that
+            aren&apos;t on the list yet are added once we find their own job board with remote roles open, from Hacker
+            News &ldquo;Who is hiring&rdquo; posts and the company names on other job sites (never their jobs). Their
+            profiles say less: a name, a website and a line from their own site. {companies.length} companies in all.
           </p>
           <p>
             Open roles come straight from the job boards companies use ({providerNames()}) and refresh every hour. A
             role posted more than once, or once per country, shows once. We only connect a board to a company when it’s linked from the
-            company’s own careers pages, or the board carries the company’s exact name, so roles are never guessed.
+            company’s own careers pages or posts, or the board carries the company’s exact name, or, for boards that carry no name, its
+            address is the company’s name and its postings name the company, so roles are never guessed.
             Right now that covers {BOARD_COUNT} companies, {hiringNow} of them hiring.
           </p>
           <p>
