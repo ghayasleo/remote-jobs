@@ -4,13 +4,14 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { get as getBlob, put } from "@vercel/blob";
 import boardsFile from "@/data/job-boards.json";
+import { NEW_COMPANY_BOARDS } from "./new-companies";
 import type { Board } from "./job-boards/providers";
 import { buildSnapshot, type Snapshot, type SnapshotStats } from "./snapshot-build";
 
 export type { Snapshot } from "./snapshot-build";
 
-/** Board per company slug, found by scripts/find-job-boards.mts. */
-export const BOARDS = (boardsFile as { boards: Record<string, Board> }).boards;
+/** Board per company slug: the listed companies' (scripts/find-job-boards.mts), then the new ones' (scripts/find-new-companies.mts). */
+export const BOARDS: Record<string, Board> = { ...(boardsFile as { boards: Record<string, Board> }).boards, ...NEW_COMPANY_BOARDS };
 
 const SNAPSHOT_PATH = "snapshot/v1.json";
 // How long a server keeps its copy before checking Blob for a newer one. The

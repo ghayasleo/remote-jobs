@@ -139,7 +139,8 @@ export default function PrivacyPage() {
       <LegalSection title="Job and company information">
         <p>
           Job listings come from employers&apos; own public job boards, and company profiles from the community-run{" "}
-          <a href="https://github.com/remoteintech/remote-jobs">remoteintech/remote-jobs</a> list. They describe
+          <a href="https://github.com/remoteintech/remote-jobs">remoteintech/remote-jobs</a> list or companies&apos; own
+          websites. They describe
           companies and roles, not you.
         </p>
       </LegalSection>

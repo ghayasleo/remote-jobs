@@ -123,7 +123,7 @@ const HIRES_IN: Record<Region, string> = {
 };
 
 const SOURCE_ANSWER =
-  "Company profiles come from remoteintech/remote-jobs, a community-run list of remote-friendly tech companies on GitHub. Open roles are read every hour from each company's own job board, and you apply on the company's site.";
+  "Company profiles come from remoteintech/remote-jobs, a community-run list of remote-friendly tech companies on GitHub, plus companies found through their own job boards. Open roles are read every hour from each company's own job board, and you apply on the company's site.";
 
 /** Questions a landing page answers, from its own companies and roles. */
 export function topicFaqs(topic: Topic, companies: ExploreCompany[], hiring: HiringCounts): Faq[] {

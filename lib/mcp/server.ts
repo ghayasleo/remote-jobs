@@ -41,7 +41,7 @@ export const SERVER_INFO = {
   ],
 };
 
-export const SERVER_INSTRUCTIONS = `Remote Jobs (remotejobs.ghayasuddin.net) lists remote-friendly tech companies from the open-source remoteintech/remote-jobs list, and the remote roles open on their public job boards (${providerNames()}), refreshed hourly.
+export const SERVER_INSTRUCTIONS = `Remote Jobs (remotejobs.ghayasuddin.net) lists remote-friendly tech companies from the open-source remoteintech/remote-jobs list and others found through their own job boards, and the remote roles open on their public job boards (${providerNames()}), refreshed hourly.
 Use search_jobs to find roles, search_companies to find employers, get_company and get_job for details, salary_insights for pay and market_overview for the overall picture.
 Every result has a url on remotejobs.ghayasuddin.net: share it with the user so they can read the full page and apply.`;
 

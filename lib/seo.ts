@@ -65,7 +65,8 @@ export function companyJsonLd(company: CompanyProfile) {
         "@type": "Organization",
         "@id": `${absoluteUrl(path)}#organization`,
         name: company.name,
-        url: company.website,
+        // Companies found through their job board may have no website on file.
+        ...(company.website && { url: company.website }),
         ...(company.domain && { logo: absoluteUrl(`/logo/${company.domain}`) }),
         ...(company.blurb && { description: company.blurb }),
         ...(employees && {
@@ -118,7 +119,7 @@ export function jobPostingJsonLd({
     hiringOrganization: {
       "@type": "Organization",
       name: company.name,
-      sameAs: company.website,
+      ...(company.website && { sameAs: company.website }),
       ...(company.domain && { logo: absoluteUrl(`/logo/${company.domain}`) }),
     },
     jobLocationType: "TELECOMMUTE",
@@ -150,7 +151,7 @@ export function insightsDatasetJsonLd(insights: Pick<Insights, "companies">, upd
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: "State of remote tech hiring",
-    description: `A job seeker's field guide to remote tech hiring, from the ${insights.companies} remote-friendly companies on the community-run remoteintech list and the public job boards of those that hire through ${providerNames("or")}: what level open remote roles ask for, where people can apply from, how long roles stay open, which weekdays they are posted, what kind of work they are, how concentrated hiring is, how remote companies are and which stacks they use. Recounted every hour.`,
+    description: `A job seeker's field guide to remote tech hiring, from ${insights.companies} remote-friendly companies (the community-run remoteintech list and others found through their own job boards) and the public job boards of those that hire through ${providerNames("or")}: what level open remote roles ask for, where people can apply from, how long roles stay open, which weekdays they are posted, what kind of work they are, how concentrated hiring is, how remote companies are and which stacks they use. Recounted every hour.`,
     url: absoluteUrl("/insights"),
     dateModified: updatedAt,
     temporalCoverage: updatedAt.slice(0, 10),

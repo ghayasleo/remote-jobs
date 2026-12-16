@@ -75,7 +75,7 @@ export function SiteFooter() {
                 remoteintech/remote-jobs
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>{" "}
-              list.
+              list, and others found through their own job boards.
             </p>
             <ul className="mt-6 flex gap-2">
               {external.map(({ href, label }) => (

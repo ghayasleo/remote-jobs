@@ -3,6 +3,7 @@ import { downloadCompanies } from "./company-archive";
 import { fetchBoard } from "./job-boards/fetcher";
 import { boardKey, fetchOpenRoles, type OpenRoles } from "./job-boards/open-roles";
 import type { Board, Fetcher } from "./job-boards/providers";
+import { newCompanyProfiles } from "./new-companies";
 import type { CompanyProfile } from "./parse";
 
 /**
@@ -57,11 +58,14 @@ export async function buildSnapshot(
     concurrency = 24,
     get = fetchBoard as Fetcher,
     loadCompanies = downloadCompanies,
+    newCompanies = newCompanyProfiles,
   }: {
     deadlineMs?: number;
     concurrency?: number;
     get?: Fetcher;
     loadCompanies?: typeof downloadCompanies;
+    /** Companies found outside the list (lib/data/new-companies.ts), added after it. */
+    newCompanies?: () => CompanyProfile[];
   } = {},
 ): Promise<{ snapshot: Snapshot; stats: SnapshotStats }> {
   const started = Date.now();
@@ -74,6 +78,7 @@ export async function buildSnapshot(
     if (!previous) throw error;
     companies = previous.companies;
   }
+  companies = [...companies.filter((company) => !company.unlisted), ...newCompanies()];
 
   const queue = uniqueBoards(boards);
   const results: Record<string, OpenRoles> = {};

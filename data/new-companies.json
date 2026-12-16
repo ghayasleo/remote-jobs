@@ -1,0 +1,1314 @@
+{
+  "generatedAt": "2026-12-16T11:56:40.837Z",
+  "companies": {
+    "1mind": {
+      "name": "1mind",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "1mind"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "3ive": {
+      "name": "3ive",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "3ive"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "6sense": {
+      "name": "6sense",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "6sense"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "actian": {
+      "name": "actian",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "actian"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "agiloft": {
+      "name": "agiloft",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "agiloft"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "airalo": {
+      "name": "Airalo",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "airalo"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "alternative-payments": {
+      "name": "Alternative Payments",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "alternativepayments"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "anthropic": {
+      "name": "Anthropic",
+      "website": "https://anthropic.com",
+      "description": "Anthropic is an AI safety and research company that's working to build reliable, interpretable, and steerable AI systems.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "anthropic"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "antithesis": {
+      "name": "Antithesis",
+      "website": "https://antithesis.com",
+      "description": "Antithesis is an autonomous software testing platform that finds the bugs others miss.",
+      "board": {
+        "provider": "ashby",
+        "token": "antithesis"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "appzen": {
+      "name": "AppZen",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "appzen"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "armada": {
+      "name": "Armada",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "armada"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "ashby": {
+      "name": "Ashby",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "ashby"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "axmed": {
+      "name": "Axmed",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "teamtailor",
+        "token": "axmed"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "brafton": {
+      "name": "Brafton",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "brafton"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "bybit": {
+      "name": "Bybit",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "bybit"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "certifyos": {
+      "name": "CertifyOS",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "certifyos"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "certik": {
+      "name": "CertiK",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "certik"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "chronograph": {
+      "name": "Chronograph",
+      "website": "https://chronograph.pe",
+      "description": "Chronograph’s portfolio monitoring software empowers cloud-based analytics, data management, and collaboration for private equity investors.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "chronograph"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "city-detect": {
+      "name": "City Detect",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "gem",
+        "token": "citydetect"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "clickhouse": {
+      "name": "ClickHouse",
+      "website": "https://clickhouse.com",
+      "description": "ClickHouse is the open, composable platform for data-intensive workloads, from real-time analytics and transactions to observability, security, and AI engineering.",
+      "board": {
+        "provider": "ashby",
+        "token": "clickhouse"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "clio": {
+      "name": "Clio",
+      "website": "https://clio.com",
+      "description": "",
+      "board": {
+        "provider": "workday",
+        "token": "clio.wd3/ClioCareerSite"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "cloudflare": {
+      "name": "Cloudflare",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "cloudflare"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "clover-health": {
+      "name": "Clover Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "cloverhealth"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "coalfire": {
+      "name": "Coalfire",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "coalfire"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "contra": {
+      "name": "Contra",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "contra"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "cortex": {
+      "name": "CORTEX",
+      "website": "https://cortex-labs.ai",
+      "description": "Sovereign AI for defence, national security and the security conscious. Every data source in one model of your world, with AI agents working across it.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "cortex"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "coupa": {
+      "name": "Coupa",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "coupa"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "cribl": {
+      "name": "Cribl",
+      "website": "https://cribl.io",
+      "description": "Cribl is the AI Platform for Telemetry, providing open, flexible infrastructure that helps enterprises manage, connect, and analyze their data across IT, security, and observability environments.",
+      "board": {
+        "provider": "ashby",
+        "token": "cribl"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "crossfit": {
+      "name": "CrossFit",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "crossfit"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "curai": {
+      "name": "Curai",
+      "website": "https://curaihealth.com",
+      "description": "Stay healthy from home. Affordable primary care designed around you. Get healthier with a doctor who works with you every step of the way.",
+      "board": {
+        "provider": "lever",
+        "token": "curai"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "databricks": {
+      "name": "Databricks",
+      "website": "https://databricks.com",
+      "description": "Databricks offers a unified platform for data, analytics and AI. Build better AI with a data-centric approach. Simplify ETL, data warehousing, governance and AI on the Data + AI Platform.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "databricks"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "demandbase": {
+      "name": "Demandbase",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "demandbase"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "distru": {
+      "name": "Distru",
+      "website": "https://distru.com",
+      "description": "Cannabis software for brands and distributors. Run inventory, production, wholesale orders, and Metrc sync in one system. 450+ customers in 30+ states.",
+      "board": {
+        "provider": "lever",
+        "token": "distru"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "elation-health": {
+      "name": "Elation Health",
+      "website": "https://elationhealth.com",
+      "description": "Revolutionize your practice with an agentic EHR and Billing platform by Elation Health—built for clinicians and trusted for better patient care.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "elationhealth"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "elevenlabs": {
+      "name": "ElevenLabs",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "elevenlabs"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "enclave": {
+      "name": "Enclave",
+      "website": "https://enclave.io",
+      "description": "Connect all of your computers, servers, cloud instances and containers across any infrastructure with secure private networks that just work.",
+      "board": {
+        "provider": "ashby",
+        "token": "enclave"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "enode": {
+      "name": "Enode",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "enode"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "ensono": {
+      "name": "Ensono",
+      "website": "https://ensono.com",
+      "description": "Ensono helps enterprises modernize and manage mission-critical IT with flexibility, expertise, and innovation &mdash; spanning mainframe, cloud, and AI to deliver better business outcomes.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "ensono"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "enveritas": {
+      "name": "Enveritas",
+      "website": "https://enveritas.org",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "enveritas"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "expensify": {
+      "name": "Expensify",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "expensify"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "gc-ai": {
+      "name": "GC AI",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "gc-ai"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "givebutter": {
+      "name": "Givebutter",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "givebutter"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "givedirectly": {
+      "name": "GiveDirectly",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "givedirectly"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "greenlight": {
+      "name": "Greenlight",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "greenlight"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "halter": {
+      "name": "Halter",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "halter"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "hatch": {
+      "name": "Hatch",
+      "website": "https://hatch.co",
+      "description": "Hatch offers a variety of devices to help you sleep better night after night. Create healthy sleeping habits for the whole family with Hatch.",
+      "board": {
+        "provider": "ashby",
+        "token": "hatch"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "hightouch": {
+      "name": "Hightouch",
+      "website": "https://hightouch.com",
+      "description": "Hightouch is the Agentic Marketing Platform powered by the industry-leading Composable CDP: AI marketing that actually knows your brand, customers, and business.",
+      "board": {
+        "provider": "ashby",
+        "token": "hightouch"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "horizon3-ai": {
+      "name": "Horizon3.ai",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "horizon3ai"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "ignition": {
+      "name": "Ignition",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "ignition"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "included-health": {
+      "name": "Included Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "includedhealth"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "jetbrains": {
+      "name": "JetBrains",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "jetbrains"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "jumpcloud": {
+      "name": "JumpCloud",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "jumpcloud"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "jupus": {
+      "name": "JUPUS",
+      "website": "https://jupus.de",
+      "description": "Vom ersten Anruf bis zur fertigen Akte: JUPUS ist die KI für Mandatsannahme, Rechtsrecherche und Schriftsatzassistenz. Alles in einer Plattform.",
+      "board": {
+        "provider": "ashby",
+        "token": "jupus"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "juro": {
+      "name": "Juro",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "juro"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "kairos-power": {
+      "name": "Kairos Power",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "kairospower"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "komodo-health": {
+      "name": "Komodo Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "komodohealth"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "lattice": {
+      "name": "Lattice",
+      "website": "https://lattice.com",
+      "description": "Join 5,000+ forward-thinking teams using Lattice’s HR and AI tools to manage people and performance — all on one trusted platform.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "lattice"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "livekit": {
+      "name": "LiveKit",
+      "website": "https://livekit.io",
+      "description": "An open source framework and developer platform for building, testing, deploying, scaling, and observing agents in production.",
+      "board": {
+        "provider": "ashby",
+        "token": "livekit"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "lucidworks": {
+      "name": "Lucidworks",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "lucidworks"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "lyra-health": {
+      "name": "Lyra Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "lyrahealth"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "manifest": {
+      "name": "Manifest",
+      "website": "https://manifestcyber.com",
+      "description": "Manifest secures the software and AI supply chains behind the technology enterprises build and buy, with inside-out visibility across dependencies, binaries, vulnerabilities, provenance, and AI…",
+      "board": {
+        "provider": "greenhouse",
+        "token": "manifest"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "mastra": {
+      "name": "Mastra",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "mastra"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "matic": {
+      "name": "Matic",
+      "website": "https://matic.com",
+      "description": "Compare insurance quotes from our network of 60+ A-rated carriers in seconds. Home, auto, pet, umbrella, jewelry — Matic covers all of your insurance needs.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "matic"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "maven-clinic": {
+      "name": "Maven Clinic",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "mavenclinic"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "medsien": {
+      "name": "Medsien",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "medsien"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "mercury": {
+      "name": "Mercury",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "mercury"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "metabase": {
+      "name": "Metabase",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "metabase"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "model-n": {
+      "name": "Model N",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "modeln"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "namespace": {
+      "name": "Namespace",
+      "website": "https://namespace.so",
+      "description": "Cloud agents on Devboxes, fast GitHub Actions runners, and remote execution for Bazel on Linux, macOS, and Windows. The developer platform for agent scale.",
+      "board": {
+        "provider": "ashby",
+        "token": "namespace"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "national-life-insurance-company": {
+      "name": "National Life Insurance Company",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "nationallifeinsurancecompany"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "neo4j": {
+      "name": "Neo4j",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "neo4j"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "netbird": {
+      "name": "NetBird",
+      "website": "https://netbird.io",
+      "description": "WireGuard®-based overlay network and Zero Trust Network Access in one platform for reliable and secure connectivity",
+      "board": {
+        "provider": "ashby",
+        "token": "netbird"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "nomi-health": {
+      "name": "Nomi Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "nomihealth"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "nova-credit": {
+      "name": "Nova Credit",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "novacredit"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "odin": {
+      "name": "Odin",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "odinlabs"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "ojin": {
+      "name": "Ojin",
+      "website": "https://ojin.ai",
+      "description": "Build real-time AI avatars and video agents from one photo, with a face and a voice that feel human. Start free today.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "ojin"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "oklo": {
+      "name": "Oklo",
+      "website": "https://oklo.com",
+      "description": "Oklo Inc. is developing fast fission power plants to deliver clean, reliable, affordable energy at scale, establishing a domestic supply chain for…",
+      "board": {
+        "provider": "greenhouse",
+        "token": "oklo"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "okx": {
+      "name": "OKX",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "okx"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "oscilar": {
+      "name": "Oscilar",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "oscilar"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "pave-bank": {
+      "name": "Pave Bank",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "pavebank"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "paxos": {
+      "name": "Paxos",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "paxos"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "perfectserve": {
+      "name": "PerfectServe",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "perfectserve"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "ping-identity": {
+      "name": "Ping Identity",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "pingidentity"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "pinterest": {
+      "name": "Pinterest",
+      "website": "https://pinterestcareers.com",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "pinterest"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "plantingspace": {
+      "name": "PlantingSpace",
+      "website": "https://planting.space",
+      "description": "We are building a system which accurately represents knowledge and uncertainty, to enable the discovery of insights and transparent problem solving.",
+      "board": {
+        "provider": "ashby",
+        "token": "plantingspace"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "policyme": {
+      "name": "PolicyMe",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "policyme"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "postscript": {
+      "name": "Postscript",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "postscript"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "prosper-health": {
+      "name": "Prosper Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "prosperhealth"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "pulse": {
+      "name": "Pulse",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "pulse"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "qualtrics": {
+      "name": "Qualtrics",
+      "website": "https://qualtrics.com",
+      "description": "Simulate customer and employee experiences before they happen, predict what comes next, and take intelligent action that drives better outcomes.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "qualtrics"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "quartzy": {
+      "name": "Quartzy",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "quartzy"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "reedsy": {
+      "name": "Reedsy",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "reedsy"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "rialtic": {
+      "name": "Rialtic",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "rialtic"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "river": {
+      "name": "River",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "river"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "runway": {
+      "name": "Runway",
+      "website": "https://runway.com",
+      "description": "Runway is building foundational Real-World Intelligence that is changing how the world’s top brands, companies, agencies and studios are able to tell their stories.",
+      "board": {
+        "provider": "ashby",
+        "token": "runway-ml"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "salesloft": {
+      "name": "Salesloft",
+      "website": "https://salesloft.com",
+      "description": "Turn buyer signals into action with Salesloft's AI Predictive Revenue System. Learn how top revenue teams close deals faster and explore the platform.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "salesloft"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "salsify": {
+      "name": "Salsify",
+      "website": "https://salsify.com",
+      "description": "Move faster, work smarter, and scale efficiently with Salsify PXM, the intelligent product experience management platform.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "salsify"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "sapio-sciences": {
+      "name": "Sapio Sciences",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "lever",
+        "token": "sapiosciences"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "sb-energy": {
+      "name": "SB Energy",
+      "website": "https://sbenergy.com",
+      "description": "We make energy more reliable, cost-effective, and accessible through proven execution and innovation.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "sbenergy"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "sentilink": {
+      "name": "SentiLink",
+      "website": "https://sentilink.com",
+      "description": "SentiLink combines technology and expertise to help financial institutions stop identity fraud at the application stage.",
+      "board": {
+        "provider": "ashby",
+        "token": "sentilink"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "serve-robotics": {
+      "name": "Serve Robotics",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "serverobotics"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "siteminder": {
+      "name": "SiteMinder",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "siteminder"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "skillsoft": {
+      "name": "Skillsoft",
+      "website": "https://skillsoft.com",
+      "description": "Skillsoft helps organizations see capability, close gaps, and apply skills where they drive workforce readiness and outcomes.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "skillsoft"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "smartsheet": {
+      "name": "Smartsheet",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "smartsheet"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "snout": {
+      "name": "Snout",
+      "website": "https://snout.com",
+      "description": "Snout helps veterinary clinics offer affordable monthly pet wellness plans, making preventive care accessible and stress-free for pet owners.",
+      "board": {
+        "provider": "gem",
+        "token": "snout"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "socket": {
+      "name": "Socket",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "socket"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "solace-health": {
+      "name": "Solace Health",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "Solace"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "spade": {
+      "name": "Spade",
+      "website": "https://spade.com",
+      "description": "Spade takes messy transaction data and turns it into structured, verified records — with AI agents that help you use it everywhere it matters.",
+      "board": {
+        "provider": "ashby",
+        "token": "spade"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "sphinx-defense": {
+      "name": "Sphinx Defense",
+      "website": "https://sphinxdefense.com",
+      "description": "At Sphinx Defense, we develop high-performance software that powers secure, efficient space missions—keeping critical missions on track.",
+      "board": {
+        "provider": "greenhouse",
+        "token": "sphinxdefense"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "sumo-logic": {
+      "name": "Sumo Logic",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "sumologic"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "tekmetric": {
+      "name": "Tekmetric",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "tekmetric"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "telus-digital": {
+      "name": "TELUS Digital",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "telus-digital"
+      },
+      "source": "remotive",
+      "foundAt": "2026-12-16"
+    },
+    "tether": {
+      "name": "Tether",
+      "website": "https://tether.io",
+      "description": "A decentralised, open, sustainable future starts here, with the technology Tether supports and creates, for us all.",
+      "board": {
+        "provider": "recruitee",
+        "token": "tether"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "transfr": {
+      "name": "Transfr",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "transfr"
+      },
+      "source": "remoteok",
+      "foundAt": "2026-12-16"
+    },
+    "tremendous": {
+      "name": "Tremendous",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "tremendous"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "trm-labs": {
+      "name": "TRM Labs",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "trm-labs"
+      },
+      "source": "weworkremotely",
+      "foundAt": "2026-12-16"
+    },
+    "turquoise": {
+      "name": "Turquoise",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "ashby",
+        "token": "turquoise-health"
+      },
+      "source": "hacker-news",
+      "foundAt": "2026-12-16"
+    },
+    "vonage": {
+      "name": "Vonage",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "vonage"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    },
+    "zscaler": {
+      "name": "Zscaler",
+      "website": "",
+      "description": "",
+      "board": {
+        "provider": "greenhouse",
+        "token": "zscaler"
+      },
+      "source": "jobicy",
+      "foundAt": "2026-12-16"
+    }
+  }
+}

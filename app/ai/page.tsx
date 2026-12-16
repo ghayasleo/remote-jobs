@@ -305,8 +305,8 @@ export default function AiPage() {
           <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
             <li>It’s read-only. Your assistant can look things up, but it can’t apply, save or change anything.</li>
             <li>
-              It answers from the same data as this site: companies from the community-run remoteintech/remote-jobs list,
-              and open roles from their job boards, refreshed every hour.
+              It answers from the same data as this site: companies from the community-run remoteintech/remote-jobs list
+              and others found through their own job boards, and open roles from their job boards, refreshed every hour.
             </li>
           </ul>
         </Section>

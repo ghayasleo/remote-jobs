@@ -25,6 +25,11 @@ describe("similarCompanies", () => {
     company("none", ["rust"], "asia-pacific"),
   ];
 
+  it("doesn't count an unstated region as a shared place", () => {
+    const found = company("found", [], "other");
+    expect(similarCompanies(found, [found, company("other-found", [], "other"), company("listed", [], "other")], {})).toEqual([]);
+  });
+
   it("ranks shared stack first, then region and policy, and leaves out unrelated ones", () => {
     expect(similarCompanies(me, all, {}).map((c) => c.slug)).toEqual(["both", "one", "place"]);
   });

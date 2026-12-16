@@ -32,6 +32,8 @@ export type Company = {
   updatedAt: string | null;
   /** Short plain-text summary from the "Company blurb" section. */
   blurb: string;
+  /** Not on the remoteintech list: found through its own job board (lib/data/new-companies.ts). */
+  unlisted?: boolean;
 };
 
 export type CompanyProfile = Company & {
@@ -193,6 +195,7 @@ export function toListItem(profile: CompanyProfile): CompanyListItem {
     addedAt: profile.addedAt,
     updatedAt: profile.updatedAt,
     blurb: profile.blurb,
+    ...(profile.unlisted && { unlisted: true }),
   };
   const stackSection =
     profile.sections.find((section) => section.id === "technologies")?.markdown ?? "";
