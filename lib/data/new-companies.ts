@@ -1,4 +1,5 @@
-import newCompaniesFile from "@/data/new-companies.json";
+// A relative import, so scripts run outside Next (scripts/refresh-snapshot.mts) can load it too.
+import newCompaniesFile from "../../data/new-companies.json";
 import { PROVIDERS, type Board } from "./job-boards/providers";
 import { domainOf, type CompanyProfile } from "./parse";
 
