@@ -12,8 +12,8 @@ import type { PlanId } from "@/lib/pricing";
 // GET /api/auth/dev?fresh=1 signs in a brand-new user instead, to see what
 // someone sees right after signing up; signing out goes back to the shared one.
 // GET /api/auth/dev?plan=paid gives whoever is signed in the AI included plan,
-// plan=own-key the Own AI key plan, and plan=free neither, since there's no
-// checkout yet (see lib/plan.ts).
+// plan=own-key the Own AI key plan, and plan=free neither, without Paddle's
+// checkout (see lib/plan.ts).
 
 const enabled = () => process.env.NODE_ENV === "development" && process.env.DEV_LOGIN === "1";
 

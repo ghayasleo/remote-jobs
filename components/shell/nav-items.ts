@@ -10,9 +10,11 @@ import {
   GlobeIcon,
   InfoIcon,
   SparklesIcon,
+  TagIcon,
   TrendingUpIcon,
   type LucideIcon,
 } from "lucide-react";
+import { CV_MAKER_ENABLED } from "@/lib/features";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; description?: string };
 
@@ -47,6 +49,7 @@ export const MORE_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/ai", label: "Use with AI", icon: BotIcon, description: "Search these roles from Claude, ChatGPT and more" },
       { href: "/about", label: "About", icon: InfoIcon, description: "Where the data comes from" },
+      ...(CV_MAKER_ENABLED ? [{ href: "/pricing", label: "Prices", icon: TagIcon, description: "The plans for AI tailoring of your CV" }] : []),
     ],
   },
 ];

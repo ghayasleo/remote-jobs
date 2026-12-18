@@ -119,17 +119,17 @@ export function SiteFooter() {
             </a>
           </p>
           <p className="flex items-center gap-5">
-            {CV_MAKER_ENABLED && (
-              <Link href="/pricing" className={linkClass}>
-                Prices
-              </Link>
-            )}
             <Link href="/privacy" className={linkClass}>
               Privacy
             </Link>
             <Link href="/terms" className={linkClass}>
               Terms
             </Link>
+            {CV_MAKER_ENABLED && (
+              <Link href="/terms#paid-plans" className={linkClass}>
+                Refunds
+              </Link>
+            )}
             <CookieChoicesButton className={linkClass} />
           </p>
         </div>

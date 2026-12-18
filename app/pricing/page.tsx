@@ -19,7 +19,6 @@ export default function PricingPage() {
         Jobs, companies, salaries and the check for whether you can apply from your country are free. So are the CV
         tools and one tailored CV, with an account. The plans add more tailoring and matching jobs, and differ in what does the tailoring.
       </p>
-      <p className="mt-2 text-sm text-muted-foreground">Paid plans aren&apos;t open yet.</p>
       <div className="mt-8">
         <PricingView />
       </div>

@@ -13,8 +13,28 @@ export const CREDITS_PRICE = { input: 2, output: 10 };
 export const usageCost = (inputTokens: number, outputTokens: number) =>
   (inputTokens * CREDITS_PRICE.input + outputTokens * CREDITS_PRICE.output) / 1_000_000;
 
+/**
+ * How much each person on AI included adds to the site's monthly AI budget,
+ * in US$: a little more than their TAILORED_PER_MONTH tailored CVs cost at
+ * about 9 cents each.
+ */
+export const BUDGET_PER_SUBSCRIBER_USD = 3;
+
 /** When this month's credits renew: the first moment of next month, UTC. */
 export const renewsAt = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+
+/**
+ * When someone's included tailored CVs last renewed and next renew: their
+ * current billing period (ms since 1970), or the calendar month when there's
+ * none, as for the development login's plans, or once it has ended and the
+ * renewal hasn't arrived yet.
+ */
+export function creditsPeriod(period: { periodStart: number | null; periodEnd: number | null }, now = new Date()) {
+  if (period.periodStart !== null && period.periodEnd !== null && period.periodEnd > now.getTime()) {
+    return { since: new Date(period.periodStart), renews: new Date(period.periodEnd) };
+  }
+  return { since: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), renews: renewsAt(now) };
+}
 
 /** A setting from the environment, when it's a positive number. */
 export function positiveSetting(value: string | undefined, fallback: number) {

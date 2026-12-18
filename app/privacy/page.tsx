@@ -14,7 +14,7 @@ const CONTACT = "info@ghayasuddin.net";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="14 December 2026">
+    <LegalPage title="Privacy policy" updated={CV_MAKER_ENABLED ? "18 December 2026" : "14 December 2026"}>
       <LegalSection title="The short version">
         <p>
           RemoteJobs is free to browse without an account. Saving jobs and companies, the application tracker and job
@@ -116,6 +116,22 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      {CV_MAKER_ENABLED && (
+        <LegalSection title="Payments">
+          <p>
+            If you buy a paid plan, Paddle, our reseller and merchant of record, handles the payment. Your card or other
+            payment details and your billing address go to Paddle, not to us, and{" "}
+            <a href="https://www.paddle.com/legal/privacy">Paddle&apos;s privacy notice</a> covers them.
+          </p>
+          <p>
+            We send Paddle your email address and your account ID, so the plan is linked to your account. Paddle tells
+            us which plan you have, its status and billing dates, and Paddle&apos;s IDs for you and your subscription.
+            That&apos;s all we store about payments; we never see your card details. Paddle keeps its records of your
+            purchases as tax law requires, even after you delete your account here.
+          </p>
+        </LegalSection>
+      )}
+
       <LegalSection title="Cookies">
         <ul>
           <li>
@@ -131,8 +147,9 @@ export default function PrivacyPage() {
       <LegalSection title="Who else handles data">
         <p>
           We use a few services to run the site: Hostinger (hosting), Neon (the database, in the United States), Google
-          (sign-in and Google Analytics) and Microsoft (Clarity). They process data only to provide those services. When
-          you tailor a CV with AI, it also goes to Anthropic, or to the company your own AI key is for, as described above.
+          (sign-in and Google Analytics) and Microsoft (Clarity){CV_MAKER_ENABLED ? ", and Paddle for payments" : ""}. They
+          process data only to provide those services. When you tailor a CV with AI, it also goes to Anthropic, or to the
+          company your own AI key is for, as described above.
         </p>
       </LegalSection>
 

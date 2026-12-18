@@ -165,7 +165,7 @@ export function MatchesView() {
           <p className="font-semibold">Matches are part of the paid plans</p>
           <p className="mt-0.5 text-muted-foreground">
             A list of open jobs that fit your main CV, updated every hour, a notification when a new one opens, and a notice
-            when a job you saved closes. Paid plans aren&apos;t open yet.{" "}
+            when a job you saved closes.{" "}
             <Link href="/pricing" className="font-medium text-primary underline-offset-4 hover:underline">
               See prices
             </Link>

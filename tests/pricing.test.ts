@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "@/lib/country-codes";
 import {
+  LOCAL_PRICES,
   LOWER_PRICE_COUNTRIES,
   LOWER_PRICE_REGIONS,
+  PADDLE_UNSUPPORTED,
   PLANS,
   PLAN_IDS,
   TAILORED_PER_MONTH,
+  canBuyFrom,
   hasLowerPrice,
   lowerPriceRegionList,
+  paddleOverrides,
   priceFor,
+  priceLabel,
 } from "@/lib/pricing";
 
 describe("prices", () => {
@@ -54,5 +59,31 @@ describe("prices", () => {
 
   it("name the regions in a sentence", () => {
     expect(lowerPriceRegionList()).toBe("South Asia, Southeast Asia, Africa, Latin America and Eastern Europe outside the EU");
+  });
+
+  it("are in rupees in India, with GST included", () => {
+    expect(priceLabel("ai-included", "India")).toBe("₹449");
+    expect(priceLabel("own-key", "India")).toBe("₹279");
+    expect(priceLabel("ai-included", "Pakistan")).toBe("$5");
+    expect(priceLabel("ai-included", "United States")).toBe("$9");
+    expect(priceLabel("own-key")).toBe("$5");
+  });
+
+  it("can be bought from every country the picker offers, since Paddle sells to all of them", () => {
+    for (const [code, name] of Object.entries(COUNTRY_CODES)) expect(canBuyFrom(name), name).toBe(!PADDLE_UNSUPPORTED.has(code));
+    for (const name of Object.values(COUNTRY_CODES)) expect(canBuyFrom(name), name).toBe(true);
+    expect(canBuyFrom(null)).toBe(true);
+  });
+
+  it("go to Paddle as the lower US dollar price where Paddle sells, and rupees in India", () => {
+    for (const plan of PLAN_IDS) {
+      const [lower, ...local] = paddleOverrides(plan);
+      expect(lower.unit_price).toEqual({ amount: String(PLANS[plan].lowerPrice * 100), currency_code: "USD" });
+      expect(lower.country_codes).toContain("PK");
+      expect(lower.country_codes).not.toContain("IN");
+      for (const code of lower.country_codes) expect(PADDLE_UNSUPPORTED.has(code), code).toBe(false);
+      expect(lower.country_codes.length).toBe([...LOWER_PRICE_COUNTRIES].filter((code) => !PADDLE_UNSUPPORTED.has(code) && !LOCAL_PRICES[code]).length);
+      expect(local).toEqual([{ country_codes: ["IN"], unit_price: { amount: String(LOCAL_PRICES.IN.prices[plan] * 100), currency_code: "INR" } }]);
+    }
   });
 });
