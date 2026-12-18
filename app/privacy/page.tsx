@@ -27,7 +27,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Who runs RemoteJobs">
         <p>
-          RemoteJobs is built and run by {MAKER.name}. For anything about your data, email{" "}
+          RemoteJobs is built and run by {MAKER.legalName}. For anything about your data, email{" "}
           <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
         </p>
       </LegalSection>

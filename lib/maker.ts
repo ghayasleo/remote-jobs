@@ -5,6 +5,8 @@ import { absoluteUrl } from "./site";
 
 export const MAKER = {
   name: "Ghayas Ud Din",
+  /** The name on his ID, which Paddle has: the seller named in the terms and privacy policy. */
+  legalName: "Ghayas Uddin",
   jobTitle: "Senior Software Engineer",
   portfolio: "https://www.ghayasuddin.net",
   work: "https://www.ghayasuddin.net/#work",
