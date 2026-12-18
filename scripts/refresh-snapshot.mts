@@ -7,15 +7,19 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { get, put } from "@vercel/blob";
 import type { Board } from "../lib/data/job-boards/providers";
+import { NEW_COMPANY_BOARDS } from "../lib/data/new-companies";
 import { buildSnapshot, type Snapshot } from "../lib/data/snapshot-build";
 
 const SNAPSHOT_PATH = "snapshot/v1.json";
 const dry = process.argv.includes("--dry");
 const out = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? "snapshot.json";
 
-const boards = (JSON.parse(readFileSync(new URL("../data/job-boards.json", import.meta.url), "utf8")) as {
-  boards: Record<string, Board>;
-}).boards;
+// The listed companies' boards and those of the companies found outside the
+// list, as BOARDS in lib/data/snapshot.ts.
+const boards = {
+  ...(JSON.parse(readFileSync(new URL("../data/job-boards.json", import.meta.url), "utf8")) as { boards: Record<string, Board> }).boards,
+  ...NEW_COMPANY_BOARDS,
+};
 
 let previous: Snapshot | null = null;
 if (!dry && process.env.BLOB_READ_WRITE_TOKEN) {
