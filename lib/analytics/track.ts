@@ -15,7 +15,9 @@ export type TrackEvent =
   | "logout"
   | "job_search"
   | "set_country"
-  | "share";
+  | "share"
+  | "begin_checkout"
+  | "purchase";
 
 type Params = Record<string, string | number | boolean | undefined>;
 

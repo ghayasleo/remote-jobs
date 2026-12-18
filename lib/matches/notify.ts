@@ -5,6 +5,7 @@ import { BOARDS, type Snapshot } from "@/lib/data/snapshot";
 import { boardKey } from "@/lib/data/job-boards/open-roles";
 import { db, hasDatabase } from "@/lib/db";
 import { jobPath, type JobListing } from "@/lib/jobs";
+import { hasPaidPlan } from "@/lib/plan";
 import { pushReady, pushToUser } from "@/lib/push";
 import { postingClosed, rankMatches, seekerFrom, type RoleProfile } from "./model";
 
@@ -17,16 +18,8 @@ import { postingClosed, rankMatches, seekerFrom, type RoleProfile } from "./mode
 const DAY_MS = 23 * 60 * 60 * 1000; // "once a day" with an hour of slack for cron timing
 const NOTIFIED_MATCHES = 10;
 
-// People on a paid plan right now.
-const PAID = (userId: string) => db()`
-  select exists (
-    select 1 from subscriptions s where s.user_id = ${userId} and s.status in ('active', 'trialing')
-      and (s.current_period_end is null or s.current_period_end > now())
-  ) as paid`;
-
 async function isPaid(userId: string) {
-  const [row] = (await PAID(userId)) as { paid: boolean }[];
-  return Boolean(row?.paid);
+  return hasPaidPlan(userId);
 }
 
 /** Sends each due person the new roles that match their CV. */

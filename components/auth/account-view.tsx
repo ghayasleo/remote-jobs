@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellIcon, BotIcon, BriefcaseIcon, Building2Icon, ChevronRightIcon, FileTextIcon, LogOutIcon, SparklesIcon, Trash2Icon, UnplugIcon } from "lucide-react";
 import { toast } from "sonner";
+import { PlanSection } from "@/components/billing/plan-section";
 import { Button } from "@/components/ui/button";
 import { surface } from "@/components/ui/surface";
 import { useProfile } from "@/lib/auth/client";
@@ -48,7 +49,7 @@ export function AccountView() {
   const deleteAccount = async () => {
     const ok = await confirmAction({
       title: "Delete your account?",
-      description: `Your account, saved jobs and companies, notes${CV_MAKER_ENABLED ? ", CVs" : ""} and job alerts will be deleted for good. This can't be undone.`,
+      description: `Your account, saved jobs and companies, notes${CV_MAKER_ENABLED ? ", CVs" : ""} and job alerts will be deleted for good${CV_MAKER_ENABLED ? ", and a paid plan is cancelled at once" : ""}. This can't be undone.`,
       confirmLabel: "Delete everything",
       cancelLabel: "Keep my account",
       destructive: true,
@@ -142,6 +143,7 @@ export function AccountView() {
         </section>
 
         <div className="grid content-start gap-4">
+          {CV_MAKER_ENABLED && <PlanSection />}
           {ACCOUNT_MCP_ENABLED && (
             <section className={cn(surface, "p-5 sm:p-6")}>
               <h2 className="flex items-center gap-2 text-lg font-bold">

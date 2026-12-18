@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalSection } from "@/components/legal-page";
+import { CV_MAKER_ENABLED } from "@/lib/features";
 import { MAKER } from "@/lib/maker";
+import { FREE_TAILORED, TAILORED_PER_MONTH } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Terms of use",
-  description: "The terms for using RemoteJobs: free job and company information, straight from employers.",
+  description: "The terms for using RemoteJobs: free job and company information, straight from employers, and the paid CV tailoring plans, with the refund policy.",
   alternates: { canonical: "/terms" },
 };
 
@@ -13,12 +15,14 @@ const CONTACT = "info@ghayasuddin.net";
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="27 November 2026">
+    <LegalPage title="Terms of use" updated={CV_MAKER_ENABLED ? "18 December 2026" : "27 November 2026"}>
       <LegalSection title="The service">
         <p>
           RemoteJobs, run by {MAKER.name}, lists remote-friendly tech companies and the remote roles they&apos;re hiring
-          for. Browsing, searching and the job and company data are free, and don&apos;t need an account. By using the
-          site you agree to these terms.
+          for. Browsing, searching and the job and company data are free, and don&apos;t need an account.
+          {CV_MAKER_ENABLED &&
+            ` With a free account you can also make CVs and match them to jobs; paid plans add AI tailoring of your CV for each job.`}{" "}
+          By using the site you agree to these terms.
         </p>
       </LegalSection>
 
@@ -54,12 +58,58 @@ export default function TermsPage() {
         <p>Accounts that break these rules may be suspended or removed.</p>
       </LegalSection>
 
-      <LegalSection title="Paid tools">
-        <p>
-          Job and company information will always be free. If paid career tools are offered later, their price and terms
-          will be shown before you buy.
-        </p>
-      </LegalSection>
+      {CV_MAKER_ENABLED ? (
+        <LegalSection title="Paid plans and refunds" id="paid-plans">
+          <p>
+            Job and company information will always be free, and so are the CV tools and {FREE_TAILORED} tailored CV with an
+            account. The paid plans, AI included and Own AI key, add more AI tailoring and Matches. What each includes and
+            costs in your country is on the <Link href="/pricing">Prices</Link> page.
+          </p>
+          <p>
+            <strong>Who sells them.</strong> RemoteJobs and its paid plans are provided by {MAKER.name}, an individual.
+            Our order process is conducted by our online reseller Paddle.com, the merchant of record for all our orders:
+            Paddle takes the payment, adds any sales tax or VAT, sends the receipt and handles billing questions and
+            refunds, under{" "}
+            <a href="https://www.paddle.com/legal/checkout-buyer-terms">Paddle&apos;s buyer terms</a>.
+          </p>
+          <p>
+            <strong>Billing.</strong> A plan is paid monthly in advance and renews automatically on the same day each
+            month until you cancel it. You pay the price shown at checkout for your country. We&apos;ll tell you at least
+            30 days before a new price applies to your plan.
+          </p>
+          <p>
+            <strong>Cancelling.</strong> Any time, with Manage billing on your{" "}
+            <Link href="/dashboard/account">account page</Link>. The plan stays on until the end of the month you&apos;ve
+            paid for and isn&apos;t renewed. Deleting your account cancels a plan at once.
+          </p>
+          <p>
+            <strong>Refunds.</strong> If a plan isn&apos;t for you, ask within 24 hours of your first payment and you get
+            all of it back. Renewals aren&apos;t refunded, so cancel before your renewal date to stop the next one. Where
+            the law in your country gives you more time or other rights, for example on a first payment in the EU or the
+            UK, those apply. To ask, use the link in Paddle&apos;s receipt email or{" "}
+            <a href="https://paddle.net">paddle.net</a>, or email us. A refunded plan ends at once.
+          </p>
+          <p>
+            <strong>Switching plans.</strong> On the <Link href="/pricing">Prices</Link> page. Moving to AI included
+            charges the difference for the rest of the billing month at once; moving to Own AI key credits it to your
+            next payments.
+          </p>
+          <p>
+            <strong>Tailored CVs.</strong> AI included has {TAILORED_PER_MONTH} tailored CVs each billing month; unused
+            ones don&apos;t carry over. On Own AI key, tailoring runs on your own key, and the AI company it&apos;s from
+            bills you for that use. Tailoring is for your own job applications: automated or bulk use isn&apos;t
+            allowed. AI can make mistakes, so check every tailored CV before you send it; you&apos;re responsible for
+            what it says.
+          </p>
+        </LegalSection>
+      ) : (
+        <LegalSection title="Paid tools">
+          <p>
+            Job and company information will always be free. If paid career tools are offered later, their price and
+            terms will be shown before you buy.
+          </p>
+        </LegalSection>
+      )}
 
       <LegalSection title="No warranty">
         <p>

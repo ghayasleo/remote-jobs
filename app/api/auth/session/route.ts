@@ -1,6 +1,7 @@
 import { isAdminEmail } from "@/lib/auth/admins";
 import { currentUser, endSession, isSameOrigin, setProfileCookie } from "@/lib/auth/session";
 import { deleteUser } from "@/lib/auth/users";
+import { cancelBeforeDeletion } from "@/lib/billing/paddle";
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
@@ -20,12 +21,21 @@ export async function GET() {
 
 /**
  * Signs out. With ?account=delete it also deletes the account and everything
- * stored for it.
+ * stored for it, after cancelling any paid plan at once. If Paddle can't be
+ * reached, nothing is deleted and the person stays signed in.
  */
 export async function DELETE(request: Request) {
   if (!isSameOrigin(request)) return Response.json({ error: "Cross-site request" }, { status: 403 });
   const user = await currentUser();
-  if (user && new URL(request.url).searchParams.get("account") === "delete") await deleteUser(user.id);
+  if (user && new URL(request.url).searchParams.get("account") === "delete") {
+    try {
+      await cancelBeforeDeletion(user.id);
+    } catch (error) {
+      console.error("[billing] cancel before account deletion failed", error);
+      return Response.json({ error: "Couldn't cancel your paid plan, so nothing was deleted." }, { status: 502, headers: NO_STORE });
+    }
+    await deleteUser(user.id);
+  }
   await endSession();
   return Response.json({ ok: true }, { headers: NO_STORE });
 }
