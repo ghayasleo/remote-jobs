@@ -18,7 +18,7 @@ export default function TermsPage() {
     <LegalPage title="Terms of use" updated={CV_MAKER_ENABLED ? "18 December 2026" : "27 November 2026"}>
       <LegalSection title="The service">
         <p>
-          RemoteJobs, run by {MAKER.name}, lists remote-friendly tech companies and the remote roles they&apos;re hiring
+          RemoteJobs, run by {MAKER.legalName}, lists remote-friendly tech companies and the remote roles they&apos;re hiring
           for. Browsing, searching and the job and company data are free, and don&apos;t need an account.
           {CV_MAKER_ENABLED &&
             ` With a free account you can also make CVs and match them to jobs; paid plans add AI tailoring of your CV for each job.`}{" "}
@@ -66,7 +66,7 @@ export default function TermsPage() {
             costs in your country is on the <Link href="/pricing">Prices</Link> page.
           </p>
           <p>
-            <strong>Who sells them.</strong> RemoteJobs and its paid plans are provided by {MAKER.name}, an individual.
+            <strong>Who sells them.</strong> RemoteJobs and its paid plans are provided by {MAKER.legalName}, an individual.
             Our order process is conducted by our online reseller Paddle.com, the merchant of record for all our orders:
             Paddle takes the payment, adds any sales tax or VAT, sends the receipt and handles billing questions and
             refunds, under{" "}
