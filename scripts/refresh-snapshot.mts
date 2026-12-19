@@ -11,6 +11,8 @@ import { NEW_COMPANY_BOARDS } from "../lib/data/new-companies";
 import { buildSnapshot, type Snapshot } from "../lib/data/snapshot-build";
 
 const SNAPSHOT_PATH = "snapshot/v1.json";
+/** Above this share of failed boards the snapshot isn't saved. */
+const MAX_FAILED_SHARE = 0.2;
 const dry = process.argv.includes("--dry");
 const out = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? "snapshot.json";
 
@@ -30,6 +32,16 @@ if (!dry && process.env.BLOB_READ_WRITE_TOKEN) {
 const { snapshot, stats } = await buildSnapshot(boards, previous);
 const body = JSON.stringify(snapshot);
 console.log({ ...stats, megabytes: +(body.length / 1e6).toFixed(2) });
+
+// When many boards fail at once it's the network or a rate limit, not the
+// boards: a snapshot missing a fifth of them would show far fewer roles than
+// there are. Fail instead, so scripts/build-hostinger.sh tries again and then
+// falls back to the stored snapshot.
+const tried = stats.fetched + stats.carried + stats.failed;
+if (tried > 0 && stats.failed / tried > MAX_FAILED_SHARE) {
+  console.error(`Error: ${stats.failed} of ${tried} job boards failed; not saving this snapshot.`);
+  process.exit(1);
+}
 
 if (dry) {
   writeFileSync(out, body);
