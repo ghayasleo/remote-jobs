@@ -35,10 +35,13 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
-      // The CV maker is development only for now (lib/features.ts). Its page
-      // sits inside the dashboard's client frame, where notFound() can't set a
-      // 404, so production sends it back to the dashboard before it renders.
-      ...(process.env.NODE_ENV === "development" ? [] : [{ source: "/dashboard/cv", destination: "/dashboard", permanent: false }]),
+      // Where the CV tools are off (lib/features.ts: on under `next dev`, and in
+      // a build with NEXT_PUBLIC_CV_TOOLS=on), the CV list sends people back to
+      // the dashboard: its page sits inside the dashboard's client frame, where
+      // notFound() can't set a 404.
+      ...(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_CV_TOOLS === "on"
+        ? []
+        : [{ source: "/dashboard/cv", destination: "/dashboard", permanent: false }]),
       // The company list moved from / to /companies when / became the home
       // page. Links with its filters (e.g. /?hiring=true) still land on it.
       ...["q", "region", "policy", "stack", "size", "hiring", "recent", "sort"].map((key) => ({
