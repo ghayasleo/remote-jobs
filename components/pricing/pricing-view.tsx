@@ -5,18 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { CountrySelect } from "@/components/jobs/country-select";
 import { Button } from "@/components/ui/button";
 import { surface } from "@/components/ui/surface";
-import { CREDITS_MODEL_LABEL } from "@/lib/ai/credits-model";
 import { PROVIDERS } from "@/lib/ai/key-format";
 import { track } from "@/lib/analytics/track";
 import { openSignIn } from "@/lib/auth/client";
 import { openCheckout, useBilling } from "@/lib/billing/client";
 import { confirmAction } from "@/lib/confirm";
-import { setHomeCountry, useHomeCountry } from "@/lib/home-country";
-import { countryFromSlug } from "@/lib/jobs";
-import { FREE_TAILORED, LOCAL_PRICES, PLANS, TAILORED_PER_MONTH, canBuyFrom, hasLowerPrice, lowerPriceRegionList, priceLabel, type PlanId } from "@/lib/pricing";
+import { FREE_TAILORED, PLANS, TAILORED_PER_MONTH, type PlanId } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 const providers = Object.values(PROVIDERS).map((provider) => provider.label);
@@ -32,11 +28,7 @@ const EXTRAS = [
 const DETAILS: Record<PlanId, { summary: string; points: string[] }> = {
   "ai-included": {
     summary: `${TAILORED_PER_MONTH} tailored CVs a month. No API key needed.`,
-    points: [
-      `Tailoring by ${CREDITS_MODEL_LABEL}`,
-      `Add your own AI key any time for more. It doesn’t use your ${TAILORED_PER_MONTH}.`,
-      ...EXTRAS,
-    ],
+    points: [`Add your own AI key any time for more. It doesn’t use your ${TAILORED_PER_MONTH}.`, ...EXTRAS],
   },
   "own-key": {
     summary: "Tailoring runs on your own API key, so your AI provider bills you, usually a few cents a CV.",
@@ -44,31 +36,18 @@ const DETAILS: Record<PlanId, { summary: string; points: string[] }> = {
   },
 };
 
-const india = LOCAL_PRICES.IN;
-
 /**
- * The two paid plans with prices for the visitor's country, picked once and
- * kept in this browser, as on job pages. Without one, the standard prices.
- * Each plan's button signs the visitor in, opens Paddle's checkout, or
- * switches their plan; Paddle shows the final price, with tax where it
- * applies, for the country in the buyer's address.
+ * The two paid plans at their standard US dollar prices. Each plan's button
+ * signs the visitor in, opens Paddle's checkout, or switches their plan.
+ * Checkout shows the price for the country in the buyer's address (the
+ * country prices in lib/plans.ts), with tax where it applies.
  */
 export function PricingView() {
-  const slug = useHomeCountry();
-  const country = countryFromSlug(slug);
-  const lower = hasLowerPrice(country?.name);
-  const buyable = canBuyFrom(country?.name);
   const { state, reload } = useBilling();
   const { resolvedTheme } = useTheme();
   const router = useRouter();
   const [busy, setBusy] = useState<PlanId | null>(null);
   const current = state?.plan?.id ?? null;
-
-  const pick = (next: string) => {
-    setHomeCountry(next);
-    // Counts that prices are looked up by country; the country itself isn't sent.
-    if (next) track("set_country", { from: "pricing" });
-  };
 
   const choose = async (plan: PlanId) => {
     if (!state?.checkout) return;
@@ -134,7 +113,7 @@ export function PricingView() {
       );
     }
     return (
-      <Button className={className} disabled={busy !== null || !buyable} onClick={() => void choose(plan)}>
+      <Button className={className} disabled={busy !== null} onClick={() => void choose(plan)}>
         {busy === plan ? "Opening checkout…" : `Choose ${PLANS[plan].name}`}
       </Button>
     );
@@ -143,19 +122,6 @@ export function PricingView() {
   return (
     <div className="grid gap-6">
       {state && !state.checkout && <p className="text-sm text-muted-foreground">Paid plans aren&apos;t open yet.</p>}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <CountrySelect value={country ? slug : ""} onChange={pick} placeholder="Pick your country" locatedText={(name) => `Prices for ${name}`} />
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {!country
-            ? "To see your price."
-            : !buyable
-              ? `Paddle, which takes the payments, can’t sell to ${country.name}, so the plans can’t be bought from there.`
-              : lower
-                ? `Lower prices for ${country.name}.`
-                : `Prices for ${country.name}.`}
-        </p>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         {(Object.keys(PLANS) as PlanId[]).map((plan) => (
           <section key={plan} aria-labelledby={`plan-${plan}`} className={cn(surface, "grid content-start gap-4 p-5 sm:p-6")}>
@@ -164,7 +130,7 @@ export function PricingView() {
                 {PLANS[plan].name}
               </h2>
               <p className="mt-2 flex items-baseline gap-1.5">
-                <span className="text-4xl font-extrabold tracking-[-0.03em] tabular-nums">{priceLabel(plan, country?.name)}</span>
+                <span className="text-4xl font-extrabold tracking-[-0.03em] tabular-nums">${PLANS[plan].price}</span>
                 <span className="text-sm text-muted-foreground">a month</span>
               </p>
               <p className="mt-2 text-sm text-pretty text-foreground/85">{DETAILS[plan].summary}</p>
@@ -184,8 +150,7 @@ export function PricingView() {
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
         <dt className="font-semibold">Free</dt>
         <dd className="text-pretty text-muted-foreground">
-          With an account: make, import and download CVs, Match my CV on any job, and {FREE_TAILORED} tailored CV with{" "}
-          {CREDITS_MODEL_LABEL}.
+          With an account: make, import and download CVs, Match my CV on any job, and {FREE_TAILORED} tailored CV.
         </dd>
         <dt className="font-semibold">A tailored CV</dt>
         <dd className="text-pretty text-muted-foreground">
@@ -197,17 +162,10 @@ export function PricingView() {
           Every month on the day you subscribed, until you cancel. Unused tailored CVs don’t carry over. Cancel any time
           on your account page; the plan stays on until the end of the month you paid for.
         </dd>
-        <dt className="font-semibold">Lower prices</dt>
-        <dd className="text-pretty text-muted-foreground">
-          ${PLANS["ai-included"].lowerPrice} and ${PLANS["own-key"].lowerPrice} a month in {lowerPriceRegionList()}; in
-          India, {india.symbol}
-          {india.prices["ai-included"]} and {india.symbol}
-          {india.prices["own-key"]}.
-        </dd>
         <dt className="font-semibold">Payment</dt>
         <dd className="text-pretty text-muted-foreground">
-          Through Paddle, which sells the plans for us, takes the payment and adds tax where your country requires it. US
-          dollars, or rupees in India.
+          Through Paddle, which sells the plans for us, takes the payment and adds tax where your country requires it.
+          Checkout shows the price for your country.
         </dd>
         <dt className="font-semibold">Refunds</dt>
         <dd className="text-pretty text-muted-foreground">

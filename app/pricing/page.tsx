@@ -5,7 +5,7 @@ import { CV_MAKER_ENABLED } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "Prices",
-  description: "What AI CV tailoring costs: AI included, with tailored CVs every month, or your own AI key. Lower prices in lower-income regions.",
+  description: "What AI CV tailoring costs: AI included, with tailored CVs every month, or your own AI key.",
   alternates: { canonical: "/pricing" },
 };
 
