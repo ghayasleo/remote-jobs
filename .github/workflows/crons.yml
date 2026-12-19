@@ -1,15 +1,11 @@
-# The site's scheduled jobs, for hosts without their own cron (Hostinger).
-# Each run calls one route on the live site with CRON_SECRET as a bearer token.
-# Runs are skipped until the CRON_SECRET repository secret is set, so they
-# don't double up with Vercel's crons (vercel.json) while the site is there.
+# Runs one of the site's scheduled jobs by hand: it calls the route on the
+# live site with CRON_SECRET as a bearer token. The schedule itself runs as
+# cron jobs on the Hostinger plan since 2026-12-19 (GitHub ran the hourly one
+# only every 2-9 hours): the hourly snapshot at :05, IndexNow at 07:00, the
+# Bluesky post at 09:00 and the Clarity save at 00:20 (UTC).
 name: Crons
 
 on:
-  schedule:
-    - cron: "5 * * * *" # hourly: rebuild the jobs snapshot
-    - cron: "0 7 * * *" # daily: submit new pages to IndexNow
-    - cron: "0 9 * * *" # daily: post to Bluesky
-    - cron: "20 0 * * *" # daily: store yesterday's Clarity numbers
   workflow_dispatch:
     inputs:
       route:
@@ -33,13 +29,7 @@ jobs:
             echo "CRON_SECRET is not set; skipping."
             exit 0
           fi
-          case "${{ github.event.schedule }}" in
-            "5 * * * *") route=/api/cron/snapshot ;;
-            "0 7 * * *") route=/api/indexnow ;;
-            "0 9 * * *") route=/api/cron/social ;;
-            "20 0 * * *") route=/api/cron/clarity ;;
-            *) route="${{ inputs.route }}" ;;
-          esac
+          route="${{ inputs.route }}"
           echo "Calling $route"
           curl --fail-with-body --silent --show-error --max-time 540 \
             -H "Authorization: Bearer $CRON_SECRET" "$SITE$route"
