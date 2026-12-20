@@ -4,7 +4,6 @@
 
 export const CREDITS_PROVIDER = "anthropic" as const;
 export const CREDITS_MODEL = "claude-sonnet-5-5";
-export const CREDITS_MODEL_LABEL = "Claude Sonnet 5.5";
 
 /** Anthropic's price for the credits model, US$ per million tokens. */
 export const CREDITS_PRICE = { input: 2, output: 10 };
@@ -48,7 +47,7 @@ export function positiveSetting(value: string | undefined, fallback: number) {
  */
 export type AiStatus =
   | { source: "own-key"; providerLabel: string; modelLabel: string }
-  | { source: "credits" | "free"; modelLabel: string; included: number; left: number; renewsAt: string; paused: boolean }
+  | { source: "credits" | "free"; included: number; left: number; renewsAt: string; paused: boolean }
   | null;
 
 export const canTailor = (status: AiStatus) => status !== null && (status.source === "own-key" || (!status.paused && status.left > 0));

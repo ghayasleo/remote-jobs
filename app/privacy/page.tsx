@@ -91,7 +91,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="AI tailoring">
         <p>
-          Tailoring rewrites a CV for one job with AI. It runs on Claude Sonnet 5.5 through our own Anthropic account,
+          Tailoring rewrites a CV for one job with AI. It runs on our own Anthropic account,
           unless you add your own API key from Anthropic, OpenAI, Google or OpenRouter; then it runs on yours.
         </p>
         <p>

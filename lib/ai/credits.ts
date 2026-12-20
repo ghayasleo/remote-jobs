@@ -3,7 +3,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { aiIncludedCount, subscriptionFor, type Subscription } from "@/lib/plan";
 import { FREE_TAILORED, TAILORED_PER_MONTH } from "@/lib/pricing";
-import { BUDGET_PER_SUBSCRIBER_USD, CREDITS_MODEL, CREDITS_MODEL_LABEL, CREDITS_PROVIDER, creditsPeriod, positiveSetting, renewsAt, usageCost, type AiStatus } from "./credits-model";
+import { BUDGET_PER_SUBSCRIBER_USD, CREDITS_MODEL, CREDITS_PROVIDER, creditsPeriod, positiveSetting, renewsAt, usageCost, type AiStatus } from "./credits-model";
 import { aiAccessFor, keyStatus, type AiAccess } from "./keys";
 
 // Built-in AI credits: tailoring on the site's own Anthropic key, so nobody
@@ -86,7 +86,6 @@ export async function freeTailoringFor(userId: string): Promise<Credits | null> 
 
 const asStatus = (source: "credits" | "free", credits: Credits): AiStatus => ({
   source,
-  modelLabel: CREDITS_MODEL_LABEL,
   included: credits.included,
   left: credits.left,
   renewsAt: credits.renewsAt,
