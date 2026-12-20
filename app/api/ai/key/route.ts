@@ -1,6 +1,5 @@
 import { readKey } from "@/lib/ai/key-format";
 import { creditsFor, freeTailoringFor } from "@/lib/ai/credits";
-import { CREDITS_MODEL_LABEL } from "@/lib/ai/credits-model";
 import { aiAccessFor, keyStatus, overHourlyLimit, recordUsage, removeKey, setKeyModel, storeKey } from "@/lib/ai/keys";
 import { ProviderError, defaultModel, listModels, type ModelOption } from "@/lib/ai/providers";
 import { vaultReady } from "@/lib/ai/vault";
@@ -33,9 +32,7 @@ async function signedIn(request: Request, { write }: { write: boolean }) {
 export async function GET(request: Request) {
   const { user, error } = await signedIn(request, { write: false });
   if (error) return error;
-  const [status, paid, included, freeOne] = await Promise.all([keyStatus(user.id), hasPaidPlan(user.id), creditsFor(user.id), freeTailoringFor(user.id)]);
-  const credits = included && { ...included, modelLabel: CREDITS_MODEL_LABEL };
-  const free = freeOne && { ...freeOne, modelLabel: CREDITS_MODEL_LABEL };
+  const [status, paid, credits, free] = await Promise.all([keyStatus(user.id), hasPaidPlan(user.id), creditsFor(user.id), freeTailoringFor(user.id)]);
   const base = { key: status, ready: vaultReady(), paid, credits, free };
   if (!status || new URL(request.url).searchParams.get("models") !== "1") return json(base);
   const access = await aiAccessFor(user.id);

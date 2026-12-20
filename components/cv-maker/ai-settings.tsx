@@ -20,7 +20,7 @@ import { PaidPlanNote } from "./paid-plan";
 
 type KeyStatus = { provider: Provider; providerLabel: string; model: string; modelLabel: string; hint: string; addedAt: string; runsThisMonth: number };
 type Model = { id: string; label: string };
-type Credits = { included: number; used: number; left: number; renewsAt: string; paused: boolean; modelLabel: string };
+type Credits = { included: number; used: number; left: number; renewsAt: string; paused: boolean };
 type Loaded = { key: KeyStatus | null; ready: boolean; paid: boolean; credits: Credits | null; free: Credits | null };
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
@@ -149,7 +149,7 @@ function IncludedCvs({ credits, ownKey }: { credits: Credits; ownKey: boolean })
           ? "Your own key is used instead, so these stay untouched."
           : credits.paused
             ? `Paused until ${day}. Your own key works meanwhile.`
-            : `This month, with ${credits.modelLabel}. More on ${day}.`}
+            : `For this month. More on ${day}.`}
       </p>
     </section>
   );
@@ -170,7 +170,7 @@ function FreeCv({ free }: { free: Credits }) {
           ? "It stays in your CVs to edit and download."
           : free.paused
             ? `Free tailoring is paused until ${day}.`
-            : `With ${free.modelLabel}. Open Match my CV on a job to use it.`}
+            : "Open Match my CV on a job to use it."}
       </p>
     </section>
   );

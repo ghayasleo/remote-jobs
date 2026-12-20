@@ -3,7 +3,6 @@ import { aiStatusLabel, canTailor, creditsProblem, positiveSetting, renewsAt, us
 
 const credits = (left: number, paused = false): AiStatus => ({
   source: "credits",
-  modelLabel: "Claude Sonnet 5.5",
   included: 30,
   left,
   renewsAt: "2027-01-01T00:00:00.000Z",
@@ -12,7 +11,6 @@ const credits = (left: number, paused = false): AiStatus => ({
 const ownKey: AiStatus = { source: "own-key", providerLabel: "OpenAI", modelLabel: "gpt-5" };
 const free = (left: number, paused = false): AiStatus => ({
   source: "free",
-  modelLabel: "Claude Sonnet 5.5",
   included: 1,
   left,
   renewsAt: "2027-01-01T00:00:00.000Z",

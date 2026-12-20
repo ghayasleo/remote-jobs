@@ -1,6 +1,5 @@
 import { ChevronDownIcon } from "lucide-react";
 import { surface } from "@/components/ui/surface";
-import { modelLabel } from "@/lib/ai/key-format";
 import type { CvAnalysis, CvChange } from "@/lib/cv-maker/ai-tailor";
 import { applyChange, changeState, wordDiff, type ChangeState } from "@/lib/cv-maker/changes";
 import { plainText, type CvData } from "@/lib/cv-maker/model";
@@ -20,12 +19,9 @@ function Fit({ analysis }: { analysis: CvAnalysis }) {
   return (
     <section aria-labelledby="fit-heading" className={cn(surface, "grid gap-4 p-5 sm:p-6")}>
       <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="fit-heading" className="text-lg font-bold tracking-tight">
-            Fit for this role
-          </h2>
-          <p className="text-xs text-muted-foreground">{modelLabel(analysis.model)}</p>
-        </div>
+        <h2 id="fit-heading" className="text-lg font-bold tracking-tight">
+          Fit for this role
+        </h2>
         {analysis.summary && <p className="mt-1.5 max-w-[42rem] text-pretty text-foreground/85">{analysis.summary}</p>}
       </div>
       {blockers.length > 0 && (
